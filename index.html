@@ -175,9 +175,6 @@ main.shell { min-height: 68vh; }
 .rule-box ul { margin: 4px 0 0; padding-left: 22px; }
 .rule-box li + li { margin-top: 5px; }
 .source-list { margin: 6px 0 0; padding-left: 21px; color: var(--muted); }
-.home-roles { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 12px; }
-.home-roles .role-label { padding: 4px 9px; margin: 0; border: 1px solid #a6c1e632; font-size: 11px; }
-.home-roles .role-label:hover { border-color: currentColor; }
 .home-guides .guide-row { min-height: 74px; }
 .practice-section { margin-bottom: 46px; }
 .practice-paths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -246,7 +243,6 @@ main.shell { min-height: 68vh; }
   *, *::before, *::after { transition-duration: .01ms !important; }
 }
 
-.home-roles img { width: 19px; height: 19px; margin-right: 5px; object-fit: contain; }
 .brand img { object-fit: cover; }
 
 .class-card .card-art { min-height: 122px; }
@@ -365,10 +361,6 @@ const icons = {
 
 const roles = { 근거리: 'melee', 원거리: 'range', 마법: 'magic', 지원: 'support', 기동: 'mobility', '군중 제어': 'control' };
 const roleImages = { 근거리: 'sword', 원거리: 'bow', 마법: 'wand', 지원: 'staff' };
-const roleBadge = {
-  근거리: 'pack-sword-gold', 원거리: 'pack-bow', 마법: 'pack-wand', 지원: 'pack-book',
-  기동: 'arrow', '군중 제어': 'pack-book-written',
-};
 const featuredClassIds = ['알타이르', '에티델', '클레릭'];
 const practicePaths = [
   { chapter: 'quest-and-class', title: '첫 전직', summary: '초반 퀘스트와 직업 선택', image: 'starting-town' },
@@ -458,13 +450,19 @@ function artwork(item) {
   return `<div class="card-art${weaponClass}"><img src="${escape(assetUrl(source))}" alt="" loading="lazy"></div>`;
 }
 
-function classCard(item) {
-  return `<a class="class-card ${roleClass(item.roles[0])}" href="#/classes/${idPath(item.id)}">
+function classGuidePath(id) {
+  return '#/class-guides' + (id ? '/' + idPath(id) : '');
+}
+
+function classCard(item, area) {
+  const guides = area === 'guides';
+  const href = guides ? classGuidePath(item.id) : '#/classes/' + idPath(item.id);
+  return `<a class="class-card ${roleClass(item.roles[0])}" href="${href}">
     ${artwork(item)}
     <div class="card-body">
       <div class="card-title"><h3>${escape(item.name)}</h3>${icon('right')}</div>
       ${roleLabels(item)}
-      <p>${escape(item.description)}</p>
+      ${guides ? '' : `<p>${escape(item.description)}</p>`}
     </div>
   </a>`;
 }
@@ -493,26 +491,23 @@ function homePage(sequence) {
         <p>직업별 스킬 연계와 스탯 배분 공략을 찾아보세요.</p>
         <form class="hero-search" role="search">
           ${icon('search')}
-          <input id="hero-search" name="q" type="search" autocomplete="off" aria-label="공략 검색" placeholder="공략 제목 또는 직업으로 검색">
+          <input id="hero-search" name="q" type="search" autocomplete="off" aria-label="공략 검색" placeholder="직업 이름으로 공략 찾기">
           <button class="button button-accent" type="submit">검색</button>
         </form>
         <div class="hero-links">
-          <a href="#/guides" class="button button-accent">${icon('book')} 공략 보기 ${icon('arrow')}</a>
+          <a href="#/class-guides" class="button button-accent">${icon('book')} 직업 공략 보기 ${icon('arrow')}</a>
           <a href="#/classes">${icon('sword')} 직업 도감</a>
         </div>
       </div>
     </section>
     <div class="home-grid">
-      <section class="home-guides">
-        ${sectionHeading('공략 게시판', '직업별 공략과 첫 경기를 위한 입문 공략을 모았어요.', 'book', '전체 공략', '#/guides')}
-        <div class="home-guide-results">${guideList(guides.slice(0, 4))}</div>
-      </section>
       <section class="class-section">
-        ${sectionHeading('직업 도감', '스킬과 플레이 방식이 다른 직업을 비교해 보세요.', 'sword', '전체 ' + gameData.classes.length + '종', '#/classes')}
-        <div class="home-roles" aria-label="유형별 직업 도감">
-          ${Object.keys(roles).map(role => `<a href="#/classes?role=${idPath(role)}" class="role-label ${roleClass(role)}"><img src="${escape(assetUrl('/assets/' + roleBadge[role] + '.png'))}" alt="">${role}</a>`).join('')}
-        </div>
-        <div class="featured-cards">${featured.map(classCard).join('')}</div>
+        ${sectionHeading('직업 공략', '직업을 골라 스킬 연계와 스탯 배분을 확인하세요.', 'book', '전체 직업', '#/class-guides')}
+        <div class="featured-cards class-guide-cards">${featured.map(item => classCard(item, 'guides')).join('')}</div>
+      </section>
+      <section class="home-guides">
+        ${sectionHeading('최근 공략', '새로 올라온 공략과 입문 공략을 확인하세요.', 'guide', '공략 게시판', '#/guides')}
+        <div class="home-guide-results">${guideList(guides.slice(0, 4))}</div>
       </section>
     </div>
     <section class="practice-section">
@@ -529,7 +524,7 @@ function homePage(sequence) {
   main.querySelector('form').addEventListener('submit', event => {
     event.preventDefault();
     const query = new FormData(event.currentTarget).get('q').trim();
-    location.hash = '#/guides' + (query ? '?q=' + idPath(query) : '');
+    location.hash = classGuidePath() + (query ? '?q=' + idPath(query) : '');
   });
   fetchGuides().then(items => {
     if (sequence === pageSequence) main.querySelector('.home-guide-results').innerHTML = guideList(items.slice(0, 4));
@@ -615,7 +610,7 @@ function classPage(classId) {
     </div>
     <div class="class-guide-actions">
       ${guideAction(item.id)}
-      <a class="button button-outline" href="#/guides?class=${idPath(item.id)}">이 직업의 공략 보기 ${icon('right')}</a>
+      <a class="button button-outline" href="${classGuidePath(item.id)}">이 직업의 공략 보기 ${icon('right')}</a>
     </div>
     <section class="content-block"><h2>직업 스킬</h2><div class="skill-grid">${item.skills.map(skillCard).join('')}</div></section>
     ${gameData.commonSkills?.length ? `<section class="content-block"><h2>공통 스킬</h2><div class="skill-grid">${gameData.commonSkills.map(skillCard).join('')}</div></section>` : ''}
@@ -627,10 +622,35 @@ async function fetchGuides() {
   return [...guides, ...(gameData.starterGuides || [])];
 }
 
-async function guidesPage(query, sequence) {
-  const current = classById(query.get('class'));
+function classGuidesIndex(query) {
   main.innerHTML = `<section class="page">
-    ${titleBlock('공략 게시판', '직업별 팁, 스킬 연계, 경기 운영 공략을 공유하세요.', guideAction(current?.id))}
+    ${titleBlock('직업 공략', '직업을 골라 스킬 연계, 스탯 배분, 실전 팁을 확인하세요.')}
+    <label class="directory-search">${icon('search')}
+      <input type="search" placeholder="직업 이름 검색" aria-label="공략 직업 검색" value="${escape(query.get('q'))}">
+    </label>
+    <p class="info-line" aria-live="polite"></p>
+    <div class="class-guide-results"></div>
+  </section>`;
+  const input = main.querySelector('input');
+  const info = main.querySelector('.info-line');
+  const results = main.querySelector('.class-guide-results');
+  function update() {
+    const term = input.value.trim().toLocaleLowerCase('ko');
+    const matches = gameData.classes.filter(job => job.name.toLocaleLowerCase('ko').includes(term));
+    info.textContent = matches.length + '개 직업';
+    results.innerHTML = matches.length
+      ? `<div class="class-grid class-guide-cards">${matches.map(job => classCard(job, 'guides')).join('')}</div>`
+      : empty('일치하는 직업이 없습니다.', '다른 직업 이름으로 검색해 보세요.');
+  }
+  input.addEventListener('input', update);
+  update();
+}
+
+async function guidesPage(query, sequence, job) {
+  const current = job || classById(query.get('class'));
+  main.innerHTML = `<section class="page">
+    ${job ? backLink(classGuidePath(), '모든 직업 공략') : ''}
+    ${titleBlock(job ? job.name + ' 공략' : '공략 게시판', '스킬 연계, 스탯 배분, 실전 운영 팁을 공유하세요.', guideAction(current?.id))}
     <div class="guide-toolbar">
       <label class="directory-search">${icon('search')}<input type="search" id="guide-search" placeholder="제목, 작성자, 직업 검색" aria-label="공략 검색" value="${escape(query.get('q'))}"></label>
       <label class="guide-class-filter">직업
@@ -661,7 +681,12 @@ async function guidesPage(query, sequence) {
     const filters = new URLSearchParams();
     if (event.target.value) filters.set('class', event.target.value);
     if (input.value.trim()) filters.set('q', input.value.trim());
-    location.hash = '#/guides' + (filters.size ? '?' + filters : '');
+    const next = event.target.value;
+    if (job) {
+      filters.delete('class');
+      if (!next) filters.delete('q');
+    }
+    location.hash = (job ? classGuidePath(next) : '#/guides') + (filters.size ? '?' + filters : '');
   });
   input.addEventListener('input', update);
   update();
@@ -691,7 +716,7 @@ async function guidePage(id, sequence) {
   const metadata = [classById(guide.classId)?.name || '공통', guide.author, dateLabel(guide.createdAt)].filter(Boolean);
   const stats = Object.entries(guideStats).filter(([key]) => Number.isSafeInteger(guide.stats?.[key]) && guide.stats[key] >= 0);
   main.innerHTML = `<article class="page page-narrow">
-    ${backLink('#/guides', '공략 게시판으로')}
+    ${guide.classId ? backLink(classGuidePath(guide.classId), '직업 공략으로') : backLink('#/guides', '공략 게시판으로')}
     <div class="page-heading"><h1>${escape(guide.title)}</h1></div>
     <p class="article-meta">${escape(metadata.join(' · '))}</p>
     ${stats.length ? `<section class="guide-build"><h2>스탯 배분</h2><dl class="stat-grid">
@@ -702,8 +727,10 @@ async function guidePage(id, sequence) {
 }
 
 function newGuidePage(query) {
+  const selected = classById(query.get('class'));
+  const returnPath = selected ? classGuidePath(selected.id) : '#/guides';
   main.innerHTML = `<section class="page page-narrow">
-    ${backLink('#/guides', '공략 게시판으로')}
+    ${backLink(returnPath, selected ? '직업 공략으로' : '공략 게시판으로')}
     ${titleBlock('공략 작성', '연습에서 익힌 스킬 사용법과 경기 운영 팁을 남겨보세요.')}
     <form class="panel guide-form">
       ${localSite ? '<p class="offline-note">다운로드한 사이트의 공략은 이 브라우저에 저장됩니다.</p>' : ''}
@@ -723,7 +750,7 @@ function newGuidePage(query) {
       </fieldset>
       <label>공략 내용<textarea name="body" maxlength="6000" placeholder="스킬 콤보, 장비 선택, 연습 방법 등을 적어주세요." required></textarea></label>
       <p class="form-feedback" role="alert"></p>
-      <div class="form-actions"><a href="#/guides" class="button button-outline">취소</a><button type="submit" class="button button-accent">공략 등록</button></div>
+      <div class="form-actions"><a href="${returnPath}" class="button button-outline">취소</a><button type="submit" class="button button-accent">공략 등록</button></div>
     </form>
   </section>`;
   const form = main.querySelector('form');
@@ -808,7 +835,12 @@ function render({ focus = false } = {}) {
   if (extra.length || !path.startsWith('/')) notFound();
   else if (key === 'home' && !id) homePage(sequence);
   else if (key === 'classes') id ? classPage(id) : classesPage(params);
-  else if (key === 'guides') {
+  else if (key === 'class-guides') {
+    const job = classById(id);
+    if (!id) classGuidesIndex(params);
+    else if (job) guidesPage(params, sequence, job);
+    else notFound();
+  } else if (key === 'guides') {
     if (id === 'new') newGuidePage(params);
     else if (id) guidePage(id, sequence);
     else guidesPage(params, sequence);
@@ -853,6 +885,7 @@ try {
       </a>
       <nav class="navigation" aria-label="주 메뉴">
         <a href="#/" data-nav="home">홈</a>
+        <a href="#/class-guides" data-nav="class-guides">직업 공략</a>
         <a href="#/guides" data-nav="guides">공략 게시판</a>
         <a href="#/classes" data-nav="classes">직업 도감</a>
         <a href="#/rules" data-nav="rules">룰북</a>
