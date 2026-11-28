@@ -261,6 +261,36 @@ main.shell { min-height: 68vh; }
   .detail-heading .weapon-art img { width: 95px; height: 95px; }
 }
 
+.hero-links .button-accent:first-child { color: #231a12; font-size: 15px; }
+.home-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.guide-row { gap: 14px; min-height: 78px; }
+.guide-row strong { font-size: 17px; }
+.guide-row small { font-size: 13px; }
+.guide-toolbar, .class-guide-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.class-guide-actions { margin-bottom: 26px; }
+.guide-toolbar .directory-search { width: min(380px, 100%); min-height: 46px; }
+.guide-toolbar input { font-size: 16px; }
+.guide-class-filter { display: flex; align-items: center; gap: 9px; font-weight: 650; }
+.guide-class-filter select { min-height: 46px; padding: 7px 11px; color: var(--text); background: var(--panel); border: 1px solid var(--edge); border-radius: 4px; }
+.guide-form { padding: clamp(16px, 4vw, 30px); gap: 22px; }
+.guide-form label, .guide-form legend { font-size: 17px; font-weight: 700; }
+.guide-form input, .guide-form textarea, .guide-form select { min-height: 47px; font-size: 16px; }
+.guide-form textarea { min-height: 245px; }
+.guide-form .button, .class-guide-actions .button { min-height: 45px; font-size: 15px; }
+.guide-stat-inputs { border: 1px solid var(--edge); border-radius: 6px; margin: 0; min-width: 0; padding: 12px; }
+.guide-stat-inputs legend { padding-inline: 6px; }
+.guide-stat-inputs legend span { color: var(--muted); font-size: 14px; font-weight: 500; }
+.stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.guide-build { margin-bottom: 22px; }
+.guide-build h2 { margin-bottom: 8px; font-size: 19px; }
+.guide-build dl > div { padding: 10px 12px; border: 1px solid var(--edge); border-radius: 5px; background: var(--panel); }
+.guide-build dt { color: var(--muted); font-size: 14px; }
+.guide-build dd { margin: 0; color: var(--gold-bright); font-weight: 750; font-size: clamp(15px, 3vw, 22px); overflow-wrap: anywhere; }
+.article-body { font-size: 17px; }
+@media (max-width: 760px) {
+  .home-grid { grid-template-columns: 1fr; }
+}
+
 </style>
   <script type="module">
 globalThis.beryndiaOffline = (function offlineSite(gameData, imageAssets) {
@@ -274,6 +304,24 @@ globalThis.beryndiaOffline = (function offlineSite(gameData, imageAssets) {
       throw new Error('이 브라우저에서 저장된 공략을 읽을 수 없습니다.');
     }
     throw new Error('저장된 공략 데이터의 형식을 확인해 주세요.');
+  }
+
+  function checkedGuideStats(input) {
+    if (input === undefined) return;
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      throw new Error('공략 스탯 형식을 확인해 주세요.');
+    }
+
+    const stats = {};
+    for (const [key, label] of [['strength', '힘'], ['agility', '민첩'], ['adventure', '모험']]) {
+      const value = input[key];
+      if (value === undefined || (typeof value === 'string' && !value.trim())) continue;
+      if (!Number.isSafeInteger(value) || value < 0) {
+        throw new Error(`${label} 항목에는 0 이상의 정수가 필요합니다.`);
+      }
+      stats[key] = value;
+    }
+    if (Object.keys(stats).length) return stats;
   }
 
   async function request(path, options) {
@@ -292,6 +340,8 @@ globalThis.beryndiaOffline = (function offlineSite(gameData, imageAssets) {
       body: fields.body.trim(),
       createdAt: new Date().toISOString(),
     };
+    const stats = checkedGuideStats(fields.stats);
+    if (stats) guide.stats = stats;
     try {
       localStorage.setItem(storageKey, JSON.stringify([guide, ...guides]));
     } catch {
@@ -329,6 +379,7 @@ const ruleArtwork = {
   preparation: 'guild-hall', 'quest-and-class': 'starting-town', progression: 'forge',
   bosses: 'boss-den', 'advanced-paths': 'icelint', war: 'guild-hall',
 };
+const guideStats = { strength: '힘', agility: '민첩', adventure: '모험' };
 const dateFormat = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'Asia/Seoul' });
 const main = document.querySelector('#main');
 const localSite = globalThis.beryndiaOffline;
@@ -431,7 +482,7 @@ function guideList(guides) {
   return `<div class="guide-list">${guides.map(guideRow).join('')}</div>`;
 }
 
-function homePage() {
+function homePage(sequence) {
   const featured = featuredClassIds.map(classById).filter(Boolean);
   const guides = gameData.starterGuides || [];
   main.innerHTML = `
@@ -439,19 +490,23 @@ function homePage() {
       <div class="hero-content">
         <div class="season">시즌 5 연습 가이드</div>
         <h1 id="hero-title">미니베르디아</h1>
-        <p>나에게 맞는 직업을 찾고, 첫 전직부터 전쟁까지 연습하세요.</p>
+        <p>직업별 스킬 연계와 스탯 배분 공략을 찾아보세요.</p>
         <form class="hero-search" role="search">
           ${icon('search')}
-          <input id="hero-search" name="q" type="search" autocomplete="off" aria-label="직업 또는 스킬 이름" placeholder="직업이나 스킬 이름으로 검색">
+          <input id="hero-search" name="q" type="search" autocomplete="off" aria-label="공략 검색" placeholder="공략 제목 또는 직업으로 검색">
           <button class="button button-accent" type="submit">검색</button>
         </form>
         <div class="hero-links">
-          <a href="#/classes">${icon('sword')} 직업 도감 ${icon('arrow')}</a>
-          <a href="#/rules">${icon('book')} 경기 룰북</a>
+          <a href="#/guides" class="button button-accent">${icon('book')} 공략 보기 ${icon('arrow')}</a>
+          <a href="#/classes">${icon('sword')} 직업 도감</a>
         </div>
       </div>
     </section>
     <div class="home-grid">
+      <section class="home-guides">
+        ${sectionHeading('공략 게시판', '직업별 공략과 첫 경기를 위한 입문 공략을 모았어요.', 'book', '전체 공략', '#/guides')}
+        <div class="home-guide-results">${guideList(guides.slice(0, 4))}</div>
+      </section>
       <section class="class-section">
         ${sectionHeading('직업 도감', '스킬과 플레이 방식이 다른 직업을 비교해 보세요.', 'sword', '전체 ' + gameData.classes.length + '종', '#/classes')}
         <div class="home-roles" aria-label="유형별 직업 도감">
@@ -459,10 +514,6 @@ function homePage() {
         </div>
         <div class="featured-cards">${featured.map(classCard).join('')}</div>
       </section>
-      <aside class="home-guides">
-        ${sectionHeading('입문 공략', '첫 경기에 바로 써먹을 팁을 익혀보세요.', 'book', '게시판', '#/guides')}
-        ${guideList(guides.slice(0, 3))}
-      </aside>
     </div>
     <section class="practice-section">
       ${sectionHeading('연습 길잡이', '지금 필요한 규칙부터 골라 읽으세요.', 'guide', '룰북 전체', '#/rules')}
@@ -478,8 +529,11 @@ function homePage() {
   main.querySelector('form').addEventListener('submit', event => {
     event.preventDefault();
     const query = new FormData(event.currentTarget).get('q').trim();
-    location.hash = '#/classes' + (query ? '?q=' + idPath(query) : '');
+    location.hash = '#/guides' + (query ? '?q=' + idPath(query) : '');
   });
+  fetchGuides().then(items => {
+    if (sequence === pageSequence) main.querySelector('.home-guide-results').innerHTML = guideList(items.slice(0, 4));
+  }).catch(() => {});
 }
 
 function classesPage(query) {
@@ -559,9 +613,12 @@ function classPage(classId) {
         <h1>${escape(item.name)}</h1><p>${escape(item.description)}</p>
         ${item.weaponImage ? '' : '<p class="weapon-note">무기 모델 이미지 준비 중</p>'}</div>
     </div>
+    <div class="class-guide-actions">
+      ${guideAction(item.id)}
+      <a class="button button-outline" href="#/guides?class=${idPath(item.id)}">이 직업의 공략 보기 ${icon('right')}</a>
+    </div>
     <section class="content-block"><h2>직업 스킬</h2><div class="skill-grid">${item.skills.map(skillCard).join('')}</div></section>
     ${gameData.commonSkills?.length ? `<section class="content-block"><h2>공통 스킬</h2><div class="skill-grid">${gameData.commonSkills.map(skillCard).join('')}</div></section>` : ''}
-    <div class="info-line"><a class="section-link" href="#/guides?class=${idPath(item.id)}">이 직업의 공략 보기 ${icon('right')}</a></div>
   </section>`;
 }
 
@@ -574,7 +631,15 @@ async function guidesPage(query, sequence) {
   const current = classById(query.get('class'));
   main.innerHTML = `<section class="page">
     ${titleBlock('공략 게시판', '직업별 팁, 스킬 연계, 경기 운영 공략을 공유하세요.', guideAction(current?.id))}
-    <label class="directory-search">${icon('search')}<input type="search" id="guide-search" placeholder="제목, 작성자, 직업 검색" aria-label="공략 검색"></label>
+    <div class="guide-toolbar">
+      <label class="directory-search">${icon('search')}<input type="search" id="guide-search" placeholder="제목, 작성자, 직업 검색" aria-label="공략 검색" value="${escape(query.get('q'))}"></label>
+      <label class="guide-class-filter">직업
+        <select aria-label="공략 직업 필터">
+          <option value="">전체 직업</option>
+          ${gameData.classes.map(job => `<option value="${escape(job.id)}"${job.id === current?.id ? ' selected' : ''}>${escape(job.name)}</option>`).join('')}
+        </select>
+      </label>
+    </div>
     <div class="info-line" aria-live="polite"></div>
     <div class="guide-results" role="region" aria-label="공략 목록"></div>
   </section>`;
@@ -592,6 +657,12 @@ async function guidesPage(query, sequence) {
       (loadFailed ? ' · 사용자 공략을 불러오지 못했습니다.' : '');
     results.innerHTML = guideList(filtered);
   }
+  main.querySelector('select').addEventListener('change', event => {
+    const filters = new URLSearchParams();
+    if (event.target.value) filters.set('class', event.target.value);
+    if (input.value.trim()) filters.set('q', input.value.trim());
+    location.hash = '#/guides' + (filters.size ? '?' + filters : '');
+  });
   input.addEventListener('input', update);
   update();
   try {
@@ -618,10 +689,14 @@ async function guidePage(id, sequence) {
   if (sequence !== pageSequence) return;
   if (!guide) return notFound();
   const metadata = [classById(guide.classId)?.name || '공통', guide.author, dateLabel(guide.createdAt)].filter(Boolean);
+  const stats = Object.entries(guideStats).filter(([key]) => Number.isSafeInteger(guide.stats?.[key]) && guide.stats[key] >= 0);
   main.innerHTML = `<article class="page page-narrow">
     ${backLink('#/guides', '공략 게시판으로')}
     <div class="page-heading"><h1>${escape(guide.title)}</h1></div>
     <p class="article-meta">${escape(metadata.join(' · '))}</p>
+    ${stats.length ? `<section class="guide-build"><h2>스탯 배분</h2><dl class="stat-grid">
+      ${stats.map(([key, label]) => `<div><dt>${label}</dt><dd>${guide.stats[key].toLocaleString('ko-KR')}</dd></div>`).join('')}
+    </dl></section>` : ''}
     <p class="panel article-body">${escape(guide.body)}</p>
   </article>`;
 }
@@ -640,6 +715,12 @@ function newGuidePage(query) {
           ${gameData.classes.map(item => `<option value="${escape(item.id)}" ${item.id === query.get('class') ? 'selected' : ''}>${escape(item.name)}</option>`).join('')}
         </select></label>
       </div>
+      <fieldset class="guide-stat-inputs">
+        <legend>스탯 배분 <span>(선택)</span></legend>
+        <div class="stat-grid">
+          ${Object.entries(guideStats).map(([key, label]) => `<label>${label}<input name="${key}" type="number" inputmode="numeric" min="0" step="1" placeholder="미입력"></label>`).join('')}
+        </div>
+      </fieldset>
       <label>공략 내용<textarea name="body" maxlength="6000" placeholder="스킬 콤보, 장비 선택, 연습 방법 등을 적어주세요." required></textarea></label>
       <p class="form-feedback" role="alert"></p>
       <div class="form-actions"><a href="#/guides" class="button button-outline">취소</a><button type="submit" class="button button-accent">공략 등록</button></div>
@@ -655,13 +736,25 @@ function newGuidePage(query) {
       feedback.textContent = '제목, 작성자, 공략 내용을 입력해 주세요.';
       return;
     }
+    const stats = {};
+    for (const [key, label] of Object.entries(guideStats)) {
+      if (data[key] === '') continue;
+      const value = form.elements[key].valueAsNumber;
+      if (!Number.isSafeInteger(value) || value < 0) {
+        feedback.textContent = label + '은(는) 0 이상의 정수로 입력해 주세요.';
+        return;
+      }
+      stats[key] = value;
+    }
+    const payload = { title: data.title, author: data.author, body: data.body, classId: data.classId };
+    if (Object.keys(stats).length) payload.stats = stats;
     feedback.textContent = '';
     button.disabled = true;
     try {
       const { guide } = await request('/api/guides', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+        body: JSON.stringify(payload),
       });
       if (form.isConnected) location.hash = '#/guides/' + idPath(guide.id);
     } catch (error) {
@@ -713,7 +806,7 @@ function render({ focus = false } = {}) {
     return notFound();
   }
   if (extra.length || !path.startsWith('/')) notFound();
-  else if (key === 'home' && !id) homePage();
+  else if (key === 'home' && !id) homePage(sequence);
   else if (key === 'classes') id ? classPage(id) : classesPage(params);
   else if (key === 'guides') {
     if (id === 'new') newGuidePage(params);
@@ -760,11 +853,11 @@ try {
       </a>
       <nav class="navigation" aria-label="주 메뉴">
         <a href="#/" data-nav="home">홈</a>
-        <a href="#/classes" data-nav="classes">직업 도감</a>
         <a href="#/guides" data-nav="guides">공략 게시판</a>
+        <a href="#/classes" data-nav="classes">직업 도감</a>
         <a href="#/rules" data-nav="rules">룰북</a>
       </nav>
-      <a href="#/guides/new" class="button button-outline header-action"><span data-icon="pen"></span><span>공략 작성</span></a>
+      <a href="#/guides/new" class="button button-accent header-action"><span data-icon="pen"></span><span>공략 작성</span></a>
     </div>
   </header>
   <main id="main" class="shell" tabindex="-1">
