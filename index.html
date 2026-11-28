@@ -300,6 +300,8 @@ main.shell { min-height: 68vh; }
 .guide-publish textarea { display: block; width: 100%; min-height: 110px; margin-top: 6px; padding: 8px; border: 1px solid var(--edge); background: var(--bg); color: var(--text); }
 .publish-feedback:empty { display: none; }
 
+.guide-backup { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+
 </style>
   <script>
 (function () {
@@ -894,6 +896,7 @@ async function guidesPage(query, sequence, job) {
     ${sharedGuides ? `<p class="info-line">공개 공략은 누구나 볼 수 있습니다. 내 브라우저에 저장된 글은 열어서 공개할 수 있어요.
       <a class="section-link" href="${publicGuideIssues}" target="_blank" rel="noopener noreferrer">GitHub 공개 게시판</a>
     </p>` : ''}
+    ${localSite ? '<p class="info-line guide-backup" hidden><button type="button" class="button button-outline guide-backup-button">내 공략 모두 백업</button><span class="guide-backup-status" role="status"></span></p>' : ''}
     <div class="guide-results" role="region" aria-label="공략 목록"></div>
   </section>`;
   const input = main.querySelector('input');
@@ -926,6 +929,21 @@ async function guidesPage(query, sequence, job) {
   const remote = Promise.allSettled([sharedGuides?.list()]);
   const [local] = await Promise.allSettled([localGuideList()]);
   if (sequence !== pageSequence) return;
+  const backup = main.querySelector('.guide-backup');
+  if (backup && local.value?.length) {
+    backup.hidden = false;
+    backup.querySelector('button').addEventListener('click', () => {
+      const guides = local.value.map(({ localDraft, ...guide }) => guide);
+      const file = new Blob([JSON.stringify({ guides }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'Beryndia-guide-backup.json';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      backup.querySelector('.guide-backup-status').textContent = '공략 ' + guides.length + '개를 백업했습니다.';
+    });
+  }
   mine = mergeGuides(local.value || []);
   loadFailed = local.status === 'rejected';
   update();
