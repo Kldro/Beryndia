@@ -130,14 +130,16 @@ function guideRow(guide) {
   const job = classById(guide.classId);
   const image = job?.weaponImage || job?.image || '/assets/pack-book-written.png';
   const date = dateLabel(guide.createdAt);
-  const visibility = guide.url || guide.published ? '공개' : guide.localDraft ? '내 브라우저' : '';
-  const metadata = [guide.author, date, visibility].filter(Boolean).join(' · ');
+  const visibility = guide.localDraft ? '내 브라우저' : '';
   return `<a class="guide-row ${job ? roleClass(job.roles[0]) : 'guide-common'}" href="#/guides/${idPath(guide.id)}">
     <span class="guide-row-icon"><img class="guide-icon" src="${escape(assetUrl(image))}" alt="" loading="lazy"></span>
     <span class="guide-summary">
       <span class="guide-job">${escape(job?.name || '공통 공략')}</span>
       <strong>${escape(guide.title)}</strong>
-      <small>${escape(metadata)}</small>
+      <small class="guide-meta">
+        <span>${escape(guide.author)}</span>${date ? `<time datetime="${escape(guide.createdAt)}">${escape(date)}</time>` : ''}
+        ${visibility ? `<span>${visibility}</span>` : ''}
+      </small>
     </span>${icon('right')}
   </a>`;
 }
@@ -466,19 +468,34 @@ function classGuidesIndex(query) {
 
 async function guidesPage(query, sequence, job) {
   const current = job || classById(query.get('class'));
-  main.innerHTML = `<section class="page">
+  const sections = [['all', '전체 공략'], ['class', '직업 공략'], ['common', '공통 공략']];
+  const scope = !current && sections.some(([id]) => id === query.get('scope')) ? query.get('scope') : 'all';
+  main.innerHTML = `<section class="page guide-board">
     ${job ? backLink(classGuidePath(), '모든 직업 공략') : ''}
-    ${titleBlock(job ? job.name + ' 공략' : '공략 게시판', '스킬 연계, 스탯 배분, 실전 운영 팁을 공유하세요.', guideAction(current?.id))}
-    <div class="guide-toolbar">
-      <label class="directory-search">${icon('search')}<input type="search" id="guide-search" placeholder="제목, 작성자, 직업 검색" aria-label="공략 검색" value="${escape(query.get('q'))}"></label>
-      <label class="guide-class-filter">직업
-        <select aria-label="공략 직업 필터">
-          <option value="">전체 직업</option>
-          ${gameData.classes.map(job => `<option value="${escape(job.id)}"${job.id === current?.id ? ' selected' : ''}>${escape(job.name)}</option>`).join('')}
-        </select>
-      </label>
+    <div class="guide-board-head${job ? ' ' + roleClass(job.roles[0]) : ''}">
+      ${job ? artwork(job) : ''}
+      <div>
+        <h1>${escape(job ? job.name + ' 공략' : '공략 게시판')}</h1>
+        <p>${job ? '이 직업의 스킬 연계와 스탯 배분을 살펴보세요.' : '스킬 연계와 스탯 배분, 실전 운영 팁을 찾아보세요.'}</p>
+      </div>
+      ${current ? guideAction(current.id) : ''}
     </div>
-    <div class="info-line" aria-live="polite"></div>
+    <div class="guide-search-panel">
+      ${!current ? `<nav class="guide-scopes" aria-label="공략 종류">
+        ${sections.map(([id, label]) => `<button type="button" data-guide-scope="${id}" aria-pressed="${id === scope}">${label}</button>`).join('')}
+      </nav>` : ''}
+      <div class="guide-toolbar">
+        <label class="directory-search">${icon('search')}<input type="search" id="guide-search" placeholder="제목, 작성자, 직업 검색" aria-label="공략 검색" value="${escape(query.get('q'))}"></label>
+        <label class="guide-class-filter">직업
+          <select aria-label="공략 직업 필터">
+            <option value="">전체 직업</option>
+            ${gameData.classes.map(job => `<option value="${escape(job.id)}"${job.id === current?.id ? ' selected' : ''}>${escape(job.name)}</option>`).join('')}
+          </select>
+        </label>
+        <button type="button" class="guide-clear" hidden>필터 초기화</button>
+      </div>
+    </div>
+    <div class="guide-board-status info-line" aria-live="polite"></div>
     ${sharedGuides ? `<p class="info-line">공개 공략은 누구나 볼 수 있습니다. 내 브라우저에 저장된 글은 열어서 공개할 수 있어요.
       <a class="section-link" href="${publicGuideIssues}" target="_blank" rel="noopener noreferrer">GitHub 공개 게시판</a>
     </p>` : ''}
@@ -486,31 +503,63 @@ async function guidesPage(query, sequence, job) {
     <div class="guide-results" role="region" aria-label="공략 목록"></div>
   </section>`;
   const input = main.querySelector('input');
-  const info = main.querySelector('.info-line');
+  const info = main.querySelector('.guide-board-status');
+  const clear = main.querySelector('.guide-clear');
   const results = main.querySelector('.guide-results');
+  const boardPath = job ? classGuidePath(job.id) : '#/guides';
+  let selectedScope = scope;
   let mine = mergeGuides([]);
   let loadFailed = false;
+
   function update() {
     const term = input.value.trim().toLocaleLowerCase('ko');
-    const filtered = mine.filter(guide => (!current || guide.classId === current.id) &&
-      [guide.title, guide.author, classById(guide.classId)?.name || '공통']
-        .some(value => value.toLocaleLowerCase('ko').includes(term)));
+    const filtered = mine.filter(guide => {
+      if (current && guide.classId !== current.id) return false;
+      if ((selectedScope === 'class' && !guide.classId) || (selectedScope === 'common' && guide.classId)) return false;
+      return [guide.title, guide.author, classById(guide.classId)?.name || '공통']
+        .some(value => value.toLocaleLowerCase('ko').includes(term));
+    });
     info.textContent = (current ? current.name + ' · ' : '') + filtered.length + '개 공략 · 최신순' +
       (loadFailed ? ' · 사용자 공략을 불러오지 못했습니다.' : '');
-    results.innerHTML = guideList(filtered);
+    clear.hidden = !(term || selectedScope !== 'all' || current && !job);
+    results.innerHTML = filtered.length || !term ? guideList(filtered) :
+      empty('검색 결과가 없습니다.', '다른 검색어로 찾아보거나 필터를 초기화해 보세요.');
   }
-  main.querySelector('select').addEventListener('change', event => {
+
+  function saveFilters() {
     const filters = new URLSearchParams();
-    if (event.target.value) filters.set('class', event.target.value);
     if (input.value.trim()) filters.set('q', input.value.trim());
+    if (current && !job) filters.set('class', current.id);
+    if (selectedScope !== 'all') filters.set('scope', selectedScope);
+    history.replaceState(null, '', boardPath + (filters.size ? '?' + filters : ''));
+    update();
+  }
+
+  main.querySelector('select').addEventListener('change', event => {
     const next = event.target.value;
-    if (job) {
-      filters.delete('class');
-      if (!next) filters.delete('q');
-    }
-    location.hash = (job ? classGuidePath(next) : '#/guides') + (filters.size ? '?' + filters : '');
+    const filters = new URLSearchParams();
+    if (next && !job) filters.set('class', next);
+    if (input.value.trim()) filters.set('q', input.value.trim());
+    location.hash = (job ? classGuidePath(next) : boardPath) + (filters.size ? '?' + filters : '');
   });
-  input.addEventListener('input', update);
+  const scopeButtons = [...main.querySelectorAll('[data-guide-scope]')];
+  scopeButtons.forEach(button => button.addEventListener('click', () => {
+    selectedScope = button.dataset.guideScope;
+    scopeButtons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+    saveFilters();
+  }));
+  clear.addEventListener('click', () => {
+    if (current && !job) {
+      location.hash = '#/guides';
+      return;
+    }
+    input.value = '';
+    selectedScope = 'all';
+    scopeButtons.forEach(option => option.setAttribute('aria-pressed', String(option.dataset.guideScope === 'all')));
+    saveFilters();
+    input.focus();
+  });
+  input.addEventListener('input', saveFilters);
   update();
   const remote = Promise.allSettled([publishedGuideList()]);
   const [local] = await Promise.allSettled([localGuideList()]);

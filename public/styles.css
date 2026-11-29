@@ -353,3 +353,57 @@ main.shell:focus { outline: none; }
   .guide-row { padding-inline: 9px; gap: 9px; }
   .section-heading .section-link { padding-inline: 4px; }
 }
+
+.guide-board { max-width: 1120px; margin-inline: auto; }
+.guide-board-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: clamp(18px, 3.5vw, 34px);
+  margin-bottom: 15px;
+  border: 1px solid #746042;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #1b1b16 16%, #201c14ed 49%, #201b1378), url("/assets/pack-hero.webp") 72% 45% / cover;
+}
+.guide-board-head > div:not(.card-art) { flex: 1; }
+.guide-board-head h1 { font-size: clamp(28px, 4.6vw, 46px); line-height: 1.13; letter-spacing: -.045em; }
+.guide-board-head p { margin-top: 9px; color: var(--muted); font-size: 15px; }
+.guide-board-head > .card-art { width: 82px; height: 82px; min-height: 82px; flex: 0 0 auto; border: 1px solid #746042; border-radius: 9px; }
+.guide-board-head > .card-art img { width: 76px; height: 76px; }
+.guide-board-head .button { flex: 0 0 auto; }
+.guide-search-panel { padding: 12px; border: 1px solid var(--edge); border-radius: 12px; background: #1e201e; }
+.guide-scopes { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+.guide-scopes button {
+  min-height: 42px;
+  padding: 7px 13px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--muted);
+  background: transparent;
+  font-weight: 700;
+  font-size: 14px;
+}
+.guide-scopes button:hover { background: #30312c; }
+.guide-scopes button[aria-pressed="true"] { background: #403526; border-color: #806a49; color: var(--gold-bright); }
+.guide-search-panel .guide-toolbar { gap: 9px 13px; }
+.guide-search-panel .directory-search { flex: 1 1 260px; width: auto; }
+.guide-search-panel select { min-width: 118px; }
+.guide-clear { padding: 8px 10px; min-height: 44px; border: 0; color: var(--gold-bright); background: transparent; font-size: 14px; }
+.guide-clear:hover { text-decoration: underline; }
+.guide-board-status { padding-inline: 3px; }
+.guide-meta { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; }
+.guide-meta > :not(:first-child) { position: relative; }
+.guide-meta > :not(:first-child)::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: currentColor; position: absolute; top: 50%; left: -7px; }
+.guide-results .guide-row { border-color: #595142; background: linear-gradient(110deg, rgba(var(--guide-tone), .055), transparent 54%), #242623; }
+.guide-results .guide-row:hover { border-color: rgba(var(--guide-tone), .65); background-color: #2d302a; }
+.guide-results .guide-row-icon { border-radius: 9px; }
+.guide-results .guide-row > .icon:last-child { box-sizing: content-box; padding: 6px; border: 1px solid var(--edge); border-radius: 50%; }
+@media (max-width: 760px) {
+  .guide-board-head { gap: 11px; flex-wrap: wrap; }
+  .guide-board-head > div:not(.card-art) { min-width: 120px; }
+  .guide-board-head > .card-art { width: 60px; height: 60px; min-height: 60px; }
+  .guide-board-head > .card-art img { width: 55px; height: 55px; }
+  .guide-board-head .button { min-height: 40px; }
+  .guide-search-panel .directory-search { flex-basis: 100%; }
+  .guide-results .guide-row > .icon:last-child { padding: 3px; }
+}
