@@ -127,11 +127,16 @@ function classCard(item, area) {
 }
 
 function guideRow(guide) {
-  const name = classById(guide.classId)?.name || '공통';
+  const job = classById(guide.classId);
   const date = dateLabel(guide.createdAt);
   const visibility = guide.url || guide.published ? '공개' : guide.localDraft ? '내 브라우저' : '';
+  const metadata = [guide.author, date, visibility].filter(Boolean).join(' · ');
   return `<a class="guide-row" href="#/guides/${idPath(guide.id)}">
-    <img class="guide-icon" src="${escape(assetUrl('/assets/pack-book-written.png'))}" alt=""><span><strong>${escape(guide.title)}</strong><small>${escape([name, guide.author, date, visibility].filter(Boolean).join(' · '))}</small></span>${icon('right')}
+    <span class="guide-row-icon"><img class="guide-icon" src="${escape(assetUrl('/assets/pack-book-written.png'))}" alt=""></span>
+    <span class="guide-summary">
+      <strong>${escape(guide.title)}</strong>
+      <small><span class="role-label ${job ? roleClass(job.roles[0]) : ''}">${escape(job?.name || '공통')}</span>${escape(metadata)}</small>
+    </span>${icon('right')}
   </a>`;
 }
 
@@ -147,8 +152,8 @@ function homePage(sequence) {
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-content">
         <div class="season">시즌 5 연습 가이드</div>
-        <h1 id="hero-title">미니베르디아</h1>
-        <p>직업별 스킬 연계와 스탯 배분 공략을 찾아보세요.</p>
+        <h1 id="hero-title">미니<span>베르디아</span></h1>
+        <p>직업별 <strong>스킬 연계</strong>와 <strong>스탯 배분</strong> 공략을 찾아보세요.</p>
         <form class="hero-search" role="search">
           ${icon('search')}
           <input id="hero-search" name="q" type="search" autocomplete="off" aria-label="공략 검색" placeholder="직업 이름으로 공략 찾기">
@@ -251,10 +256,11 @@ function classesPage(query) {
 function skillCard(skill) {
   const level = skill.level ? 'Lv. ' + skill.level : '';
   const cooldown = typeof skill.cooldown === 'number' ? '재사용 ' + skill.cooldown + '초' : skill.cooldown;
-  const chips = [level, skill.input || skill.trigger, cooldown].filter(Boolean);
+  const chips = [['level', level], ['input', skill.input || skill.trigger], ['time', cooldown]].filter(([, value]) => value);
   return `<article class="panel skill">
-    <div class="skill-meta">${chips.map(chip => `<span class="chip">${escape(chip)}</span>`).join('')}</div>
-    <h3>${escape(skill.name)}</h3><p>${escape(skill.description)}</p>
+    <h3>${escape(skill.name)}</h3>
+    ${chips.length ? `<div class="skill-meta">${chips.map(([tone, value]) => `<span class="chip chip-${tone}">${escape(value)}</span>`).join('')}</div>` : ''}
+    <p>${escape(skill.description)}</p>
   </article>`;
 }
 
@@ -306,7 +312,7 @@ function weaponsIndex({ weapons, note }, query, catalog) {
       ${Object.values(equipmentCatalogs).map(item => `<a class="filter${item === catalog ? ' active' : ''}" href="${item.route}"${item === catalog ? ' aria-current="page"' : ''}>${item.label}</a>`).join('')}
     </nav>
     ${note ? `<p class="equipment-note">${escape(note)}</p>` : ''}
-    <div class="guide-toolbar">
+    <div class="guide-toolbar catalog-toolbar">
       <label class="directory-search">${icon('search')}<input type="search" placeholder="${catalog.label} 또는 스킬 이름 검색" aria-label="${catalog.label} 검색" value="${escape(query.get('q'))}"></label>
       <label class="guide-class-filter">무기 유형 <select aria-label="무기 유형">${options(categories)}</select></label>
       <label class="guide-class-filter">역할 <select aria-label="무기 역할">${options(availableRoles)}</select></label>
@@ -558,7 +564,7 @@ async function guidePage(id, sequence) {
     <div class="page-heading"><h1>${escape(guide.title)}</h1></div>
     <p class="article-meta">${escape(metadata.join(' · '))}</p>
     ${stats.length ? `<section class="guide-build"><h2>스탯 배분</h2><dl class="stat-grid">
-      ${stats.map(([key, label]) => `<div><dt>${label}</dt><dd>${guide.stats[key].toLocaleString('ko-KR')}</dd></div>`).join('')}
+      ${stats.map(([key, label]) => `<div class="stat-${key}"><dt>${label}</dt><dd>${guide.stats[key].toLocaleString('ko-KR')}</dd></div>`).join('')}
     </dl></section>` : ''}
     ${guide.url ? `<p class="info-line"><a class="section-link" href="${escape(guide.url)}" target="_blank" rel="noopener noreferrer">공개 게시물 보기</a></p>` : ''}
     ${draft ? `<section class="panel guide-publish">
