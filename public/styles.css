@@ -186,7 +186,8 @@ main.shell:focus { outline: none; }
 .skill p, .rule-box li { color: var(--muted); font-size: 16px; }
 .skill-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-block: 8px 10px; }
 .chip { padding: 2px 8px; border-radius: 5px; background: #433827; color: #f5dbb0; font-size: 13px; font-weight: 650; }
-.chip-input { background: #263a4c; color: #bedfff; }
+.skill-control { margin-bottom: 8px; }
+.chip-input { display: inline-block; background: #263a4c; color: #bedfff; font-size: 15px; font-weight: 800; }
 .chip-time { background: #293c35; color: #bde4d2; }
 .article-meta { margin-bottom: 19px; color: var(--muted); font-size: 13px; }
 .article-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.85; }

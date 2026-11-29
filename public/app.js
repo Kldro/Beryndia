@@ -257,13 +257,26 @@ function classesPage(query) {
   update();
 }
 
+const inputLabels = new Map([
+  ['좌클릭', '좌클릭'],
+  ['우클릭', '우클릭'],
+  ['웅크리기 두 번', '쉬쉬'],
+  ['웅크리기 + 좌클릭', '쉬좌'],
+  ['웅크리기 + 우클릭', '쉬우'],
+]);
+const inputOrder = [...inputLabels.keys()];
+
 function skillCard(skill) {
+  const input = skill.input || skill.trigger;
   const level = skill.level ? 'Lv. ' + skill.level : '';
   const cooldown = typeof skill.cooldown === 'number' ? '재사용 ' + skill.cooldown + '초' : skill.cooldown;
-  const chips = [['level', level], ['input', skill.input || skill.trigger], ['time', cooldown]].filter(([, value]) => value);
   return `<article class="panel skill">
+    ${input ? `<div class="skill-control"><span class="chip chip-input"${inputLabels.has(input) ? ` title="${escape(input)}"` : ''}>${escape(inputLabels.get(input) || input)}</span></div>` : ''}
     <h3>${escape(skill.name)}</h3>
-    ${chips.length ? `<div class="skill-meta">${chips.map(([tone, value]) => `<span class="chip chip-${tone}">${escape(value)}</span>`).join('')}</div>` : ''}
+    ${level || cooldown ? `<div class="skill-meta">
+      ${level ? `<span class="chip chip-level">${escape(level)}</span>` : ''}
+      ${cooldown ? `<span class="chip chip-time">${escape(cooldown)}</span>` : ''}
+    </div>` : ''}
     <p>${escape(skill.description)}</p>
   </article>`;
 }
@@ -336,7 +349,7 @@ function weaponsIndex({ weapons, note }, query, catalog) {
     const matches = weapons.filter(weapon =>
       (category.value === '전체' || category.value === weapon.category) &&
       (role.value === '전체' || weapon.roles.includes(role.value)) &&
-      [weapon.name, weapon.category, ...(weapon.aliases || []), ...weapon.roles, ...weapon.skills.map(skill => skill.name)]
+      [weapon.name, weapon.category, ...(weapon.aliases || []), ...weapon.roles, ...equipmentSkillSet(weapon.skills).map(skill => skill.name)]
         .some(value => value.toLocaleLowerCase('ko').replaceAll(/\s+/g, '').includes(term)));
     info.textContent = matches.length + '개 무기';
     results.innerHTML = matches.length
@@ -359,17 +372,20 @@ function weaponsIndex({ weapons, note }, query, catalog) {
   update();
 }
 
+function equipmentSkillSet(skills) {
+  const order = skill => {
+    const index = inputOrder.indexOf(skill.input);
+    return index < 0 ? inputOrder.length : index;
+  };
+  return skills.filter(skill => skill.stage !== '고대' && skill.stage !== '기본')
+    .sort((first, second) => order(first) - order(second));
+}
+
 function equipmentSkills(skills) {
-  const groups = new Map();
-  for (const skill of skills) {
-    const stage = skill.stage || '무기 스킬';
-    if (!groups.has(stage)) groups.set(stage, []);
-    groups.get(stage).push(skill);
-  }
-  return [...groups].map(([stage, entries]) => `<section class="content-block">
-    <h2>${escape(stage)}</h2>
-    <div class="skill-grid">${entries.map(skillCard).join('')}</div>
-  </section>`).join('');
+  return `<section class="content-block">
+    <h2>무기 스킬</h2>
+    <div class="skill-grid">${equipmentSkillSet(skills).map(skillCard).join('')}</div>
+  </section>`;
 }
 
 function weaponDetail(weapon, catalog) {
