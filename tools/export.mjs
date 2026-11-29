@@ -10,13 +10,14 @@ const imageTypes = {
   '.webp': 'image/webp',
 };
 
-const [html, css, app, gameDataJson, weaponDataJson, relicDataJson, sharedGuidesScript, guideStoreScript, assetFiles] = await Promise.all([
+const [html, css, app, gameDataJson, weaponDataJson, relicDataJson, riftDataJson, sharedGuidesScript, guideStoreScript, assetFiles] = await Promise.all([
   readFile(new URL('index.html', publicDir), 'utf8'),
   readFile(new URL('styles.css', publicDir), 'utf8'),
   readFile(new URL('app.js', publicDir), 'utf8'),
   readFile(new URL('game-data.json', publicDir), 'utf8'),
   readFile(new URL('weapons.json', publicDir), 'utf8'),
   readFile(new URL('relics.json', publicDir), 'utf8'),
+  readFile(new URL('rifts.json', publicDir), 'utf8'),
   readFile(new URL('shared-guides.js', publicDir), 'utf8'),
   readFile(new URL('guide-store.js', publicDir), 'utf8'),
   readdir(assetsDir),
@@ -40,7 +41,7 @@ function scriptJson(value) {
   return JSON.stringify(value).replaceAll('<', '\\u003c');
 }
 
-function offlineSite(gameData, weaponData, relicData, imageAssets) {
+function offlineSite(gameData, weaponData, relicData, riftData, imageAssets) {
   const storageKey = 'beryndia-offline-guides-v1';
 
   function readGuides() {
@@ -75,6 +76,7 @@ function offlineSite(gameData, weaponData, relicData, imageAssets) {
     if (path === '/game-data.json') return gameData;
     if (path === '/weapons.json') return weaponData;
     if (path === '/relics.json') return relicData;
+    if (path === '/rifts.json') return riftData;
     if (path !== '/api/guides') throw new Error('다운로드한 사이트에서 사용할 수 없는 기능입니다.');
 
     const guides = readGuides();
@@ -117,7 +119,7 @@ const appScript = '<script type="module" src="/app.js"></script>';
 if (!html.includes(stylesheet) || !html.includes(appScript) || !app.includes('beryndiaOffline')) {
   throw new Error('The site entry point is missing the assets or offline adapter required for export.');
 }
-const script = `globalThis.beryndiaOffline = (${offlineSite})(${scriptJson(JSON.parse(gameDataJson))}, ${scriptJson(JSON.parse(weaponDataJson))}, ${scriptJson(JSON.parse(relicDataJson))}, ${scriptJson(assets)});`;
+const script = `globalThis.beryndiaOffline = (${offlineSite})(${scriptJson(JSON.parse(gameDataJson))}, ${scriptJson(JSON.parse(weaponDataJson))}, ${scriptJson(JSON.parse(relicDataJson))}, ${scriptJson(JSON.parse(riftDataJson))}, ${scriptJson(assets)});`;
 const standalone = inlineAssets(html)
   .replace(stylesheet, () => `<style>\n${inlineAssets(css)}\n</style>`)
   .replace(appScript, () => `<script>

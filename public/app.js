@@ -32,6 +32,7 @@ let gameData;
 const equipmentCatalogs = {
   weapons: { route: '#/weapons', label: '최종 무기', asset: 'final-' },
   relics: { route: '#/relics', label: '고대유물', asset: 'relic-' },
+  rifts: { route: '#/rifts', label: '균열 무기', asset: 'rift-' },
 };
 const equipmentData = new Map();
 let pageSequence = 0;
@@ -156,7 +157,7 @@ function homePage(sequence) {
         <div class="hero-links">
           <a href="#/class-guides" class="button button-accent">${icon('book')} 직업 공략 보기 ${icon('arrow')}</a>
           <a href="#/classes">${icon('sword')} 직업 도감</a>
-          <a href="#/weapons">${icon('sword')} 최종 무기</a>
+          <a href="#/rifts">${icon('sword')} 균열 무기</a>
         </div>
       </div>
     </section>
@@ -294,7 +295,7 @@ function weaponCard(weapon, catalog) {
   </a>`;
 }
 
-function weaponsIndex(weapons, query, catalog) {
+function weaponsIndex({ weapons, note }, query, catalog) {
   const categories = [...new Set(weapons.map(weapon => weapon.category))];
   const availableRoles = [...new Set(weapons.flatMap(weapon => weapon.roles))];
   const options = values => ['전체', ...values].map(value => `<option>${escape(value)}</option>`).join('');
@@ -304,6 +305,7 @@ function weaponsIndex(weapons, query, catalog) {
     <nav class="filters toolbar rule-tabs" aria-label="장비 도감 분류">
       ${Object.values(equipmentCatalogs).map(item => `<a class="filter${item === catalog ? ' active' : ''}" href="${item.route}"${item === catalog ? ' aria-current="page"' : ''}>${item.label}</a>`).join('')}
     </nav>
+    ${note ? `<p class="equipment-note">${escape(note)}</p>` : ''}
     <div class="guide-toolbar">
       <label class="directory-search">${icon('search')}<input type="search" placeholder="${catalog.label} 또는 스킬 이름 검색" aria-label="${catalog.label} 검색" value="${escape(query.get('q'))}"></label>
       <label class="guide-class-filter">무기 유형 <select aria-label="무기 유형">${options(categories)}</select></label>
@@ -380,8 +382,7 @@ async function weaponsPage(section, id, query, sequence) {
   if (!equipmentData.has(section)) {
     main.innerHTML = `<p class="loading" role="status">${catalog.label} 도감을 불러오는 중입니다.</p>`;
     try {
-      const { weapons } = await request('/' + section + '.json');
-      equipmentData.set(section, weapons);
+      equipmentData.set(section, await request('/' + section + '.json'));
     } catch {
       if (sequence === pageSequence) main.innerHTML = '<section class="page">' +
         empty(catalog.label + ' 도감을 불러오지 못했습니다.', '잠시 뒤 새로고침해 주세요.') + '</section>';
@@ -389,9 +390,9 @@ async function weaponsPage(section, id, query, sequence) {
     }
   }
   if (sequence !== pageSequence) return;
-  const weapons = equipmentData.get(section);
-  if (!id) return weaponsIndex(weapons, query, catalog);
-  const weapon = weapons.find(item => item.id === id);
+  const data = equipmentData.get(section);
+  if (!id) return weaponsIndex(data, query, catalog);
+  const weapon = data.weapons.find(item => item.id === id);
   if (weapon) weaponDetail(weapon, catalog);
   else notFound();
 }
@@ -665,7 +666,7 @@ function rulesPage(query) {
     ${selected ? `<article class="content-block">
       <img class="rule-art" src="${escape(assetUrl(selected.image || '/assets/' + (ruleArtwork[selected.id] || 'guild-hall') + '.webp'))}" alt="">
       <h2>${escape(selected.title)}</h2><p class="info-line">${escape(selected.summary)}</p>
-      ${selected.id === 'advanced-paths' ? '<div class="class-guide-actions"><a class="button button-accent" href="#/relics">고대유물 도감</a><a class="button button-outline" href="#/weapons">최종 무기 도감</a></div>' : ''}
+      ${selected.id === 'advanced-paths' ? '<div class="class-guide-actions"><a class="button button-accent" href="#/relics">고대유물 도감</a><a class="button button-outline" href="#/weapons">최종 무기 도감</a><a class="button button-outline" href="#/rifts">균열 무기 도감</a></div>' : ''}
       ${selected.sections.map(section => `<section class="panel rule-box"><h3>${escape(section.title)}</h3>
         <ul>${section.items.map(item => `<li>${escape(item)}</li>`).join('')}</ul></section>`).join('')}
     </article>` : ''}
@@ -685,7 +686,7 @@ function render({ focus = false } = {}) {
   const params = new URLSearchParams(search);
   const key = section || 'home';
   for (const nav of document.querySelectorAll('[data-nav]')) {
-    if (nav.dataset.nav === key || (nav.dataset.nav === 'weapons' && key === 'relics')) nav.setAttribute('aria-current', 'page');
+    if (nav.dataset.nav === key || (nav.dataset.nav === 'weapons' && Object.hasOwn(equipmentCatalogs, key))) nav.setAttribute('aria-current', 'page');
     else nav.removeAttribute('aria-current');
   }
   let id;
@@ -706,7 +707,7 @@ function render({ focus = false } = {}) {
     if (id === 'new') newGuidePage(params);
     else if (id) guidePage(id, sequence);
     else guidesPage(params, sequence);
-  } else if (key === 'weapons' || key === 'relics') weaponsPage(key, id, params, sequence);
+  } else if (Object.hasOwn(equipmentCatalogs, key)) weaponsPage(key, id, params, sequence);
   else if (key === 'rules' && !id) rulesPage(params);
   else notFound();
   window.scrollTo(0, 0);

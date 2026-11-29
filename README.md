@@ -1,6 +1,6 @@
 # Beryndia
 
-시즌 5를 준비하는 미니베르디아 플레이어를 위한 한국어 웹사이트입니다. 홈에서 직업과 스킬을 검색하고, 공략 게시판과 경기 룰북을 열 수 있습니다. 장비 도감에서 최종 무기 9종과 고대유물 11종의 모델, 유형, 역할, 스킬을 확인할 수 있습니다.
+시즌 5를 준비하는 미니베르디아 플레이어를 위한 한국어 웹사이트입니다. 홈에서 직업과 스킬을 검색하고, 공략 게시판과 경기 룰북을 열 수 있습니다. 장비 도감에서 최종 무기 9종, 고대유물 11종, 균열 무기 4종의 모델, 유형, 역할, 스킬을 확인할 수 있습니다.
 
 ## 서버에서 열기
 
@@ -24,7 +24,7 @@ npm run export -- Beryndia.html
 
 ## 자료 출처
 
-`public/game-data.json`, `public/weapons.json`, `public/relics.json`은 제공된 미니베르디아 룰지와 MagicSpells, Skript에서 확인한 내용을 요약합니다. 직업 유형은 플레이 참고용 분류입니다. 스킬 이미지와 룰지 삽화의 출처는 `public/assets/sources.json`에 있습니다. 첫 화면의 마을 파노라마와 슬롯 및 아이템 그림은 제공된 베르디아 리소스팩에서 가져왔습니다. 사이트 로고는 처음 사용하던 B 로고입니다. 직업 무기는 제공된 Armourer’s Workshop 모델에서 렌더링했습니다. 각 원본 경로는 `public/assets/pack-sources.json`에 있습니다.
+`public/game-data.json`, `public/weapons.json`, `public/relics.json`, `public/rifts.json`은 제공된 미니베르디아 룰지와 MagicSpells, Skript에서 확인한 내용을 요약합니다. 직업 유형은 플레이 참고용 분류입니다. 스킬 이미지와 룰지 삽화의 출처는 `public/assets/sources.json`에 있습니다. 첫 화면의 마을 파노라마와 슬롯 및 아이템 그림은 제공된 베르디아 리소스팩에서 가져왔습니다. 사이트 로고는 처음 사용하던 B 로고입니다. 직업 무기는 제공된 Armourer’s Workshop 모델에서 렌더링했습니다. 각 원본 경로는 `public/assets/pack-sources.json`에 있습니다.
 
 ## GitHub Pages에서 공략 자동 공개
 
@@ -50,11 +50,3 @@ npm run cloudflare:deploy
 ```
 
 로그인 명령이 연 브라우저에서 Cloudflare 계정의 접근을 승인합니다. 배포 명령이 D1 데이터베이스를 만들거나 기존 데이터베이스를 선택하고, 테이블과 공개 공략 7편을 마이그레이션한 뒤 Worker와 사이트를 배포합니다. 마지막에 표시되는 `workers.dev` 주소가 공개 사이트입니다. 다음 배포에는 같은 명령을 다시 실행하면 됩니다. 기존 GitHub Pages는 별도로 계속 사용할 수 있습니다.
-
-## Cloudflare 대시보드에서 GitHub 연결하기
-
-Cloudflare의 **Workers & Pages → Create application → Import a repository**에서 `Kldro/Beryndia`를 선택합니다. Worker 이름은 `beryndia`, 배포 브랜치는 `cloudflare`, 루트 디렉터리는 저장소 루트, **Deploy command**는 `npm run cloudflare:deploy`로 지정합니다.
-
-빌드 토큰에는 계정의 **D1: Edit** 권한이 필요합니다. Cloudflare가 만든 기본 빌드 토큰에 이 권한을 추가하거나 같은 권한을 가진 토큰을 Workers의 빌드 설정에서 선택합니다. 토큰은 Cloudflare 대시보드에서 관리합니다.
-
-첫 배포는 D1을 만들고 기존 공략 7편을 복원합니다. 이후 `cloudflare` 브랜치에 푸시하면 같은 데이터베이스를 사용해 새 버전을 배포합니다.
