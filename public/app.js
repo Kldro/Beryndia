@@ -30,7 +30,7 @@ const directGuides = location.protocol === 'https:' ? globalThis.beryndiaGuideSt
 const publicGuideIssues = 'https://github.com/Kldro/Beryndia/issues';
 let gameData;
 const equipmentCatalogs = {
-  weapons: { route: '#/weapons', label: '최종 무기', asset: 'final-' },
+  weapons: { route: '#/weapons', label: '신화 유물', asset: 'final-' },
   relics: { route: '#/relics', label: '고대유물', asset: 'relic-' },
   rifts: { route: '#/rifts', label: '균열 무기', asset: 'rift-' },
 };
@@ -748,7 +748,7 @@ function rulesPage(query) {
     ${selected ? `<article class="content-block">
       <img class="rule-art" src="${escape(assetUrl(selected.image || '/assets/' + (ruleArtwork[selected.id] || 'guild-hall') + '.webp'))}" alt="">
       <h2>${escape(selected.title)}</h2><p class="info-line">${escape(selected.summary)}</p>
-      ${selected.id === 'advanced-paths' ? '<div class="class-guide-actions"><a class="button button-accent" href="#/relics">고대유물 도감</a><a class="button button-outline" href="#/weapons">최종 무기 도감</a><a class="button button-outline" href="#/rifts">균열 무기 도감</a></div>' : ''}
+      ${selected.id === 'advanced-paths' ? '<div class="class-guide-actions"><a class="button button-accent" href="#/relics">고대유물 도감</a><a class="button button-outline" href="#/weapons">신화 유물 도감</a><a class="button button-outline" href="#/rifts">균열 무기 도감</a></div>' : ''}
       ${selected.sections.map(section => `<section class="panel rule-box"><h3>${escape(section.title)}</h3>
         <ul>${section.items.map(item => `<li>${escape(item)}</li>`).join('')}</ul></section>`).join('')}
     </article>` : ''}
