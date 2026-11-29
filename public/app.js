@@ -128,14 +128,16 @@ function classCard(item, area) {
 
 function guideRow(guide) {
   const job = classById(guide.classId);
+  const image = job?.weaponImage || job?.image || '/assets/pack-book-written.png';
   const date = dateLabel(guide.createdAt);
   const visibility = guide.url || guide.published ? '공개' : guide.localDraft ? '내 브라우저' : '';
   const metadata = [guide.author, date, visibility].filter(Boolean).join(' · ');
-  return `<a class="guide-row" href="#/guides/${idPath(guide.id)}">
-    <span class="guide-row-icon"><img class="guide-icon" src="${escape(assetUrl('/assets/pack-book-written.png'))}" alt=""></span>
+  return `<a class="guide-row ${job ? roleClass(job.roles[0]) : 'guide-common'}" href="#/guides/${idPath(guide.id)}">
+    <span class="guide-row-icon"><img class="guide-icon" src="${escape(assetUrl(image))}" alt="" loading="lazy"></span>
     <span class="guide-summary">
+      <span class="guide-job">${escape(job?.name || '공통 공략')}</span>
       <strong>${escape(guide.title)}</strong>
-      <small><span class="role-label ${job ? roleClass(job.roles[0]) : ''}">${escape(job?.name || '공통')}</span>${escape(metadata)}</small>
+      <small>${escape(metadata)}</small>
     </span>${icon('right')}
   </a>`;
 }
