@@ -1,0 +1,5 @@
+.beryndia-data/
+node_modules/
+/Beryndia.html
+.wrangler/
+/cloudflare/.wrangler-deploy.json

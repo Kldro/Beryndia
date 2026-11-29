@@ -1,0 +1,21 @@
+{
+  "name": "beryndia-hub",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check server.mjs && node --check public/app.js && node --check tools/export.mjs && node --check cloudflare/worker.mjs && node --check tools/deploy-cloudflare.mjs",
+    "export": "node tools/export.mjs",
+    "cloudflare:login": "wrangler login",
+    "cloudflare:deploy": "node tools/deploy-cloudflare.mjs",
+    "cloudflare:dev": "wrangler dev --config cloudflare/wrangler.json",
+    "cloudflare:migrate": "wrangler d1 migrations apply beryndia-guides --local --config cloudflare/wrangler.json"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "wrangler": "4.169.0"
+  }
+}

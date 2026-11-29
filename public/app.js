@@ -1,0 +1,727 @@
+const icons = {
+  search: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4.5 4.5"/>',
+  right: '<path d="m9 6 6 6-6 6"/>',
+  left: '<path d="m15 6-6 6 6 6"/>',
+  arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+  book: '<path d="M4 5.5c2.8-1.1 5.4-.9 8 1.2v13c-2.6-2.1-5.2-2.3-8-1.2v-13Zm16 0c-2.8-1.1-5.4-.9-8 1.2v13c2.6-2.1 5.2-2.3 8-1.2v-13Z"/>',
+  sword: '<path d="m4 20 5-5m-3-3 6 6m-3-3L20 4h-5L6.5 12.5M20 4v5l-8.5 8.5"/>',
+  pen: '<path d="m5 15-1 5 5-1L20 8l-4-4L5 15Zm8.6-8.6 4 4"/>',
+  guide: '<path d="M6 3h9l4 4v14H6V3Zm8 0v5h5M9 12h7m-7 4h7"/>',
+};
+
+const roles = { 근거리: 'melee', 원거리: 'range', 마법: 'magic', 지원: 'support', 기동: 'mobility', '군중 제어': 'control' };
+const roleImages = { 근거리: 'sword', 원거리: 'bow', 마법: 'wand', 지원: 'staff' };
+const featuredClassIds = ['알타이르', '에티델', '클레릭'];
+const practicePaths = [
+  { chapter: 'quest-and-class', title: '첫 전직', summary: '초반 퀘스트와 직업 선택', image: 'starting-town' },
+  { chapter: 'progression', title: '장비와 성장', summary: '강화 단계와 사냥터 이동', image: 'forge' },
+  { chapter: 'bosses', title: '보스 공략', summary: '그레이모어와 이그니르 등장 조건', image: 'boss-den' },
+];
+const ruleArtwork = {
+  preparation: 'guild-hall', 'quest-and-class': 'starting-town', progression: 'forge',
+  bosses: 'boss-den', 'advanced-paths': 'icelint', war: 'guild-hall',
+};
+const guideStats = { strength: '힘', agility: '민첩', adventure: '모험' };
+const dateFormat = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'Asia/Seoul' });
+const main = document.querySelector('#main');
+const localSite = globalThis.beryndiaOffline;
+const sharedGuides = location.hostname === 'kldro.github.io' ? globalThis.beryndiaSharedGuides : undefined;
+const directGuides = location.protocol === 'https:' ? globalThis.beryndiaGuideStore : undefined;
+const publicGuideIssues = 'https://github.com/Kldro/Beryndia/issues';
+let gameData;
+const equipmentCatalogs = {
+  weapons: { route: '#/weapons', label: '최종 무기', asset: 'final-' },
+  relics: { route: '#/relics', label: '고대유물', asset: 'relic-' },
+};
+const equipmentData = new Map();
+let pageSequence = 0;
+
+function icon(name) {
+  return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (icons[name] || '') + '</svg>';
+}
+
+function escape(value) {
+  const replacements = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String(value ?? '').replace(/[&<>"']/g, character => replacements[character]);
+}
+
+function idPath(value) {
+  return encodeURIComponent(value);
+}
+
+function classById(id) {
+  return gameData.classes.find(item => item.id === id);
+}
+
+function dateLabel(value) {
+  const date = new Date(value);
+  return value && !Number.isNaN(date.valueOf()) ? dateFormat.format(date) : '';
+}
+
+function assetUrl(path) {
+  return localSite?.assets[path] || path;
+}
+
+async function request(path, options) {
+  if (localSite) return localSite.request(path, options);
+  const response = await fetch(path, options);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || '요청을 처리하지 못했습니다.');
+  return data;
+}
+
+function titleBlock(title, subtitle, action = '') {
+  return `<div class="page-heading"><div><h1>${escape(title)}</h1><p>${escape(subtitle)}</p></div>${action}</div>`;
+}
+
+function sectionHeading(title, description, image, label, link) {
+  return `<div class="section-heading"><div><h2>${icon(image)}${escape(title)}</h2><p>${escape(description)}</p></div>
+    <a class="section-link" href="${link}">${escape(label)}${icon('right')}</a></div>`;
+}
+
+function empty(title, description) {
+  return `<div class="empty"><strong>${escape(title)}</strong><p>${escape(description)}</p></div>`;
+}
+
+function backLink(route, label) {
+  return `<a class="back-link" href="${route}">${icon('left')}${escape(label)}</a>`;
+}
+
+function guideAction(classId = '') {
+  const query = classId ? '?class=' + idPath(classId) : '';
+  return `<a class="button button-accent" href="#/guides/new${query}">${icon('pen')} 공략 작성</a>`;
+}
+
+function roleClass(role) {
+  return 'role-' + (roles[role] || 'melee');
+}
+
+function roleLabels(item) {
+  return `<div class="role-labels">${item.roles.map(role =>
+    `<span class="role-label ${roleClass(role)}">${escape(role)}</span>`).join('')}</div>`;
+}
+
+function artwork(item) {
+  const fallback = '/assets/' + (roleImages[item.roles[0]] || 'sword') + '.png';
+  const source = item.weaponImage || item.image || fallback;
+  const weaponClass = item.weaponImage ? ' weapon-art' : '';
+  return `<div class="card-art${weaponClass}"><img src="${escape(assetUrl(source))}" alt="" loading="lazy"></div>`;
+}
+
+function classGuidePath(id) {
+  return '#/class-guides' + (id ? '/' + idPath(id) : '');
+}
+
+function classCard(item, area) {
+  const guides = area === 'guides';
+  const href = guides ? classGuidePath(item.id) : '#/classes/' + idPath(item.id);
+  return `<a class="class-card ${roleClass(item.roles[0])}" href="${href}">
+    ${artwork(item)}
+    <div class="card-body">
+      <div class="card-title"><h3>${escape(item.name)}</h3>${icon('right')}</div>
+      ${roleLabels(item)}
+      ${guides ? '' : `<p>${escape(item.description)}</p>`}
+    </div>
+  </a>`;
+}
+
+function guideRow(guide) {
+  const name = classById(guide.classId)?.name || '공통';
+  const date = dateLabel(guide.createdAt);
+  const visibility = guide.url || guide.published ? '공개' : guide.localDraft ? '내 브라우저' : '';
+  return `<a class="guide-row" href="#/guides/${idPath(guide.id)}">
+    <img class="guide-icon" src="${escape(assetUrl('/assets/pack-book-written.png'))}" alt=""><span><strong>${escape(guide.title)}</strong><small>${escape([name, guide.author, date, visibility].filter(Boolean).join(' · '))}</small></span>${icon('right')}
+  </a>`;
+}
+
+function guideList(guides) {
+  if (!guides.length) return empty('등록된 공략이 없습니다.', '연습하면서 익힌 팁을 첫 공략으로 남겨 보세요.');
+  return `<div class="guide-list">${guides.map(guideRow).join('')}</div>`;
+}
+
+function homePage(sequence) {
+  const featured = featuredClassIds.map(classById).filter(Boolean);
+  const guides = gameData.starterGuides || [];
+  main.innerHTML = `
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-content">
+        <div class="season">시즌 5 연습 가이드</div>
+        <h1 id="hero-title">미니베르디아</h1>
+        <p>직업별 스킬 연계와 스탯 배분 공략을 찾아보세요.</p>
+        <form class="hero-search" role="search">
+          ${icon('search')}
+          <input id="hero-search" name="q" type="search" autocomplete="off" aria-label="공략 검색" placeholder="직업 이름으로 공략 찾기">
+          <button class="button button-accent" type="submit">검색</button>
+        </form>
+        <div class="hero-links">
+          <a href="#/class-guides" class="button button-accent">${icon('book')} 직업 공략 보기 ${icon('arrow')}</a>
+          <a href="#/classes">${icon('sword')} 직업 도감</a>
+          <a href="#/weapons">${icon('sword')} 최종 무기</a>
+        </div>
+      </div>
+    </section>
+    <div class="home-grid">
+      <section class="class-section">
+        ${sectionHeading('직업 공략', '직업을 골라 스킬 연계와 스탯 배분을 확인하세요.', 'book', '전체 직업', '#/class-guides')}
+        <div class="featured-cards class-guide-cards">${featured.map(item => classCard(item, 'guides')).join('')}</div>
+      </section>
+      <section class="home-guides">
+        ${sectionHeading('최근 공략', '새로 올라온 공략과 입문 공략을 확인하세요.', 'guide', '공략 게시판', '#/guides')}
+        <div class="home-guide-results">${guideList(guides.slice(0, 4))}</div>
+      </section>
+    </div>
+    <section class="practice-section">
+      ${sectionHeading('연습 길잡이', '지금 필요한 규칙부터 골라 읽으세요.', 'guide', '룰북 전체', '#/rules')}
+      <div class="practice-paths">
+        ${practicePaths.map(path => `
+          <a class="practice-card" href="#/rules?chapter=${idPath(path.chapter)}">
+            <img src="${escape(assetUrl('/assets/' + path.image + '.webp'))}" alt="" loading="lazy">
+            <span class="practice-copy"><strong>${path.title}</strong><span>${path.summary}</span></span>
+            ${icon('right')}
+          </a>`).join('')}
+      </div>
+    </section>`;
+  main.querySelector('form').addEventListener('submit', event => {
+    event.preventDefault();
+    const query = new FormData(event.currentTarget).get('q').trim();
+    location.hash = classGuidePath() + (query ? '?q=' + idPath(query) : '');
+  });
+  fetchGuides().then(items => {
+    if (sequence === pageSequence) main.querySelector('.home-guide-results').innerHTML = guideList(items.slice(0, 4));
+  }).catch(() => {});
+}
+
+function classesPage(query) {
+  const roleOptions = ['전체', ...Object.keys(roles)];
+  const requestedRole = query.get('role');
+  const currentRole = ({ 근접: '근거리', 유틸: '군중 제어' })[requestedRole] || requestedRole;
+  let selected = roleOptions.includes(currentRole) ? currentRole : '전체';
+  main.innerHTML = `<section class="page">
+    ${titleBlock('직업 도감', gameData.classes.length + '개 직업의 스킬과 해금 레벨을 확인하세요.')}
+    <div class="toolbar">
+      <div class="filters" role="group" aria-label="직업 유형">
+        ${roleOptions.map(role => `<button type="button" class="filter" data-role="${role}">${role}</button>`).join('')}
+      </div>
+      <label class="directory-search">${icon('search')}
+        <input id="directory-search" type="search" aria-label="직업 또는 스킬 검색" placeholder="직업 또는 스킬 검색" value="${escape(query.get('q'))}">
+      </label>
+    </div>
+    <p class="result-count" aria-live="polite"></p>
+    <div class="class-results"></div>
+    <p class="info-line">직업 유형은 스킬 구성에 따라 나눈 플레이 참고용 분류입니다.</p>
+  </section>`;
+  const input = main.querySelector('input');
+  const filters = [...main.querySelectorAll('[data-role]')];
+  const results = main.querySelector('.class-results');
+  const count = main.querySelector('.result-count');
+  function update() {
+    const keyword = input.value.trim().toLocaleLowerCase('ko');
+    const term = ({ 근접: '근거리', cc: '군중 제어', cc기: '군중 제어' })[keyword] || keyword;
+    const matches = gameData.classes.filter(item => {
+      if (selected !== '전체' && !item.roles.includes(selected)) return false;
+      return [item.name, ...item.roles, item.description, ...item.skills.map(skill => skill.name)]
+        .some(value => String(value || '').toLocaleLowerCase('ko').includes(term));
+    });
+    for (const filter of filters) {
+      const active = filter.dataset.role === selected;
+      filter.classList.toggle('active', active);
+      filter.setAttribute('aria-pressed', String(active));
+    }
+    count.textContent = matches.length + '개 직업';
+    results.innerHTML = matches.length
+      ? `<div class="class-grid">${matches.map(classCard).join('')}</div>`
+      : empty('검색 결과가 없습니다.', '다른 직업이나 스킬 이름으로 검색해 보세요.');
+  }
+  function saveFilters() {
+    const next = new URLSearchParams();
+    if (input.value.trim()) next.set('q', input.value.trim());
+    if (selected !== '전체') next.set('role', selected);
+    history.replaceState(null, '', '#/classes' + (next.size ? '?' + next.toString() : ''));
+    update();
+  }
+  filters.forEach(filter => filter.addEventListener('click', () => {
+    selected = filter.dataset.role;
+    saveFilters();
+  }));
+  input.addEventListener('input', saveFilters);
+  update();
+}
+
+function skillCard(skill) {
+  const level = skill.level ? 'Lv. ' + skill.level : '';
+  const cooldown = typeof skill.cooldown === 'number' ? '재사용 ' + skill.cooldown + '초' : skill.cooldown;
+  const chips = [level, skill.input || skill.trigger, cooldown].filter(Boolean);
+  return `<article class="panel skill">
+    <div class="skill-meta">${chips.map(chip => `<span class="chip">${escape(chip)}</span>`).join('')}</div>
+    <h3>${escape(skill.name)}</h3><p>${escape(skill.description)}</p>
+  </article>`;
+}
+
+function classPage(classId) {
+  const item = classById(classId);
+  if (!item) return notFound();
+  main.innerHTML = `<section class="page">
+    ${backLink('#/classes', '직업 도감으로')}
+    <div class="page-heading detail-heading ${roleClass(item.roles[0])}">
+      ${artwork(item)}
+      <div>${roleLabels(item)}
+        <h1>${escape(item.name)}</h1><p>${escape(item.description)}</p>
+        ${item.weaponImage ? '' : '<p class="weapon-note">무기 모델 이미지 준비 중</p>'}</div>
+    </div>
+    <div class="class-guide-actions">
+      ${guideAction(item.id)}
+      <a class="button button-outline" href="${classGuidePath(item.id)}">이 직업의 공략 보기 ${icon('right')}</a>
+    </div>
+    <section class="content-block"><h2>직업 스킬</h2><div class="skill-grid">${item.skills.map(skillCard).join('')}</div></section>
+    ${gameData.commonSkills?.length ? `<section class="content-block"><h2>공통 스킬</h2><div class="skill-grid">${gameData.commonSkills.map(skillCard).join('')}</div></section>` : ''}
+  </section>`;
+}
+
+function equipmentArtwork(weapon, catalog) {
+  const source = weapon.image === null ? '/assets/pack-sword-gold.png' : weapon.image || '/assets/' + catalog.asset + weapon.id + '.webp';
+  return artwork({ ...weapon, weaponImage: source });
+}
+
+function weaponCard(weapon, catalog) {
+  return `<a class="class-card ${roleClass(weapon.roles[0])}" href="${catalog.route}/${idPath(weapon.id)}">
+    ${equipmentArtwork(weapon, catalog)}
+    <div class="card-body">
+      <span class="weapon-category">${escape(weapon.category)}</span>
+      <div class="card-title"><h3>${escape(weapon.name)}</h3>${icon('right')}</div>
+      ${roleLabels(weapon)}
+      <p>${escape(weapon.description)}</p>
+    </div>
+  </a>`;
+}
+
+function weaponsIndex(weapons, query, catalog) {
+  const categories = [...new Set(weapons.map(weapon => weapon.category))];
+  const availableRoles = [...new Set(weapons.flatMap(weapon => weapon.roles))];
+  const options = values => ['전체', ...values].map(value => `<option>${escape(value)}</option>`).join('');
+  main.innerHTML = `<section class="page">
+    ${titleBlock(catalog.label + ' 도감', '스킬 효과, 발동 방식과 재사용 시간을 확인하세요.',
+      '<a class="button button-outline" href="#/rules?chapter=advanced-paths">획득 방법</a>')}
+    <nav class="filters toolbar rule-tabs" aria-label="장비 도감 분류">
+      ${Object.values(equipmentCatalogs).map(item => `<a class="filter${item === catalog ? ' active' : ''}" href="${item.route}"${item === catalog ? ' aria-current="page"' : ''}>${item.label}</a>`).join('')}
+    </nav>
+    <div class="guide-toolbar">
+      <label class="directory-search">${icon('search')}<input type="search" placeholder="${catalog.label} 또는 스킬 이름 검색" aria-label="${catalog.label} 검색" value="${escape(query.get('q'))}"></label>
+      <label class="guide-class-filter">무기 유형 <select aria-label="무기 유형">${options(categories)}</select></label>
+      <label class="guide-class-filter">역할 <select aria-label="무기 역할">${options(availableRoles)}</select></label>
+    </div>
+    <p class="info-line" aria-live="polite"></p>
+    <div class="weapon-results"></div>
+  </section>`;
+  const input = main.querySelector('input');
+  const [category, role] = main.querySelectorAll('select');
+  const info = main.querySelector('.info-line');
+  const results = main.querySelector('.weapon-results');
+  if (categories.includes(query.get('category'))) category.value = query.get('category');
+  if (availableRoles.includes(query.get('role'))) role.value = query.get('role');
+
+  function update() {
+    const term = input.value.trim().toLocaleLowerCase('ko').replaceAll(/\s+/g, '');
+    const matches = weapons.filter(weapon =>
+      (category.value === '전체' || category.value === weapon.category) &&
+      (role.value === '전체' || weapon.roles.includes(role.value)) &&
+      [weapon.name, weapon.category, ...(weapon.aliases || []), ...weapon.roles, ...weapon.skills.map(skill => skill.name)]
+        .some(value => value.toLocaleLowerCase('ko').replaceAll(/\s+/g, '').includes(term)));
+    info.textContent = matches.length + '개 무기';
+    results.innerHTML = matches.length
+      ? `<div class="class-grid">${matches.map(weapon => weaponCard(weapon, catalog)).join('')}</div>`
+      : empty('해당하는 장비가 없습니다.', '검색어나 필터를 바꿔 보세요.');
+  }
+
+  function saveFilters() {
+    const params = new URLSearchParams();
+    if (input.value.trim()) params.set('q', input.value.trim());
+    if (category.value !== '전체') params.set('category', category.value);
+    if (role.value !== '전체') params.set('role', role.value);
+    history.replaceState(null, '', catalog.route + (params.size ? '?' + params : ''));
+    update();
+  }
+
+  input.addEventListener('input', saveFilters);
+  category.addEventListener('change', saveFilters);
+  role.addEventListener('change', saveFilters);
+  update();
+}
+
+function equipmentSkills(skills) {
+  const groups = new Map();
+  for (const skill of skills) {
+    const stage = skill.stage || '무기 스킬';
+    if (!groups.has(stage)) groups.set(stage, []);
+    groups.get(stage).push(skill);
+  }
+  return [...groups].map(([stage, entries]) => `<section class="content-block">
+    <h2>${escape(stage)}</h2>
+    <div class="skill-grid">${entries.map(skillCard).join('')}</div>
+  </section>`).join('');
+}
+
+function weaponDetail(weapon, catalog) {
+  main.innerHTML = `<section class="page">
+    ${backLink(catalog.route, catalog.label + ' 도감으로')}
+    <div class="page-heading detail-heading ${roleClass(weapon.roles[0])}">
+      ${equipmentArtwork(weapon, catalog)}
+      <div><span class="weapon-category">${escape(weapon.category)}</span>
+        <h1>${escape(weapon.name)}</h1>${roleLabels(weapon)}<p>${escape(weapon.description)}</p>
+        ${weapon.aliases?.length ? `<p class="weapon-note">다른 표기 · ${escape(weapon.aliases.join(', '))}</p>` : ''}
+      </div>
+    </div>
+    ${equipmentSkills(weapon.skills)}
+    ${weapon.note ? `<p class="info-line">${escape(weapon.note)}</p>` : ''}
+  </section>`;
+}
+
+async function weaponsPage(section, id, query, sequence) {
+  const catalog = equipmentCatalogs[section];
+  if (!equipmentData.has(section)) {
+    main.innerHTML = `<p class="loading" role="status">${catalog.label} 도감을 불러오는 중입니다.</p>`;
+    try {
+      const { weapons } = await request('/' + section + '.json');
+      equipmentData.set(section, weapons);
+    } catch {
+      if (sequence === pageSequence) main.innerHTML = '<section class="page">' +
+        empty(catalog.label + ' 도감을 불러오지 못했습니다.', '잠시 뒤 새로고침해 주세요.') + '</section>';
+      return;
+    }
+  }
+  if (sequence !== pageSequence) return;
+  const weapons = equipmentData.get(section);
+  if (!id) return weaponsIndex(weapons, query, catalog);
+  const weapon = weapons.find(item => item.id === id);
+  if (weapon) weaponDetail(weapon, catalog);
+  else notFound();
+}
+
+async function localGuideList() {
+  const { guides } = await request('/api/guides');
+  return sharedGuides ? guides.map(guide => ({ ...guide, localDraft: true })) : guides;
+}
+
+function mergeGuides(local, shared = []) {
+  const restored = gameData.publishedGuides || [];
+  const publishedIds = new Set([...restored.map(guide => guide.id), ...shared.map(guide => guide.localId).filter(Boolean)]);
+  const sharedIds = new Set(shared.map(guide => guide.localId).filter(Boolean));
+  return [...shared, ...restored.filter(guide => !sharedIds.has(guide.id)), ...local.filter(guide => !publishedIds.has(guide.id)), ...(gameData.starterGuides || [])];
+}
+
+async function publishedGuideList() {
+  const sources = [directGuides, sharedGuides].filter(Boolean);
+  const outcomes = await Promise.allSettled(sources.map(source => source.list()));
+  const available = outcomes.filter(result => result.status === 'fulfilled');
+  if (sources.length && !available.length) throw outcomes[0].reason;
+  return available.flatMap(result => result.value);
+}
+
+async function fetchGuides() {
+  const [local, shared] = await Promise.allSettled([localGuideList(), publishedGuideList()]);
+  return mergeGuides(local.value || [], shared.value);
+}
+
+function classGuidesIndex(query) {
+  main.innerHTML = `<section class="page">
+    ${titleBlock('직업 공략', '직업을 골라 스킬 연계, 스탯 배분, 실전 팁을 확인하세요.')}
+    <label class="directory-search">${icon('search')}
+      <input type="search" placeholder="직업 이름 검색" aria-label="공략 직업 검색" value="${escape(query.get('q'))}">
+    </label>
+    <p class="info-line" aria-live="polite"></p>
+    <div class="class-guide-results"></div>
+  </section>`;
+  const input = main.querySelector('input');
+  const info = main.querySelector('.info-line');
+  const results = main.querySelector('.class-guide-results');
+  function update() {
+    const term = input.value.trim().toLocaleLowerCase('ko');
+    const matches = gameData.classes.filter(job => job.name.toLocaleLowerCase('ko').includes(term));
+    info.textContent = matches.length + '개 직업';
+    results.innerHTML = matches.length
+      ? `<div class="class-grid class-guide-cards">${matches.map(job => classCard(job, 'guides')).join('')}</div>`
+      : empty('일치하는 직업이 없습니다.', '다른 직업 이름으로 검색해 보세요.');
+  }
+  input.addEventListener('input', update);
+  update();
+}
+
+async function guidesPage(query, sequence, job) {
+  const current = job || classById(query.get('class'));
+  main.innerHTML = `<section class="page">
+    ${job ? backLink(classGuidePath(), '모든 직업 공략') : ''}
+    ${titleBlock(job ? job.name + ' 공략' : '공략 게시판', '스킬 연계, 스탯 배분, 실전 운영 팁을 공유하세요.', guideAction(current?.id))}
+    <div class="guide-toolbar">
+      <label class="directory-search">${icon('search')}<input type="search" id="guide-search" placeholder="제목, 작성자, 직업 검색" aria-label="공략 검색" value="${escape(query.get('q'))}"></label>
+      <label class="guide-class-filter">직업
+        <select aria-label="공략 직업 필터">
+          <option value="">전체 직업</option>
+          ${gameData.classes.map(job => `<option value="${escape(job.id)}"${job.id === current?.id ? ' selected' : ''}>${escape(job.name)}</option>`).join('')}
+        </select>
+      </label>
+    </div>
+    <div class="info-line" aria-live="polite"></div>
+    ${sharedGuides ? `<p class="info-line">공개 공략은 누구나 볼 수 있습니다. 내 브라우저에 저장된 글은 열어서 공개할 수 있어요.
+      <a class="section-link" href="${publicGuideIssues}" target="_blank" rel="noopener noreferrer">GitHub 공개 게시판</a>
+    </p>` : ''}
+    ${localSite ? '<p class="info-line guide-backup" hidden><button type="button" class="button button-outline guide-backup-button">내 공략 모두 백업</button><span class="guide-backup-status" role="status"></span></p>' : ''}
+    <div class="guide-results" role="region" aria-label="공략 목록"></div>
+  </section>`;
+  const input = main.querySelector('input');
+  const info = main.querySelector('.info-line');
+  const results = main.querySelector('.guide-results');
+  let mine = mergeGuides([]);
+  let loadFailed = false;
+  function update() {
+    const term = input.value.trim().toLocaleLowerCase('ko');
+    const filtered = mine.filter(guide => (!current || guide.classId === current.id) &&
+      [guide.title, guide.author, classById(guide.classId)?.name || '공통']
+        .some(value => value.toLocaleLowerCase('ko').includes(term)));
+    info.textContent = (current ? current.name + ' · ' : '') + filtered.length + '개 공략' +
+      (loadFailed ? ' · 사용자 공략을 불러오지 못했습니다.' : '');
+    results.innerHTML = guideList(filtered);
+  }
+  main.querySelector('select').addEventListener('change', event => {
+    const filters = new URLSearchParams();
+    if (event.target.value) filters.set('class', event.target.value);
+    if (input.value.trim()) filters.set('q', input.value.trim());
+    const next = event.target.value;
+    if (job) {
+      filters.delete('class');
+      if (!next) filters.delete('q');
+    }
+    location.hash = (job ? classGuidePath(next) : '#/guides') + (filters.size ? '?' + filters : '');
+  });
+  input.addEventListener('input', update);
+  update();
+  const remote = Promise.allSettled([publishedGuideList()]);
+  const [local] = await Promise.allSettled([localGuideList()]);
+  if (sequence !== pageSequence) return;
+  const backup = main.querySelector('.guide-backup');
+  if (backup && local.value?.length) {
+    backup.hidden = false;
+    backup.querySelector('button').addEventListener('click', () => {
+      const guides = local.value.map(({ localDraft, ...guide }) => guide);
+      const file = new Blob([JSON.stringify({ guides }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'Beryndia-guide-backup.json';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      backup.querySelector('.guide-backup-status').textContent = '공략 ' + guides.length + '개를 백업했습니다.';
+    });
+  }
+  mine = mergeGuides(local.value || []);
+  loadFailed = local.status === 'rejected';
+  update();
+  const [shared] = await remote;
+  if (sequence !== pageSequence) return;
+  mine = mergeGuides(local.value || [], shared.value);
+  loadFailed ||= shared.status === 'rejected';
+  update();
+}
+
+async function guidePage(id, sequence) {
+  let guide = [...(gameData.publishedGuides || []), ...(gameData.starterGuides || [])].find(item => item.id === id);
+  if (!guide) {
+    main.innerHTML = '<p class="loading" role="status">공략을 불러오는 중입니다.</p>';
+    try {
+      if (id.startsWith('db-') && directGuides) guide = await directGuides.get(id);
+      else {
+        const guides = id.startsWith('github-') && sharedGuides ? await sharedGuides.list() : await localGuideList();
+        guide = guides.find(item => item.id === id);
+      }
+    } catch {
+      if (sequence === pageSequence) main.innerHTML = '<section class="page">' +
+        backLink('#/guides', '공략 게시판으로') + empty('공략을 불러올 수 없습니다.', '잠시 뒤 다시 열어 보세요.') + '</section>';
+      return;
+    }
+  }
+  if (sequence !== pageSequence) return;
+  if (!guide) return notFound();
+  const metadata = [classById(guide.classId)?.name || '공통', guide.author, dateLabel(guide.createdAt)].filter(Boolean);
+  const draft = guide.localDraft ? sharedGuides.createDraft(guide) : undefined;
+  const stats = Object.entries(guideStats).filter(([key]) => Number.isSafeInteger(guide.stats?.[key]) && guide.stats[key] >= 0);
+  main.innerHTML = `<article class="page page-narrow">
+    ${guide.classId ? backLink(classGuidePath(guide.classId), '직업 공략으로') : backLink('#/guides', '공략 게시판으로')}
+    <div class="page-heading"><h1>${escape(guide.title)}</h1></div>
+    <p class="article-meta">${escape(metadata.join(' · '))}</p>
+    ${stats.length ? `<section class="guide-build"><h2>스탯 배분</h2><dl class="stat-grid">
+      ${stats.map(([key, label]) => `<div><dt>${label}</dt><dd>${guide.stats[key].toLocaleString('ko-KR')}</dd></div>`).join('')}
+    </dl></section>` : ''}
+    ${guide.url ? `<p class="info-line"><a class="section-link" href="${escape(guide.url)}" target="_blank" rel="noopener noreferrer">공개 게시물 보기</a></p>` : ''}
+    ${draft ? `<section class="panel guide-publish">
+      <h2>다른 사람에게 공개하기</h2>
+      <p>이 공략은 지금 이 브라우저에만 저장돼 있어요. GitHub에 로그인하고 작성 화면에서 <strong>Submit new issue</strong>를 누르면 다른 사람도 볼 수 있습니다.</p>
+      ${draft.needsPaste ? `<label>공개용 본문 <textarea readonly>${escape(draft.body)}</textarea></label>
+        <p>글이 길어 제목만 미리 채워집니다. 아래 본문을 복사해 GitHub의 본문 칸에 붙여넣어 주세요.</p>
+        <button type="button" class="button button-outline copy-guide">본문 복사</button>` : ''}
+      <a class="button button-accent" href="${escape(draft.url)}" target="_blank" rel="noopener noreferrer">공개로 등록</a>
+      <p class="publish-feedback" role="status"></p>
+    </section>` : ''}
+    <p class="panel article-body">${escape(guide.body)}</p>
+  </article>`;
+  main.querySelector('.copy-guide')?.addEventListener('click', async () => {
+    const output = main.querySelector('.publish-feedback');
+    try {
+      await navigator.clipboard.writeText(draft.body);
+      output.textContent = '공개용 본문을 복사했어요.';
+    } catch {
+      const text = main.querySelector('.guide-publish textarea');
+      text.focus();
+      text.select();
+      output.textContent = '선택된 본문을 복사해 주세요.';
+    }
+  });
+}
+
+function newGuidePage(query) {
+  const selected = classById(query.get('class'));
+  const returnPath = selected ? classGuidePath(selected.id) : '#/guides';
+  main.innerHTML = `<section class="page page-narrow">
+    ${backLink(returnPath, selected ? '직업 공략으로' : '공략 게시판으로')}
+    ${titleBlock('공략 작성', '연습에서 익힌 스킬 사용법과 경기 운영 팁을 남겨보세요.')}
+    <form class="panel guide-form">
+      ${directGuides ? '<p class="offline-note">등록하면 누구나 볼 수 있습니다.</p>' :
+        sharedGuides ? '<p class="offline-note">내용을 먼저 저장합니다. 다음 화면에서 GitHub로 공개 등록할 수 있어요.</p>' :
+        localSite ? '<p class="offline-note">다운로드한 사이트의 공략은 이 브라우저에 저장됩니다.</p>' : ''}
+      <label>제목<input name="title" maxlength="100" placeholder="공략 제목" required></label>
+      <div class="form-row">
+        <label>작성자<input name="author" maxlength="40" placeholder="닉네임" required></label>
+        <label>직업<select name="classId">
+          <option value="">공통</option>
+          ${gameData.classes.map(item => `<option value="${escape(item.id)}" ${item.id === query.get('class') ? 'selected' : ''}>${escape(item.name)}</option>`).join('')}
+        </select></label>
+      </div>
+      <fieldset class="guide-stat-inputs">
+        <legend>스탯 배분 <span>(선택)</span></legend>
+        <div class="stat-grid">
+          ${Object.entries(guideStats).map(([key, label]) => `<label>${label}<input name="${key}" type="number" inputmode="numeric" min="0" step="1" placeholder="미입력"></label>`).join('')}
+        </div>
+      </fieldset>
+      <label>공략 내용<textarea name="body" maxlength="6000" placeholder="스킬 콤보, 장비 선택, 연습 방법 등을 적어주세요." required></textarea></label>
+      <p class="form-feedback" role="alert"></p>
+      <div class="form-actions"><a href="${returnPath}" class="button button-outline">취소</a><button type="submit" class="button button-accent">${sharedGuides && !directGuides ? '저장하고 공개 준비' : '공략 등록'}</button></div>
+    </form>
+  </section>`;
+  const form = main.querySelector('form');
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    const feedback = form.querySelector('.form-feedback');
+    const button = form.querySelector('button[type="submit"]');
+    if (!data.title.trim() || !data.author.trim() || !data.body.trim()) {
+      feedback.textContent = '제목, 작성자, 공략 내용을 입력해 주세요.';
+      return;
+    }
+    const stats = {};
+    for (const [key, label] of Object.entries(guideStats)) {
+      if (data[key] === '') continue;
+      const value = form.elements[key].valueAsNumber;
+      if (!Number.isSafeInteger(value) || value < 0) {
+        feedback.textContent = label + '은(는) 0 이상의 정수로 입력해 주세요.';
+        return;
+      }
+      stats[key] = value;
+    }
+    const payload = { title: data.title, author: data.author, body: data.body, classId: data.classId };
+    if (Object.keys(stats).length) payload.stats = stats;
+    feedback.textContent = '';
+    button.disabled = true;
+    try {
+      const guide = directGuides ? await directGuides.create(payload) : (await request('/api/guides', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })).guide;
+      if (form.isConnected) location.hash = '#/guides/' + idPath(guide.id);
+    } catch (error) {
+      feedback.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
+function rulesPage(query) {
+  const selected = gameData.rules.find(rule => rule.id === query.get('chapter')) || gameData.rules[0];
+  const sourceList = (gameData.sources || []).map(source =>
+    `<li>${escape(typeof source === 'string' ? source : source.name || source.title)}</li>`).join('');
+  main.innerHTML = `<section class="page">
+    ${titleBlock('미니베르디아 룰북', '경기 진행과 성장, 아이템과 지역별 규칙을 확인하세요.')}
+    <nav class="filters toolbar rule-tabs" aria-label="룰북 차례">
+      ${gameData.rules.map(rule => `<a class="filter ${rule.id === selected?.id ? 'active' : ''}" href="#/rules?chapter=${idPath(rule.id)}" ${rule.id === selected?.id ? 'aria-current="page"' : ''}>${escape(rule.title)}</a>`).join('')}
+    </nav>
+    ${selected ? `<article class="content-block">
+      <img class="rule-art" src="${escape(assetUrl(selected.image || '/assets/' + (ruleArtwork[selected.id] || 'guild-hall') + '.webp'))}" alt="">
+      <h2>${escape(selected.title)}</h2><p class="info-line">${escape(selected.summary)}</p>
+      ${selected.id === 'advanced-paths' ? '<div class="class-guide-actions"><a class="button button-accent" href="#/relics">고대유물 도감</a><a class="button button-outline" href="#/weapons">최종 무기 도감</a></div>' : ''}
+      ${selected.sections.map(section => `<section class="panel rule-box"><h3>${escape(section.title)}</h3>
+        <ul>${section.items.map(item => `<li>${escape(item)}</li>`).join('')}</ul></section>`).join('')}
+    </article>` : ''}
+    ${sourceList ? `<section class="content-block"><h2>자료 출처</h2><ul class="source-list">${sourceList}</ul></section>` : ''}
+  </section>`;
+}
+
+function notFound() {
+  main.innerHTML = `<section class="page">${titleBlock('페이지를 찾을 수 없습니다', '주소를 확인하거나 홈으로 돌아가세요.', '<a href="#/" class="button button-outline">홈으로</a>')}</section>`;
+}
+
+function render({ focus = false } = {}) {
+  if (!gameData) return;
+  const sequence = ++pageSequence;
+  const [path, search] = (location.hash.slice(1) || '/').split('?');
+  const [, section = '', detail = '', ...extra] = path.split('/');
+  const params = new URLSearchParams(search);
+  const key = section || 'home';
+  for (const nav of document.querySelectorAll('[data-nav]')) {
+    if (nav.dataset.nav === key || (nav.dataset.nav === 'weapons' && key === 'relics')) nav.setAttribute('aria-current', 'page');
+    else nav.removeAttribute('aria-current');
+  }
+  let id;
+  try {
+    id = decodeURIComponent(detail);
+  } catch {
+    return notFound();
+  }
+  if (extra.length || !path.startsWith('/')) notFound();
+  else if (key === 'home' && !id) homePage(sequence);
+  else if (key === 'classes') id ? classPage(id) : classesPage(params);
+  else if (key === 'class-guides') {
+    const job = classById(id);
+    if (!id) classGuidesIndex(params);
+    else if (job) guidesPage(params, sequence, job);
+    else notFound();
+  } else if (key === 'guides') {
+    if (id === 'new') newGuidePage(params);
+    else if (id) guidePage(id, sequence);
+    else guidesPage(params, sequence);
+  } else if (key === 'weapons' || key === 'relics') weaponsPage(key, id, params, sequence);
+  else if (key === 'rules' && !id) rulesPage(params);
+  else notFound();
+  window.scrollTo(0, 0);
+  if (focus) main.focus({ preventScroll: true });
+}
+
+document.querySelectorAll('[data-icon]').forEach(node => { node.innerHTML = icon(node.dataset.icon); });
+document.querySelector('.skip').addEventListener('click', event => {
+  event.preventDefault();
+  main.focus();
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('input, textarea, select, [contenteditable]')) return;
+  const input = main.querySelector('input[type="search"]');
+  if (input) {
+    event.preventDefault();
+    input.focus();
+  }
+});
+window.addEventListener('hashchange', () => render({ focus: true }));
+
+try {
+  gameData = await request('/game-data.json');
+  render();
+} catch (error) {
+  console.error(error);
+  main.innerHTML = '<section class="page">' + empty('전투 도감을 불러올 수 없습니다.', '새로고침한 뒤 다시 시도해 주세요.') + '</section>';
+}

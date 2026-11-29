@@ -1,0 +1,162 @@
+{
+  "nersia.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "dro/222.png",
+    "usage": "서버 스킬 효과 이미지",
+    "associated": "네르시아"
+  },
+  "dryad.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "dro/777.png",
+    "usage": "서버 스킬 효과 이미지",
+    "associated": "드라이어드"
+  },
+  "runlos.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "dro/55.png",
+    "usage": "서버 스킬 효과 이미지",
+    "associated": "룬로스"
+  },
+  "verdelyn.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "dro/file.png",
+    "usage": "서버 스킬 효과 이미지",
+    "associated": "베르데린"
+  },
+  "brionac.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "dro/11.png",
+    "usage": "서버 스킬 효과 이미지",
+    "associated": "브류나크"
+  },
+  "ceris.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "dro/111.png",
+    "usage": "서버 스킬 효과 이미지",
+    "associated": "세리스"
+  },
+  "sefir.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "dro/fee.png",
+    "usage": "서버 스킬 효과 이미지",
+    "associated": "세피르"
+  },
+  "altair.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "dro/888.png",
+    "usage": "서버 스킬 효과 이미지",
+    "associated": "알타이르"
+  },
+  "sword.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "dro/gum.png",
+    "usage": "서버 스킬 효과 이미지",
+    "associated": "솔라피데스"
+  },
+  "wand.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "dro/88.png",
+    "usage": "서버 스킬 효과 이미지"
+  },
+  "staff.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "dro/lvt.png",
+    "usage": "서버 스킬 효과 이미지",
+    "associated": "레벤타르"
+  },
+  "bow.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "dro/dan.png",
+    "usage": "서버 스킬 효과 이미지",
+    "associated": "에르카니스"
+  },
+  "axe.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "dro/dokie.png",
+    "usage": "서버 스킬 효과 이미지",
+    "associated": "바다의 도끼"
+  },
+  "shield.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "dro/Meteor.png",
+    "usage": "서버 스킬 효과 이미지"
+  },
+  "orb.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "dro/revi.png",
+    "usage": "서버 스킬 효과 이미지",
+    "associated": "질투의 균열"
+  },
+  "ice-eye.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "dro/blueeye.png",
+    "usage": "서버 스킬 효과 이미지",
+    "associated": "바다의 도끼"
+  },
+  "priest.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "RPG/Priest.png",
+    "usage": "서버 스킬 효과 이미지"
+  },
+  "dragon.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "황룡/황룡.png",
+    "usage": "서버 스킬 효과 이미지",
+    "associated": "발가리온"
+  },
+  "shadow.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "dro/Darkness1.png",
+    "usage": "서버 스킬 효과 이미지",
+    "associated": "쌍두룡창"
+  },
+  "fire.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "dro/fire.png",
+    "usage": "서버 스킬 효과 이미지",
+    "associated": "홍련의 날개깃"
+  },
+  "silver-sword.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "베르디아의검/베르디아의검.png",
+    "usage": "서버 스킬 효과 이미지",
+    "associated": "베르디아의 검"
+  },
+  "arrow.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "dro/화살1.png",
+    "usage": "서버 스킬 효과 이미지",
+    "associated": "오리온"
+  },
+  "rose.png": {
+    "archive": "MagicSpells.zip",
+    "entry": "dro/jang.png",
+    "usage": "서버 스킬 효과 이미지",
+    "associated": "증오의 균열"
+  },
+  "guild-hall.webp": {
+    "archive": "미니베르디아 룰지 (2).pdf",
+    "associated": "룰지 표지 및 회의장",
+    "usage": "룰지 삽화"
+  },
+  "starting-town.webp": {
+    "archive": "미니베르디아 룰지 (2).pdf",
+    "associated": "게임 기본 설명 및 초반 사냥터",
+    "usage": "룰지 삽화"
+  },
+  "forge.webp": {
+    "archive": "미니베르디아 룰지 (2).pdf",
+    "associated": "직업무기 강화와 장비 성장",
+    "usage": "룰지 삽화"
+  },
+  "icelint.webp": {
+    "archive": "미니베르디아 룰지 (2).pdf",
+    "associated": "아이슬린트",
+    "usage": "룰지 삽화"
+  },
+  "boss-den.webp": {
+    "archive": "미니베르디아 룰지 (2).pdf",
+    "associated": "특수 보스와 후반 보상",
+    "usage": "룰지 삽화"
+  }
+}

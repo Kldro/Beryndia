@@ -1,0 +1,131 @@
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, extname, resolve } from 'node:path';
+
+const publicDir = new URL('../public/', import.meta.url);
+const assetsDir = new URL('assets/', publicDir);
+const output = resolve(process.argv[2] || 'Beryndia.html');
+const imageTypes = {
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+};
+
+const [html, css, app, gameDataJson, weaponDataJson, relicDataJson, sharedGuidesScript, guideStoreScript, assetFiles] = await Promise.all([
+  readFile(new URL('index.html', publicDir), 'utf8'),
+  readFile(new URL('styles.css', publicDir), 'utf8'),
+  readFile(new URL('app.js', publicDir), 'utf8'),
+  readFile(new URL('game-data.json', publicDir), 'utf8'),
+  readFile(new URL('weapons.json', publicDir), 'utf8'),
+  readFile(new URL('relics.json', publicDir), 'utf8'),
+  readFile(new URL('shared-guides.js', publicDir), 'utf8'),
+  readFile(new URL('guide-store.js', publicDir), 'utf8'),
+  readdir(assetsDir),
+]);
+
+const assetEntries = await Promise.all(assetFiles.filter((name) => imageTypes[extname(name)]).map(async (name) => {
+  const image = await readFile(new URL(encodeURIComponent(name), assetsDir));
+  const uri = `data:${imageTypes[extname(name)]};base64,${image.toString('base64')}`;
+  return [`/assets/${name}`, uri];
+}));
+const assets = Object.fromEntries(assetEntries);
+
+function inlineAssets(markup) {
+  return markup.replace(/\/assets\/[\w.-]+/g, (path) => {
+    if (!assets[path]) throw new Error(`Missing export asset: ${path}`);
+    return assets[path];
+  });
+}
+
+function scriptJson(value) {
+  return JSON.stringify(value).replaceAll('<', '\\u003c');
+}
+
+function offlineSite(gameData, weaponData, relicData, imageAssets) {
+  const storageKey = 'beryndia-offline-guides-v1';
+
+  function readGuides() {
+    try {
+      const guides = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      if (Array.isArray(guides)) return guides;
+    } catch {
+      throw new Error('이 브라우저에서 저장된 공략을 읽을 수 없습니다.');
+    }
+    throw new Error('저장된 공략 데이터의 형식을 확인해 주세요.');
+  }
+
+  function checkedGuideStats(input) {
+    if (input === undefined) return;
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      throw new Error('공략 스탯 형식을 확인해 주세요.');
+    }
+
+    const stats = {};
+    for (const [key, label] of [['strength', '힘'], ['agility', '민첩'], ['adventure', '모험']]) {
+      const value = input[key];
+      if (value === undefined || (typeof value === 'string' && !value.trim())) continue;
+      if (!Number.isSafeInteger(value) || value < 0) {
+        throw new Error(`${label} 항목에는 0 이상의 정수가 필요합니다.`);
+      }
+      stats[key] = value;
+    }
+    if (Object.keys(stats).length) return stats;
+  }
+
+  async function request(path, options) {
+    if (path === '/game-data.json') return gameData;
+    if (path === '/weapons.json') return weaponData;
+    if (path === '/relics.json') return relicData;
+    if (path !== '/api/guides') throw new Error('다운로드한 사이트에서 사용할 수 없는 기능입니다.');
+
+    const guides = readGuides();
+    if (options?.method !== 'POST') return { guides };
+
+    const fields = JSON.parse(options.body);
+    const guide = {
+      id: crypto.randomUUID(),
+      title: fields.title.trim(),
+      author: fields.author.trim(),
+      classId: fields.classId,
+      body: fields.body.trim(),
+      createdAt: new Date().toISOString(),
+    };
+    const stats = checkedGuideStats(fields.stats);
+    if (stats) guide.stats = stats;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify([guide, ...guides]));
+    } catch {
+      throw new Error('브라우저 저장 공간에 공략을 저장하지 못했습니다.');
+    }
+    return { guide };
+  }
+
+  return { assets: imageAssets, request };
+}
+
+const guideStoreUrl = process.env.BERYNDIA_SUPABASE_URL;
+const guideStoreKey = process.env.BERYNDIA_SUPABASE_PUBLISHABLE_KEY;
+if ((guideStoreUrl || guideStoreKey) && (
+  !/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(guideStoreUrl || '') ||
+  !/^sb_publishable_[A-Za-z0-9_-]+$/.test(guideStoreKey || '')
+)) {
+  throw new Error('Set the Supabase Project URL and sb_publishable_ key. Do not use a secret key.');
+}
+const guideStoreConfig = guideStoreUrl ? { url: guideStoreUrl, key: guideStoreKey } : null;
+
+const stylesheet = '<link rel="stylesheet" href="/styles.css">';
+const appScript = '<script type="module" src="/app.js"></script>';
+if (!html.includes(stylesheet) || !html.includes(appScript) || !app.includes('beryndiaOffline')) {
+  throw new Error('The site entry point is missing the assets or offline adapter required for export.');
+}
+const script = `globalThis.beryndiaOffline = (${offlineSite})(${scriptJson(JSON.parse(gameDataJson))}, ${scriptJson(JSON.parse(weaponDataJson))}, ${scriptJson(JSON.parse(relicDataJson))}, ${scriptJson(assets)});`;
+const standalone = inlineAssets(html)
+  .replace(stylesheet, () => `<style>\n${inlineAssets(css)}\n</style>`)
+  .replace(appScript, () => `<script>
+${sharedGuidesScript.replace(/<\/script/gi, '<\\/script')}
+${guideStoreScript}
+globalThis.beryndiaGuideStore = globalThis.beryndiaConnectGuideStore(${scriptJson(guideStoreConfig)});
+</script>\n<script type="module">\n${script}\n${app.replace(/<\/script/gi, '<\\/script')}\n</script>`);
+
+await mkdir(dirname(output), { recursive: true });
+await writeFile(output, standalone);
+console.log(output);

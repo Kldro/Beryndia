@@ -1,0 +1,50 @@
+{
+  "pack-mark.webp": {
+    "archive": "minecraft.zip",
+    "entry": "textures/gui/title/mojang.png",
+    "usage": "리소스팩 타이틀 B/R 엠블럼"
+  },
+  "pack-slot.png": {
+    "archive": "minecraft.zip",
+    "entry": "textures/gui/container/generic_54.png",
+    "usage": "리소스팩 검은 인벤토리 슬롯"
+  },
+  "pack-grain.png": {
+    "archive": "minecraft.zip",
+    "entry": "textures/gui/options_background.png",
+    "usage": "리소스팩 옵션 화면의 석재 무늬"
+  },
+  "pack-sword-gold.png": {
+    "archive": "minecraft.zip",
+    "entry": "textures/items/gold_sword.png",
+    "usage": "리소스팩 아이템 텍스처"
+  },
+  "pack-bow.png": {
+    "archive": "minecraft.zip",
+    "entry": "textures/items/bow_standby.png",
+    "usage": "리소스팩 아이템 텍스처"
+  },
+  "pack-wand.png": {
+    "archive": "minecraft.zip",
+    "entry": "textures/items/blaze_rod.png",
+    "usage": "리소스팩 아이템 텍스처"
+  },
+  "pack-book.png": {
+    "archive": "minecraft.zip",
+    "entry": "textures/items/book_normal.png",
+    "usage": "리소스팩 아이템 텍스처"
+  },
+  "pack-book-written.png": {
+    "archive": "minecraft.zip",
+    "entry": "textures/items/book_written.png",
+    "usage": "리소스팩 아이템 텍스처"
+  },
+  "pack-hero.webp": {
+    "archive": "minecraft.zip",
+    "entries": [
+      "textures/gui/title/background/panorama_0.png",
+      "textures/gui/title/background/panorama_1.png"
+    ],
+    "usage": "타이틀 화면 마을 파노라마의 웹용 투영"
+  }
+}
