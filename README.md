@@ -50,3 +50,11 @@ npm run cloudflare:deploy
 ```
 
 로그인 명령이 연 브라우저에서 Cloudflare 계정의 접근을 승인합니다. 배포 명령이 D1 데이터베이스를 만들거나 기존 데이터베이스를 선택하고, 테이블과 공개 공략 7편을 마이그레이션한 뒤 Worker와 사이트를 배포합니다. 마지막에 표시되는 `workers.dev` 주소가 공개 사이트입니다. 다음 배포에는 같은 명령을 다시 실행하면 됩니다. 기존 GitHub Pages는 별도로 계속 사용할 수 있습니다.
+
+## Cloudflare 대시보드에서 GitHub 연결하기
+
+Cloudflare의 **Workers & Pages → Create application → Import a repository**에서 `Kldro/Beryndia`를 선택합니다. Worker 이름은 `beryndia`, 배포 브랜치는 `cloudflare`, 루트 디렉터리는 저장소 루트, **Deploy command**는 `npm run cloudflare:deploy`로 지정합니다.
+
+빌드 토큰에는 계정의 **D1: Edit** 권한이 필요합니다. Cloudflare가 만든 기본 빌드 토큰에 이 권한을 추가하거나 같은 권한을 가진 토큰을 Workers의 빌드 설정에서 선택합니다. 토큰은 Cloudflare 대시보드에서 관리합니다.
+
+첫 배포는 D1을 만들고 기존 공략 7편을 복원합니다. 이후 `cloudflare` 브랜치에 푸시하면 같은 데이터베이스를 사용해 새 버전을 배포합니다.
