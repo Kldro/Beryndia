@@ -184,11 +184,15 @@ main.shell:focus { outline: none; }
 .panel { padding: 18px 20px; border: 1px solid var(--edge); border-radius: 11px; background: var(--panel); }
 .skill h3 { font-size: 19px; font-weight: 800; line-height: 1.36; }
 .skill p, .rule-box li { color: var(--muted); font-size: 16px; }
-.skill-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-block: 8px 10px; }
 .chip { padding: 2px 8px; border-radius: 5px; background: #433827; color: #f5dbb0; font-size: 13px; font-weight: 650; }
-.skill-control { margin-bottom: 8px; }
-.chip-input { display: inline-block; background: #263a4c; color: #bedfff; font-size: 15px; font-weight: 800; }
-.chip-time { background: #293c35; color: #bde4d2; }
+.skill-readout { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid #50483a; }
+.skill-control { padding: 5px 10px; border: 1px solid #51708a; border-radius: 7px; background: #263a4c; color: #d6ebff; font-size: clamp(22px, 4vw, 26px); font-weight: 850; line-height: 1.2; word-break: keep-all; overflow-wrap: anywhere; }
+.skill-trigger { font-size: 17px; }
+.skill-cooldown { display: inline-flex; align-items: baseline; gap: 7px; flex-wrap: wrap; margin-left: auto; padding: 4px 9px; border: 1px solid #4b695c; border-radius: 7px; background: #293c35; color: #d8f7e8; }
+.cooldown-label { font-size: 13px; font-weight: 750; }
+.skill-cooldown strong { font-size: clamp(21px, 4vw, 26px); font-weight: 850; line-height: 1.18; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cooldown-unit { margin-left: 1px; font-size: 15px; }
+.skill-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; }
 .article-meta { margin-bottom: 19px; color: var(--muted); font-size: 13px; }
 .article-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.85; }
 .guide-form { display: grid; gap: 15px; }
@@ -269,10 +273,6 @@ main.shell:focus { outline: none; }
   .footer-inner { gap: 8px; font-size: 11px; }
   .footer-brand img { width: 22px; height: 22px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: .01ms !important; }
-}
-
 .brand img { object-fit: cover; }
 
 .class-card .card-art { min-height: 122px; }
@@ -407,4 +407,24 @@ main.shell:focus { outline: none; }
   .guide-board-head .button { min-height: 40px; }
   .guide-search-panel .directory-search { flex-basis: 100%; }
   .guide-results .guide-row > .icon:last-child { padding: 3px; }
+}
+
+@keyframes page-arrive {
+  from { opacity: .55; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main > .page, main > .hero, main > .home-grid, main > .practice-section {
+    animation: page-arrive 240ms cubic-bezier(.18, .72, .28, 1) both;
+  }
+  main > .home-grid { animation-delay: 40ms; }
+  main > .practice-section { animation-delay: 65ms; }
+  .class-card .card-art img { transition: transform 180ms ease-out; }
+  .class-card:is(:hover, :focus-visible) .card-art img { transform: scale(1.06); }
+  .guide-row > .icon:last-child { transition: transform 180ms ease-out; }
+  .guide-row:is(:hover, :focus-visible) > .icon:last-child { transform: translateX(2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .class-card:hover, .practice-card:hover img { transform: none; }
 }
