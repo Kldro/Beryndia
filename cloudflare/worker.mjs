@@ -1,5 +1,11 @@
+import weapons from '../public/weapons.json' with { type: 'json' };
+import relics from '../public/relics.json' with { type: 'json' };
+import rifts from '../public/rifts.json' with { type: 'json' };
+
 const maxRequestBytes = 48 * 1024;
 const statFields = { strength: '힘', agility: '민첩', adventure: '모험' };
+const equipmentIds = new Map(Object.entries({ weapons, relics, rifts })
+  .map(([catalog, data]) => [catalog, new Set(data.weapons.map(item => item.id))]));
 
 class RequestError extends Error {
   constructor(status, message) {
@@ -83,6 +89,17 @@ function checkedStats(input) {
   return stats;
 }
 
+function checkedEquipment(input, classId) {
+  if (input == null) return;
+  if (!equipmentIds.get(input.catalog)?.has(input.id)) {
+    throw new RequestError(400, '도감에 등록된 장비를 선택해 주세요.');
+  }
+  if (input.catalog === 'weapons' && classId) {
+    throw new RequestError(400, '신화 무기를 선택한 공략에는 직업을 지정할 수 없습니다.');
+  }
+  return { catalog: input.catalog, id: input.id };
+}
+
 async function createGuide(request, db) {
   const fields = await requestJson(request);
   const guide = {
@@ -94,30 +111,37 @@ async function createGuide(request, db) {
     createdAt: new Date().toISOString(),
   };
   const stats = checkedStats(fields.stats);
+  const equipment = checkedEquipment(fields.equipment, guide.classId);
 
   await db.prepare(`
-    INSERT INTO beryndia_guides (id, title, author, class_id, body, strength, agility, adventure, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO beryndia_guides (
+      id, title, author, class_id, body, strength, agility, adventure, created_at, equipment_catalog, equipment_id
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).bind(
     guide.id, guide.title, guide.author, guide.classId, guide.body,
     stats.strength ?? null, stats.agility ?? null, stats.adventure ?? null, guide.createdAt,
+    equipment?.catalog ?? null, equipment?.id ?? null,
   ).run();
 
   if (Object.keys(stats).length) guide.stats = stats;
+  if (equipment) guide.equipment = equipment;
   return guide;
 }
 
 async function readGuides(db) {
   const { results } = await db.prepare(`
-    SELECT id, title, author, class_id AS classId, body, strength, agility, adventure, created_at AS createdAt
+    SELECT id, title, author, class_id AS classId, body, strength, agility, adventure, created_at AS createdAt,
+      equipment_catalog AS catalog, equipment_id AS equipmentId
     FROM beryndia_guides
     ORDER BY created_at DESC, id DESC
   `).all();
 
-  return results.map(({ strength, agility, adventure, ...guide }) => {
+  return results.map(({ strength, agility, adventure, catalog, equipmentId, ...guide }) => {
     const stats = Object.fromEntries(Object.entries({ strength, agility, adventure })
       .filter(([, value]) => value !== null));
     if (Object.keys(stats).length) guide.stats = stats;
+    if (catalog && equipmentId) guide.equipment = { catalog, id: equipmentId };
     return guide;
   });
 }

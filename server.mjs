@@ -3,6 +3,9 @@ import { createServer } from 'node:http';
 import { mkdir, readdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import weapons from './public/weapons.json' with { type: 'json' };
+import relics from './public/relics.json' with { type: 'json' };
+import rifts from './public/rifts.json' with { type: 'json' };
 
 const projectDir = fileURLToPath(new URL('.', import.meta.url));
 const publicDir = join(projectDir, 'public');
@@ -10,6 +13,8 @@ const dataDir = resolve(process.env.BERYNDIA_DATA_DIR || join(projectDir, '.bery
 const guideDir = join(dataDir, 'guides');
 const statsFile = join(dataDir, 'stats.json');
 const emptyStats = { source: null, updatedAt: null, players: [], classes: [] };
+const equipmentIds = new Map(Object.entries({ weapons, relics, rifts })
+  .map(([catalog, data]) => [catalog, new Set(data.weapons.map(item => item.id))]));
 
 const contentTypes = {
   '.css': 'text/css; charset=utf-8',
@@ -120,6 +125,17 @@ function checkedGuideStats(input) {
   if (Object.keys(stats).length) return stats;
 }
 
+function checkedEquipment(input, classId) {
+  if (input == null) return;
+  if (!equipmentIds.get(input.catalog)?.has(input.id)) {
+    throw new RequestError(400, '도감에 등록된 장비를 선택해 주세요.');
+  }
+  if (input.catalog === 'weapons' && classId) {
+    throw new RequestError(400, '신화 무기를 선택한 공략에는 직업을 지정할 수 없습니다.');
+  }
+  return { catalog: input.catalog, id: input.id };
+}
+
 async function createGuide(request) {
   const fields = await requestJson(request);
   const guide = {
@@ -132,6 +148,8 @@ async function createGuide(request) {
   };
   const stats = checkedGuideStats(fields.stats);
   if (stats) guide.stats = stats;
+  const equipment = checkedEquipment(fields.equipment, guide.classId);
+  if (equipment) guide.equipment = equipment;
   await mkdir(guideDir, { recursive: true, mode: 0o700 });
   await writeJson(join(guideDir, `${guide.id}.json`), guide);
   return guide;

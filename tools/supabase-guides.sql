@@ -23,6 +23,22 @@ create table if not exists public.beryndia_guides (
   )
 );
 
+alter table public.beryndia_guides add column if not exists equipment jsonb;
+alter table public.beryndia_guides drop constraint if exists beryndia_guides_equipment_valid;
+alter table public.beryndia_guides add constraint beryndia_guides_equipment_valid check (
+  case
+    when equipment is null then true
+    when jsonb_typeof(equipment) <> 'object' then false
+    else equipment ?& array['catalog', 'id']
+      and equipment - array['catalog', 'id'] = '{}'::jsonb
+      and jsonb_typeof(equipment->'catalog') = 'string'
+      and equipment->>'catalog' in ('weapons', 'relics', 'rifts')
+      and (equipment->>'catalog' <> 'weapons' or class_id = '')
+      and jsonb_typeof(equipment->'id') = 'string'
+      and equipment->>'id' ~ '^[a-z0-9][a-z0-9-]{0,99}$'
+  end
+);
+
 create index if not exists beryndia_guides_created_idx
   on public.beryndia_guides (created_at desc, id desc);
 
@@ -30,7 +46,7 @@ alter table public.beryndia_guides enable row level security;
 
 revoke all on table public.beryndia_guides from public, anon, authenticated;
 grant select on table public.beryndia_guides to anon;
-grant insert (title, author, class_id, body, stats) on table public.beryndia_guides to anon;
+grant insert (title, author, class_id, body, stats, equipment) on table public.beryndia_guides to anon;
 
 drop policy if exists "public guide read" on public.beryndia_guides;
 create policy "public guide read" on public.beryndia_guides

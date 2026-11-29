@@ -467,3 +467,113 @@ main.shell:focus { outline: none; }
   .skill-passive:hover { border-color: #a188b8; }
   .skill:hover::before { opacity: 1; }
 }
+
+.guide-combo-art {
+  --guide-combo-slot: 44px;
+  display: grid;
+  grid-template-columns: var(--guide-combo-slot) auto var(--guide-combo-slot);
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+}
+.guide-combo-art .guide-row-icon {
+  width: var(--guide-combo-slot);
+  padding: 3px;
+  border-radius: 7px;
+}
+.guide-combo-art .guide-row-icon:last-child {
+  border-color: #826747;
+  background: radial-gradient(ellipse at 50% 85%, #ac783646, transparent 80%), #1b1915;
+}
+.guide-combo-plus, .guide-job-plus {
+  color: var(--quiet);
+  font-size: .84em;
+  font-weight: 650;
+  line-height: 1;
+}
+.guide-results .guide-combo-art { --guide-combo-slot: 54px; }
+.guide-job:has(.guide-job-name) {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.guide-equipment-name { color: var(--gold-bright); }
+
+.guide-build-selection {
+  min-width: 0;
+  margin: 0;
+  padding: 13px;
+  border: 1px solid #6d5b43;
+  border-radius: 8px;
+  background: linear-gradient(140deg, #332b20, var(--panel) 60%);
+}
+.guide-build-selection legend { padding-inline: 6px; color: var(--gold-bright); }
+.guide-build-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.guide-build-fields label, .guide-build-fields select { min-width: 0; }
+.guide-build-fields select:disabled { opacity: .65; cursor: default; }
+.guide-build-preview {
+  --guide-tone: var(--role-rgb, 237, 197, 129);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 13px;
+  min-width: 0;
+  padding: 9px 11px;
+  margin-top: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: #1d1c18;
+}
+.guide-build-preview .guide-combo-art { --guide-combo-slot: 48px; }
+.guide-build-preview > .guide-job { min-width: 0; }
+.guide-build-hint { margin-top: 9px; color: var(--quiet); font-size: 13px; }
+
+.guide-equipment-filters, .guide-equipment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 12px;
+  min-width: 0;
+}
+.guide-equipment-filters label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-weight: 650;
+}
+.guide-equipment-filters select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 46px;
+  padding: 7px 11px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--text);
+}
+.guide-equipment-actions { margin-block: 0 25px; }
+
+@media (max-width: 540px) {
+  .guide-build-fields { grid-template-columns: 1fr; }
+  .guide-search-panel .guide-equipment-filters { flex-basis: 100%; }
+  .guide-equipment-filters label { flex: 1 1 140px; }
+  .guide-search-panel .guide-equipment-filters select { flex: 1; min-width: 0; }
+  .guide-results .guide-combo-art { --guide-combo-slot: 39px; }
+}
+@media (max-width: 370px) {
+  .guide-combo-art, .guide-results .guide-combo-art { --guide-combo-slot: 33px; }
+  .guide-combo-art .guide-row-icon { padding: 1px; }
+  .guide-job:has(.guide-job-name) { gap: 3px 5px; }
+  .guide-equipment-actions .button { white-space: normal; text-align: center; }
+}
+@media (max-width: 470px) {
+  .guide-scopes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .guide-scopes button { padding-inline: 4px; font-size: 13px; }
+}

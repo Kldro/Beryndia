@@ -9,7 +9,14 @@
 
   function metadata(fields) {
     const format = {};
-    if (typeof fields.classId === 'string' && fields.classId.length <= 100) format.classId = fields.classId;
+    const equipment = fields.equipment;
+    if (['weapons', 'relics', 'rifts'].includes(equipment?.catalog) &&
+        typeof equipment.id === 'string' && /^[a-z0-9][a-z0-9-]{0,99}$/.test(equipment.id)) {
+      format.equipment = { catalog: equipment.catalog, id: equipment.id };
+    }
+    if (format.equipment?.catalog !== 'weapons' && typeof fields.classId === 'string' && fields.classId.length <= 100) {
+      format.classId = fields.classId;
+    }
     const localId = fields.localId ?? fields.id;
     if (typeof localId === 'string' && /^[\w-]{1,100}$/.test(localId)) format.localId = localId;
     const stats = {};

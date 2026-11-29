@@ -43,6 +43,7 @@ function scriptJson(value) {
 
 function offlineSite(gameData, weaponData, relicData, riftData, imageAssets) {
   const storageKey = 'beryndia-offline-guides-v1';
+  const catalogs = { weapons: weaponData, relics: relicData, rifts: riftData };
 
   function readGuides() {
     try {
@@ -83,14 +84,22 @@ function offlineSite(gameData, weaponData, relicData, riftData, imageAssets) {
     if (options?.method !== 'POST') return { guides };
 
     const fields = JSON.parse(options.body);
+    const equipment = fields.equipment;
+    if (equipment != null &&
+        (!Object.hasOwn(catalogs, equipment.catalog) ||
+          !catalogs[equipment.catalog].weapons.some(item => item.id === equipment.id) ||
+          (equipment.catalog === 'weapons' && fields.classId?.trim()))) {
+      throw new Error('공략에 연결할 장비를 확인해 주세요.');
+    }
     const guide = {
       id: crypto.randomUUID(),
       title: fields.title.trim(),
       author: fields.author.trim(),
-      classId: fields.classId,
+      classId: fields.classId || '',
       body: fields.body.trim(),
       createdAt: new Date().toISOString(),
     };
+    if (equipment) guide.equipment = { catalog: equipment.catalog, id: equipment.id };
     const stats = checkedGuideStats(fields.stats);
     if (stats) guide.stats = stats;
     try {
