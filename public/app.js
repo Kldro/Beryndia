@@ -141,7 +141,7 @@ function guideList(guides) {
 
 function homePage(sequence) {
   const featured = featuredClassIds.map(classById).filter(Boolean);
-  const guides = gameData.starterGuides || [];
+  const guides = mergeGuides([]);
   main.innerHTML = `
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-content">
@@ -405,7 +405,17 @@ function mergeGuides(local, shared = []) {
   const restored = gameData.publishedGuides || [];
   const publishedIds = new Set([...restored.map(guide => guide.id), ...shared.map(guide => guide.localId).filter(Boolean)]);
   const sharedIds = new Set(shared.map(guide => guide.localId).filter(Boolean));
-  return [...shared, ...restored.filter(guide => !sharedIds.has(guide.id)), ...local.filter(guide => !publishedIds.has(guide.id)), ...(gameData.starterGuides || [])];
+  const registeredAt = guide => {
+    const date = Date.parse(guide.createdAt);
+    return Number.isFinite(date) ? date : Number.MIN_SAFE_INTEGER;
+  };
+  const guides = [
+    ...shared,
+    ...restored.filter(guide => !sharedIds.has(guide.id)),
+    ...local.filter(guide => !publishedIds.has(guide.id)),
+    ...(gameData.starterGuides || []),
+  ];
+  return guides.sort((first, second) => registeredAt(second) - registeredAt(first));
 }
 
 async function publishedGuideList() {
@@ -476,7 +486,7 @@ async function guidesPage(query, sequence, job) {
     const filtered = mine.filter(guide => (!current || guide.classId === current.id) &&
       [guide.title, guide.author, classById(guide.classId)?.name || '공통']
         .some(value => value.toLocaleLowerCase('ko').includes(term)));
-    info.textContent = (current ? current.name + ' · ' : '') + filtered.length + '개 공략' +
+    info.textContent = (current ? current.name + ' · ' : '') + filtered.length + '개 공략 · 최신순' +
       (loadFailed ? ' · 사용자 공략을 불러오지 못했습니다.' : '');
     results.innerHTML = guideList(filtered);
   }
