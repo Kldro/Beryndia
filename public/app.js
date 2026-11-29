@@ -267,13 +267,14 @@ const inputLabels = new Map([
 const inputOrder = [...inputLabels.keys()];
 
 function skillCard(skill) {
+  const passive = skill.kind === 'passive';
   const input = skill.input || skill.trigger;
   const shortInput = inputLabels.get(input);
   const level = skill.level ? 'Lv. ' + skill.level : '';
   const cooldown = skill.cooldown;
-  return `<article class="panel skill">
-    ${input || cooldown != null ? `<div class="skill-readout">
-      ${input ? `<strong class="skill-control${shortInput ? '' : ' skill-trigger'}"${shortInput ? ` title="${escape(input)}"` : ''}>${escape(shortInput || input)}</strong>` : ''}
+  return `<article class="panel skill${passive ? ' skill-passive' : ''}">
+    ${passive || input || cooldown != null ? `<div class="skill-readout">
+      ${passive ? '<strong class="skill-control skill-passive-label">패시브</strong>' : input ? `<strong class="skill-control${shortInput ? '' : ' skill-trigger'}"${shortInput ? ` title="${escape(input)}"` : ''}>${escape(shortInput || input)}</strong>` : ''}
       ${cooldown != null ? `<div class="skill-cooldown">
         <span class="cooldown-label">쿨타임</span>
         <strong>${escape(cooldown)}${typeof cooldown === 'number' ? '<span class="cooldown-unit">초</span>' : ''}</strong>
@@ -282,6 +283,9 @@ function skillCard(skill) {
     <div class="skill-heading">
       <h3>${escape(skill.name)}</h3>${level ? `<span class="chip chip-level">${escape(level)}</span>` : ''}
     </div>
+    ${skill.condition ? `<dl class="skill-condition">
+      <dt>발동 조건</dt><dd>${escape(skill.condition)}</dd>
+    </dl>` : ''}
     <p>${escape(skill.description)}</p>
   </article>`;
 }

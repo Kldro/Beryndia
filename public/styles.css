@@ -428,3 +428,42 @@ main.shell:focus { outline: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .class-card:hover, .practice-card:hover img { transform: none; }
 }
+
+.skill-passive-label { color: #eddcff; border-color: #80649a; background: #3d2e4e; }
+.skill-condition {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 9px;
+  margin: 10px 0 0;
+  padding: 6px 10px;
+  border-left: 2px solid #b59360;
+  background: #302b23;
+  color: var(--muted);
+  font-size: 14px;
+}
+.skill-condition dt { color: var(--gold-bright); font-weight: 750; }
+.skill-condition dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .skill {
+    position: relative;
+    isolation: isolate;
+    transition: transform 200ms ease-out, border-color 200ms ease-out, box-shadow 200ms ease-out;
+  }
+  .skill::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(ellipse at 18% 0%, #edc58129, transparent 70%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease-out;
+  }
+  .skill-passive::before { background: radial-gradient(ellipse at 18% 0%, #ca9fe532, transparent 70%); }
+  .skill:hover { transform: translateY(-3px); border-color: #b59360; box-shadow: 0 9px 18px #0005; }
+  .skill-passive:hover { border-color: #a188b8; }
+  .skill:hover::before { opacity: 1; }
+}

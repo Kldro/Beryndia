@@ -266,7 +266,8 @@
           "input": "우클릭",
           "stage": "각성",
           "cooldown": 20,
-          "description": "내려찍기로 강화 상태가 열린 4초 내에 우클릭합니다. 연속 돌진과 범위 검격 후, 전방으로 나아가 폭발하는 투사체를 발사합니다."
+          "description": "연속 돌진과 범위 검격 후, 전방으로 나아가 폭발하는 투사체를 발사합니다.",
+          "condition": "내려찍기(쉬우)로 강화된 뒤 4초 이내"
         }
       ],
       "source": "MagicSpells spell-고대유물-솔카리스.yml · Skript 매직스펠.sk, 쿨타임.sk"
