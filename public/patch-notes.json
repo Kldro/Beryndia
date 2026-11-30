@@ -26,8 +26,9 @@
         {
           "title": "신화 유물",
           "changes": [
-            { "name": "바다의 도끼", "route": "#/weapons/sea-axe", "kind": "buff", "items": ["좌클릭 범위가 아주 조금 넓어졌습니다.", "전체 스킬 피해량이 증가했습니다.", { "label": "쉬좌 쿨타임", "from": "40초", "to": "35초" }, { "label": "쉬우 쿨타임", "from": "130초", "to": "120초" }] },
-            { "name": "아이겐가르데", "route": "#/weapons/eigengarde", "kind": "buff", "items": [{ "label": "우클릭 쿨타임", "from": "12초", "to": "10초" }] }
+            { "name": "바다의 도끼", "route": "#/weapons/sea-axe", "kind": "buff", "items": ["좌클릭 범위가 아주 조금 넓어졌습니다.", "전체 스킬 피해량이 증가했습니다.", { "label": "쉬좌 쿨타임", "from": "40초", "to": "30초" }, { "label": "쉬우 쿨타임", "from": "130초", "to": "120초" }] },
+            { "name": "아이겐가르데", "route": "#/weapons/eigengarde", "kind": "buff", "items": [{ "label": "우클릭 쿨타임", "from": "12초", "to": "10초" }, { "label": "쉬쉬 쿨타임", "from": "40초", "to": "30초" }, { "label": "쉬좌 쿨타임", "from": "28초", "to": "23초" }] },
+            { "name": "심해의 창", "route": "#/weapons/abyss-spear", "kind": "buff", "items": [{ "label": "쉬쉬 쿨타임", "from": "80초", "to": "60초" }] }
           ]
         }
       ]
