@@ -156,16 +156,8 @@ function guideEquipment(catalog, id) {
   return equipmentData.get(catalog)?.weapons.find(item => item.id === id);
 }
 
-function equipmentOptions(catalog, selected, placeholder) {
-  const weapons = equipmentData.get(catalog)?.weapons || [];
-  return `<option value="">${placeholder}</option>` + weapons.map(item =>
-    `<option value="${escape(item.id)}"${item.id === selected ? ' selected' : ''}>${escape(item.name)}</option>`).join('');
-}
-
-function catalogOptions(selected, placeholder, hideMythic = false) {
-  return `<option value="">${placeholder}</option>` + Object.entries(equipmentCatalogs)
-    .filter(([id]) => equipmentData.has(id) && !(hideMythic && id === 'weapons'))
-    .map(([id, catalog]) => `<option value="${id}"${id === selected ? ' selected' : ''}>${catalog.label}</option>`).join('');
+function guideCatalogs(hideMythic = false) {
+  return Object.keys(equipmentCatalogs).filter(id => equipmentData.has(id) && !(hideMythic && id === 'weapons'));
 }
 
 function roleClass(role) {
@@ -177,11 +169,78 @@ function roleLabels(item) {
     `<span class="role-label ${roleClass(role)}">${escape(role)}</span>`).join('')}</div>`;
 }
 
-function artwork(item) {
+function artworkSource(item) {
   const fallback = '/assets/' + (roleImages[item.roles[0]] || 'sword') + '.png';
-  const source = item.weaponImage || item.image || fallback;
+  return item.weaponImage || item.image || fallback;
+}
+
+function artwork(item) {
   const weaponClass = item.weaponImage ? ' weapon-art' : '';
-  return `<div class="card-art${weaponClass}"><img src="${escape(assetUrl(source))}" alt="" loading="lazy"></div>`;
+  return `<span class="card-art${weaponClass}"><img src="${escape(assetUrl(artworkSource(item)))}" alt="" loading="lazy"></span>`;
+}
+
+function guidePickerTrigger(type) {
+  return `<button type="button" class="guide-picker-trigger" data-guide-picker="${type}" aria-haspopup="dialog"></button>`;
+}
+
+function updateGuidePicker(trigger, label, value, image) {
+  trigger.innerHTML = `
+    ${image ? `<img src="${escape(assetUrl(image))}" alt="">` : ''}
+    <span><span class="guide-picker-label">${label}</span><span class="guide-picker-value">${escape(value)}</span></span>
+    ${icon('right')}`;
+}
+
+function openGuidePicker({ selected, emptyLabel, catalogs, allowCategory = false, choose }) {
+  const equipment = Boolean(catalogs);
+  let catalog = selected.catalog || catalogs?.[0] || '';
+  const dialog = document.createElement('dialog');
+  dialog.className = 'guide-picker';
+  dialog.setAttribute('aria-labelledby', 'guide-picker-title');
+  dialog.innerHTML = `<div class="guide-picker-head">
+    <h2 id="guide-picker-title">${equipment ? '장비 선택' : '직업 선택'}</h2>
+    <button type="button" class="guide-picker-close" autofocus>닫기</button>
+  </div><div class="guide-picker-body"></div>`;
+  const body = dialog.querySelector('.guide-picker-body');
+
+  function draw() {
+    const items = equipment ? equipmentData.get(catalog)?.weapons || [] : gameData.classes;
+    const selection = equipmentCatalogs[catalog];
+    body.innerHTML = `
+      ${equipment ? `<div class="filters guide-picker-catalogs" role="group" aria-label="장비 종류">
+        ${catalogs.map(id => `<button type="button" class="filter${id === catalog ? ' active' : ''}" data-picker-catalog="${id}" aria-pressed="${id === catalog}">${equipmentCatalogs[id].label}</button>`).join('')}
+      </div>` : ''}
+      <div class="guide-picker-actions">
+        <button type="button" class="guide-picker-clear" data-picker-clear>${emptyLabel}</button>
+        ${allowCategory && selection ? `<button type="button" class="guide-picker-clear" data-picker-id="">${selection.label} 전체 보기</button>` : ''}
+      </div>
+      <div class="guide-picker-grid">
+        ${items.map(item => `<button type="button" class="guide-picker-option ${roleClass(item.roles[0])}" data-picker-id="${escape(item.id)}" aria-pressed="${selected.id === item.id && (!equipment || selected.catalog === catalog)}">
+          ${equipment ? equipmentArtwork(item, selection) : artwork(item)}
+          <span>${escape(item.name)}</span>
+        </button>`).join('')}
+      </div>`;
+  }
+
+  body.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.pickerCatalog) {
+      catalog = button.dataset.pickerCatalog;
+      draw();
+      body.querySelector('[data-picker-catalog="' + catalog + '"]').focus();
+      return;
+    }
+    dialog.close();
+    choose({ catalog: button.hasAttribute('data-picker-clear') ? '' : catalog, id: button.dataset.pickerId || '' });
+  });
+  dialog.querySelector('.guide-picker-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  draw();
+  main.append(dialog);
+  dialog.showModal();
 }
 
 function classGuidePath(id) {
@@ -696,20 +755,8 @@ async function guidesPage(query, sequence, job) {
       </nav>` : ''}
       <div class="guide-toolbar">
         <label class="directory-search">${icon('search')}<input type="search" id="guide-search" placeholder="제목, 직업, 장비 검색" aria-label="공략 검색" value="${escape(query.get('q'))}"></label>
-        <label class="guide-class-filter">직업
-          <select aria-label="공략 직업 필터" data-guide-class>
-            <option value="">전체 직업</option>
-            ${gameData.classes.map(job => `<option value="${escape(job.id)}"${job.id === current?.id ? ' selected' : ''}>${escape(job.name)}</option>`).join('')}
-          </select>
-        </label>
-        <div class="guide-equipment-filters">
-          <label class="guide-class-filter">장비 종류
-            <select aria-label="공략 장비 종류">${catalogOptions(initialCatalog, '전체 장비', Boolean(current))}</select>
-          </label>
-          <label class="guide-class-filter"${initialCatalog ? '' : ' hidden'}>장비
-            <select aria-label="공략 장비 이름">${equipmentOptions(initialCatalog, initialEquipment, '전체 장비')}</select>
-          </label>
-        </div>
+        ${guidePickerTrigger('class')}
+        ${guidePickerTrigger('equipment')}
         <button type="button" class="guide-clear" hidden>필터 초기화</button>
       </div>
     </div>
@@ -725,23 +772,26 @@ async function guidesPage(query, sequence, job) {
   const clear = main.querySelector('.guide-clear');
   const results = main.querySelector('.guide-results');
   const boardPath = job ? classGuidePath(job.id) : '#/guides';
-  const [catalogSelect, equipmentSelect] = main.querySelectorAll('.guide-equipment-filters select');
-  const write = main.querySelector('.guide-board-write');
+  const [classPicker, equipmentPicker] = main.querySelectorAll('[data-guide-picker]');
+  const write = main.querySelector('.guide-board-write a');
+  let selectedGear;
 
-  function setEquipmentOptions(catalog) {
-    catalogSelect.value = catalog;
-    equipmentSelect.innerHTML = equipmentOptions(catalog, '', '전체 장비');
-    equipmentSelect.closest('label').hidden = !catalog;
+  function setEquipment({ catalog = '', id = '' } = {}) {
+    selectedGear = { catalog, id };
+    const item = guideEquipment(catalog, id);
+    const type = equipmentCatalogs[catalog];
+    updateGuidePicker(equipmentPicker, '장비', item?.name || type?.label || '전체 장비', item && equipmentImage(item, type));
   }
+  updateGuidePicker(classPicker, '직업', current?.name || '전체 직업', current && artworkSource(current));
+  setEquipment({ catalog: initialCatalog, id: initialEquipment });
   let selectedScope = scope;
   let mine = mergeGuides([]);
   let loadFailed = false;
 
   function update() {
     const term = input.value.trim().toLocaleLowerCase('ko');
-    const catalog = catalogSelect.value;
-    const id = equipmentSelect.value;
-    write.querySelector('a').href = guideFormPath(current?.id, id ? { catalog, id } : undefined);
+    const { catalog, id } = selectedGear;
+    write.href = guideFormPath(current?.id, id ? selectedGear : undefined);
     const filtered = mine.filter(guide => {
       if (current && guide.classId !== current.id) return false;
       if ((selectedScope === 'class' && !guide.classId) || (selectedScope === 'common' && (guide.classId || guide.equipment))) return false;
@@ -769,9 +819,9 @@ async function guidesPage(query, sequence, job) {
   }
 
   function addEquipmentFilters(filters) {
-    if (!catalogSelect.value) return;
-    filters.set('catalog', catalogSelect.value);
-    if (equipmentSelect.value) filters.set('equipment', equipmentSelect.value);
+    if (!selectedGear.catalog) return;
+    filters.set('catalog', selectedGear.catalog);
+    if (selectedGear.id) filters.set('equipment', selectedGear.id);
   }
 
   const scopeButtons = [...main.querySelectorAll('[data-guide-scope]')];
@@ -779,23 +829,32 @@ async function guidesPage(query, sequence, job) {
     selectedScope = scope;
     scopeButtons.forEach(option => option.setAttribute('aria-pressed', String(option.dataset.guideScope === scope)));
   }
-  catalogSelect.addEventListener('change', () => {
-    setEquipmentOptions(catalogSelect.value);
-    if (selectedScope === 'common' || (selectedScope === 'class' && catalogSelect.value === 'weapons')) setScope('all');
-    saveFilters();
-  });
-  equipmentSelect.addEventListener('change', saveFilters);
-  main.querySelector('[data-guide-class]').addEventListener('change', event => {
-    const next = event.target.value;
-    const filters = new URLSearchParams();
-    if (next && !job) filters.set('class', next);
-    if (input.value.trim()) filters.set('q', input.value.trim());
-    if (!next || catalogSelect.value !== 'weapons') addEquipmentFilters(filters);
-    location.hash = (job ? classGuidePath(next) : boardPath) + (filters.size ? '?' + filters : '');
-  });
+  equipmentPicker.addEventListener('click', () => openGuidePicker({
+    catalogs: guideCatalogs(Boolean(current)),
+    selected: selectedGear,
+    emptyLabel: '전체 장비',
+    allowCategory: true,
+    choose(selection) {
+      setEquipment(selection);
+      if (selection.catalog && (selectedScope === 'common' || (selectedScope === 'class' && selection.catalog === 'weapons'))) setScope('all');
+      saveFilters();
+    },
+  }));
+  classPicker.addEventListener('click', () => openGuidePicker({
+    selected: { id: current?.id },
+    emptyLabel: '전체 직업',
+    choose({ id: next }) {
+      if (next === (current?.id || '')) return;
+      const filters = new URLSearchParams();
+      if (next && !job) filters.set('class', next);
+      if (input.value.trim()) filters.set('q', input.value.trim());
+      if (!next || selectedGear.catalog !== 'weapons') addEquipmentFilters(filters);
+      location.hash = (job ? classGuidePath(next) : boardPath) + (filters.size ? '?' + filters : '');
+    },
+  }));
   scopeButtons.forEach(button => button.addEventListener('click', () => {
     setScope(button.dataset.guideScope);
-    if (selectedScope === 'common' || (selectedScope === 'class' && catalogSelect.value === 'weapons')) setEquipmentOptions('');
+    if (selectedScope === 'common' || (selectedScope === 'class' && selectedGear.catalog === 'weapons')) setEquipment();
     saveFilters();
   }));
   clear.addEventListener('click', () => {
@@ -805,7 +864,7 @@ async function guidesPage(query, sequence, job) {
     }
     input.value = '';
     setScope('all');
-    setEquipmentOptions('');
+    setEquipment();
     saveFilters();
     input.focus();
   });
@@ -903,6 +962,8 @@ function newGuidePage(query) {
   const preselected = guideEquipment(catalog, query.get('equipment'));
   const selected = preselected && catalog === 'weapons' ? undefined : classById(query.get('class'));
   const returnPath = selected ? classGuidePath(selected.id) : preselected ? equipmentGuidePath({ catalog, id: preselected.id }) : '#/guides';
+  let classId = selected?.id || '';
+  let equipment = preselected ? { catalog, id: preselected.id } : undefined;
   main.innerHTML = `<section class="page page-narrow">
     ${backLink(returnPath, selected ? '직업 공략으로' : preselected ? '장비 공략으로' : '공략 게시판으로')}
     ${titleBlock('공략 작성', '연습에서 익힌 스킬 사용법과 경기 운영 팁을 남겨보세요.')}
@@ -915,12 +976,8 @@ function newGuidePage(query) {
       <fieldset class="guide-stat-inputs guide-build-selection">
         <legend>직업무기와 장비 <span>(선택)</span></legend>
         <div class="guide-build-fields">
-          <label>직업무기<select name="classId" aria-label="직업무기">
-            <option value="">선택 안 함</option>
-            ${gameData.classes.map(item => `<option value="${escape(item.id)}" ${item.id === selected?.id ? 'selected' : ''}>${escape(item.name)}</option>`).join('')}
-          </select></label>
-          <label>장비 종류<select name="equipmentCatalog" aria-label="장비 종류">${catalogOptions(preselected && catalog, '장비 없음')}</select></label>
-          <label>장비<select name="equipmentId" aria-label="장비">${equipmentOptions(preselected && catalog, preselected?.id, '장비 선택')}</select></label>
+          ${guidePickerTrigger('class')}
+          ${guidePickerTrigger('equipment')}
         </div>
         <p class="guide-build-hint" aria-live="polite"></p>
         <div class="guide-build-preview" hidden></div>
@@ -937,34 +994,44 @@ function newGuidePage(query) {
     </form>
   </section>`;
   const form = main.querySelector('form');
-  const classSelect = form.elements.classId;
-  const catalogSelect = form.elements.equipmentCatalog;
-  const gearSelect = form.elements.equipmentId;
+  const [classPicker, equipmentPicker] = form.querySelectorAll('[data-guide-picker]');
   const preview = form.querySelector('.guide-build-preview');
   const hint = form.querySelector('.guide-build-hint');
 
   function updateBuild() {
-    const mythic = catalogSelect.value === 'weapons';
-    classSelect.disabled = mythic;
-    if (mythic) classSelect.value = '';
-    gearSelect.disabled = !catalogSelect.value;
-    gearSelect.required = !gearSelect.disabled;
+    const mythic = equipment?.catalog === 'weapons';
+    if (mythic) classId = '';
+    classPicker.disabled = mythic;
+    const job = classById(classId);
+    const gear = guideEquipment(equipment?.catalog, equipment?.id);
+    updateGuidePicker(classPicker, '직업무기', job?.name || '선택 안 함', job && artworkSource(job));
+    updateGuidePicker(equipmentPicker, '장비', gear?.name || '장비 없음', gear && equipmentImage(gear, equipmentCatalogs[equipment.catalog]));
     hint.textContent = mythic
       ? '신화 유물은 직업무기를 대체해요.'
       : '고대유물 또는 균열 무기를 직업무기와 조합할 수 있어요.';
-    const equipment = gearSelect.value ? { catalog: catalogSelect.value, id: gearSelect.value } : undefined;
-    const build = guideBuild({ classId: classSelect.value, equipment });
-    preview.hidden = !(classSelect.value || equipment);
+    const build = guideBuild({ classId, equipment });
+    preview.hidden = !(classId || equipment);
     preview.className = 'guide-build-preview ' + build.tone;
     preview.innerHTML = preview.hidden ? '' : build.images + build.name;
   }
 
-  catalogSelect.addEventListener('change', () => {
-    gearSelect.innerHTML = equipmentOptions(catalogSelect.value, '', '장비 선택');
-    updateBuild();
-  });
-  classSelect.addEventListener('change', updateBuild);
-  gearSelect.addEventListener('change', updateBuild);
+  classPicker.addEventListener('click', () => openGuidePicker({
+    selected: { id: classId },
+    emptyLabel: '선택 안 함',
+    choose({ id }) {
+      classId = id;
+      updateBuild();
+    },
+  }));
+  equipmentPicker.addEventListener('click', () => openGuidePicker({
+    catalogs: guideCatalogs(),
+    selected: equipment || {},
+    emptyLabel: '장비 없음',
+    choose(selection) {
+      equipment = selection.id ? selection : undefined;
+      updateBuild();
+    },
+  }));
   updateBuild();
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -985,8 +1052,8 @@ function newGuidePage(query) {
       }
       stats[key] = value;
     }
-    const payload = { title: data.title, author: data.author, body: data.body, classId: data.classId || '' };
-    if (data.equipmentId) payload.equipment = { catalog: data.equipmentCatalog, id: data.equipmentId };
+    const payload = { title: data.title, author: data.author, body: data.body, classId };
+    if (equipment) payload.equipment = equipment;
     if (Object.keys(stats).length) payload.stats = stats;
     feedback.textContent = '';
     button.disabled = true;
