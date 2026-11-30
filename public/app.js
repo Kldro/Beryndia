@@ -6,6 +6,7 @@ const icons = {
   book: '<path d="M4 5.5c2.8-1.1 5.4-.9 8 1.2v13c-2.6-2.1-5.2-2.3-8-1.2v-13Zm16 0c-2.8-1.1-5.4-.9-8 1.2v13c2.6-2.1 5.2-2.3 8-1.2v-13Z"/>',
   sword: '<path d="m4 20 5-5m-3-3 6 6m-3-3L20 4h-5L6.5 12.5M20 4v5l-8.5 8.5"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  link: '<path d="m10 13 4-4m-6 6-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 8a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-1 1"/>',
   download: '<path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/>',
   pen: '<path d="m5 15-1 5 5-1L20 8l-4-4L5 15Zm8.6-8.6 4 4"/>',
   guide: '<path d="M6 3h9l4 4v14H6V3Zm8 0v5h5M9 12h7m-7 4h7"/>',
@@ -32,6 +33,10 @@ const guideStats = { strength: '힘', agility: '민첩', adventure: '모험' };
 const dateFormat = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'Asia/Seoul' });
 const main = document.querySelector('#main');
 const localSite = globalThis.beryndiaOffline;
+const publicSite = 'https://beryndia.tierroom-bb8916c91d92.workers.dev';
+const siteTitle = '미니베르디아 | 시즌 5 연습 가이드';
+const sharePathPattern = /^\/(?:classes\/[^/]+|patches(?:\/[^/]+)?)\/?$/;
+const useSharePaths = !localSite && (location.origin === publicSite || ['localhost', '127.0.0.1'].includes(location.hostname));
 const sharedGuides = location.hostname === 'kldro.github.io' ? globalThis.beryndiaSharedGuides : undefined;
 const directGuides = location.protocol === 'https:' ? globalThis.beryndiaGuideStore : undefined;
 const publicGuideIssues = 'https://github.com/Kldro/Beryndia/issues';
@@ -44,6 +49,7 @@ const equipmentCatalogs = {
 };
 const equipmentData = new Map();
 let pageSequence = 0;
+let renderedUrl;
 
 function icon(name) {
   return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (icons[name] || '') + '</svg>';
@@ -69,6 +75,38 @@ function dateLabel(value) {
 
 function assetUrl(path) {
   return localSite?.assets[path] || path;
+}
+
+function shareControls() {
+  return `<div class="share-controls" role="group" aria-label="공유">
+    <button type="button" class="button button-outline" data-share="message">${icon('copy')} 메시지 복사</button>
+    <button type="button" class="button button-outline" data-share="link">${icon('link')} 링크 복사</button>
+    <p class="share-status" role="status"></p>
+    <textarea class="share-fallback" aria-label="공유 내용" rows="4" readonly hidden></textarea>
+  </div>`;
+}
+
+function bindShareControls(path, message) {
+  const controls = main.querySelector('.share-controls');
+  const status = controls.querySelector('.share-status');
+  const fallback = controls.querySelector('.share-fallback');
+  const values = { message, link: publicSite + path };
+  controls.querySelectorAll('[data-share]').forEach(button => {
+    button.addEventListener('click', async () => {
+      const type = button.dataset.share;
+      try {
+        await navigator.clipboard.writeText(values[type]);
+        fallback.hidden = true;
+        status.textContent = type === 'link' ? '공유 링크를 복사했어요.' : '채팅에 붙여넣을 내용을 복사했어요.';
+      } catch {
+        fallback.value = values[type];
+        fallback.hidden = false;
+        fallback.focus();
+        fallback.select();
+        status.textContent = '선택된 내용을 복사해 주세요.';
+      }
+    });
+  });
 }
 
 async function request(path, options) {
@@ -375,9 +413,34 @@ function skillCard(skill) {
   </article>`;
 }
 
+function classShareMessage(item) {
+  const skills = item.skills.map(skill => {
+    const input = skill.input || skill.trigger;
+    const control = skill.kind === 'passive' ? '패시브' : inputLabels.get(input) || input;
+    const level = skill.level ? 'Lv. ' + skill.level : '';
+    const cooldown = skill.cooldown == null ? '' : '쿨타임 ' + skill.cooldown + (typeof skill.cooldown === 'number' ? '초' : '');
+    const header = [control, skill.name, level, cooldown].filter(Boolean).join(' · ');
+    return [
+      '• ' + header,
+      skill.condition && '  발동 조건: ' + skill.condition,
+      '  ' + skill.description,
+    ].filter(Boolean).join('\n');
+  });
+  return [
+    item.name + ' | 미니베르디아 직업 도감',
+    item.roles.join(' · '),
+    item.description,
+    '',
+    '[직업 스킬]',
+    ...skills,
+    ...(item.notes ? ['', item.notes] : []),
+  ].join('\n');
+}
+
 function classPage(classId) {
   const item = classById(classId);
   if (!item) return notFound();
+  document.title = item.name + ' | 미니베르디아 직업 도감';
   main.innerHTML = `<section class="page">
     ${backLink('#/classes', '직업 도감으로')}
     <div class="page-heading detail-heading ${roleClass(item.roles[0])}">
@@ -389,10 +452,12 @@ function classPage(classId) {
     <div class="class-guide-actions">
       ${guideAction(item.id)}
       <a class="button button-outline" href="${classGuidePath(item.id)}">이 직업의 공략 보기 ${icon('right')}</a>
+      ${shareControls()}
     </div>
     <section class="content-block"><h2>직업 스킬</h2><div class="skill-grid">${item.skills.map(skillCard).join('')}</div></section>
     ${gameData.commonSkills?.length ? `<section class="content-block"><h2>공통 스킬</h2><div class="skill-grid">${gameData.commonSkills.map(skillCard).join('')}</div></section>` : ''}
   </section>`;
+  bindShareControls('/classes/' + idPath(item.id), classShareMessage(item));
 }
 
 function equipmentImage(weapon, catalog) {
@@ -944,12 +1009,33 @@ function patchPath(id, kind) {
   return '#/patches' + (id ? '/' + idPath(id) : '') + (kind ? '?kind=' + kind : '');
 }
 
+function patchChangeText(text) {
+  return escape(text).replace(
+    /(증가|상향|넓어졌습니다)|(감소|하향|좁아졌습니다)|추가|\d+(?:\.\d+)?(?:%|초|블록)/g,
+    (phrase, increase, decrease) => {
+      const tone = increase ? 'increase' : decrease ? 'decrease' : 'value';
+      return `<strong class="patch-emphasis-${tone}">${phrase}</strong>`;
+    },
+  );
+}
+
 function patchChangeItem(item) {
-  if (typeof item === 'string') return `<li>${escape(item)}</li>`;
+  if (typeof item === 'string') return `<li>${patchChangeText(item)}</li>`;
   return `<li>
-    <span>${escape(item.label)}</span>
-    <span class="patch-values"><span class="patch-before">${escape(item.from)}</span> <span aria-label="에서">→</span> <strong>${escape(item.to)}</strong></span>
+    <span class="patch-metric">${escape(item.label)}</span>
+    <span class="patch-values"><span class="patch-before">${escape(item.from)}</span> <span aria-label="에서">→</span> <strong class="patch-after">${escape(item.to)}</strong></span>
   </li>`;
+}
+
+function patchShareMessage(patch) {
+  const sections = patch.sections.map(section => {
+    const changes = section.changes.map(change => {
+      const items = change.items.map(item => typeof item === 'string' ? item : `${item.label} ${item.from} → ${item.to}`);
+      return [`• ${change.name} · ${patchKinds[patchKind(change)]}`, ...items.map(item => '  ' + item)].join('\n');
+    });
+    return ['[' + section.title + ']', ...changes].join('\n');
+  });
+  return [`베르디아 ${patch.version} 업데이트 (${patch.channel})`, ...sections].join('\n\n');
 }
 
 function patchChangeCard(change) {
@@ -993,6 +1079,7 @@ async function patchPage(id, query, sequence) {
   if (sequence !== pageSequence) return;
   const patch = id ? patchNotes.find(item => item.id === id) : patchNotes[0];
   if (!patch) return notFound();
+  document.title = patch.version + ' 패치노트 | 미니베르디아';
   const requestedKind = query.get('kind');
   const kind = requestedKind === 'buff' || requestedKind === 'nerf' ? requestedKind : '';
   const allChanges = patch.sections.flatMap(section => section.changes);
@@ -1011,12 +1098,14 @@ async function patchPage(id, query, sequence) {
     </nav>` : ''}
     <div class="patch-version">
       <h2>${escape(patch.version)} 업데이트</h2><span class="chip">${escape(patch.channel)}</span>
+      ${shareControls()}
     </div>
     <nav class="filters patch-filters" aria-label="변경 유형">
       ${filters.map(([value, label, count]) => `<a class="filter${value === kind ? ' active' : ''}" href="${patchPath(id, value)}"${value === kind ? ' aria-current="true"' : ''}>${label} <span class="patch-filter-count">${count}건</span></a>`).join('')}
     </nav>
     ${sections || empty('표시할 변경 사항이 없습니다.', '다른 변경 유형을 선택해 주세요.')}
   </section>`;
+  bindShareControls('/patches/' + idPath(patch.id), patchShareMessage(patch));
 }
 
 function rulesPage(query) {
@@ -1046,9 +1135,17 @@ function notFound() {
 }
 
 function render({ focus = false } = {}) {
-  if (!gameData) return;
+  if (!gameData || (focus && renderedUrl === location.href)) return;
   const sequence = ++pageSequence;
-  const [path, search] = (location.hash.slice(1) || '/').split('?');
+  const pathname = location.pathname.replace(/\/$/, '');
+  const shareRoute = sharePathPattern.test(pathname) ? pathname + location.search : '';
+  const [path, search] = (location.hash.slice(1) || shareRoute || '/').split('?');
+  if (useSharePaths && sharePathPattern.test(path) && location.hash) {
+    history.replaceState(null, '', path + (search ? '?' + search : ''));
+  } else if (shareRoute && location.hash.startsWith('#/')) {
+    history.replaceState(null, '', '/' + location.hash);
+  }
+  renderedUrl = location.href;
   const [, section = '', detail = '', ...extra] = path.split('/');
   const params = new URLSearchParams(search);
   const key = section || 'home';
@@ -1056,6 +1153,7 @@ function render({ focus = false } = {}) {
     if (nav.dataset.nav === key || (nav.dataset.nav === 'weapons' && Object.hasOwn(equipmentCatalogs, key))) nav.setAttribute('aria-current', 'page');
     else nav.removeAttribute('aria-current');
   }
+  document.title = siteTitle;
   let id;
   try {
     id = decodeURIComponent(detail);
@@ -1096,6 +1194,7 @@ document.addEventListener('keydown', event => {
   }
 });
 window.addEventListener('hashchange', () => render({ focus: true }));
+window.addEventListener('popstate', () => render({ focus: true }));
 
 try {
   const catalogLoad = Promise.allSettled(Object.keys(equipmentCatalogs).map(async section => {

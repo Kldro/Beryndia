@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import weapons from './public/weapons.json' with { type: 'json' };
 import relics from './public/relics.json' with { type: 'json' };
 import rifts from './public/rifts.json' with { type: 'json' };
+import { renderSharePreview, sharePage } from './share-preview.mjs';
 
 const projectDir = fileURLToPath(new URL('.', import.meta.url));
 const publicDir = join(projectDir, 'public');
@@ -208,8 +209,8 @@ async function importStats(inputPath) {
   console.log(`전적을 가져왔습니다. 플레이어 ${stats.players.length}명, 직업 ${stats.classes.length}개`);
 }
 
-async function serveStatic(request, response, pathname) {
-  const isPage = !extname(pathname);
+async function serveStatic(request, response, pathname, preview) {
+  const isPage = Boolean(preview) || !extname(pathname);
   const relativePath = isPage ? 'index.html' : pathname.slice(1);
   if (relativePath.split('/').some((segment) => segment.startsWith('.'))) {
     throw new RequestError(404, '페이지를 찾을 수 없습니다.');
@@ -220,8 +221,9 @@ async function serveStatic(request, response, pathname) {
     const file = await realpath(join(root, relativePath));
     if (!file.startsWith(`${root}${sep}`)) throw new RequestError(404, '페이지를 찾을 수 없습니다.');
 
-    const body = await readFile(file);
-    response.writeHead(200, {
+    const content = await readFile(file);
+    const body = preview?.metadata ? Buffer.from(renderSharePreview(content.toString('utf8'), preview.metadata)) : content;
+    response.writeHead(preview?.status ?? 200, {
       'Content-Type': contentTypes[extname(file).toLowerCase()] || 'application/octet-stream',
       'Content-Length': body.byteLength,
       'Cache-Control': isPage ? 'no-cache' : 'public, max-age=300',
@@ -243,9 +245,11 @@ function allowMethods(request, response, methods) {
 
 async function route(request, response) {
   response.setHeader('X-Content-Type-Options', 'nosniff');
+  let encodedPathname;
   let pathname;
   try {
-    pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    encodedPathname = new URL(request.url, 'http://localhost').pathname;
+    pathname = decodeURIComponent(encodedPathname);
   } catch {
     throw new RequestError(400, '올바르지 않은 주소입니다.');
   }
@@ -267,7 +271,7 @@ async function route(request, response) {
     throw new RequestError(404, '페이지를 찾을 수 없습니다.');
   }
   allowMethods(request, response, ['GET', 'HEAD']);
-  await serveStatic(request, response, pathname);
+  await serveStatic(request, response, pathname, sharePage(encodedPathname));
 }
 
 if (dataDir === publicDir || dataDir.startsWith(`${publicDir}${sep}`)) {

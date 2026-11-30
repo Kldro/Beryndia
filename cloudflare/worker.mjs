@@ -1,6 +1,7 @@
 import weapons from '../public/weapons.json' with { type: 'json' };
 import relics from '../public/relics.json' with { type: 'json' };
 import rifts from '../public/rifts.json' with { type: 'json' };
+import { renderSharePreview, sharePage } from '../share-preview.mjs';
 
 const maxRequestBytes = 48 * 1024;
 const statFields = { strength: '힘', agility: '민첩', adventure: '모험' };
@@ -152,6 +153,20 @@ export default {
     if (pathname !== '/api/guides') {
       if (pathname === '/api' || pathname.startsWith('/api/')) {
         return json(request, { error: '페이지를 찾을 수 없습니다.' }, 404);
+      }
+      const preview = sharePage(pathname);
+      if (preview && (request.method === 'GET' || request.method === 'HEAD')) {
+        const index = await env.ASSETS.fetch(new URL('/', request.url).href);
+        if (!index.ok) return index;
+        const body = request.method === 'HEAD' ? null : renderSharePreview(await index.text(), preview.metadata);
+        return new Response(body, {
+          status: preview.status,
+          headers: {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-cache',
+            'X-Content-Type-Options': 'nosniff',
+          },
+        });
       }
       return env.ASSETS.fetch(request);
     }
