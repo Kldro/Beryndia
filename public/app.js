@@ -917,6 +917,23 @@ function newGuidePage(query) {
   });
 }
 
+function patchArtwork(route) {
+  const [, section, encodedId] = route?.split('/') || [];
+  if (!encodedId) return '';
+  let id;
+  try {
+    id = decodeURIComponent(encodedId);
+  } catch {
+    return '';
+  }
+  if (section === 'classes') {
+    const job = classById(id);
+    return job ? artwork(job) : '';
+  }
+  const gear = guideEquipment(section, id);
+  return gear ? equipmentArtwork(gear, equipmentCatalogs[section]) : '';
+}
+
 function patchChangeItem(item) {
   if (typeof item === 'string') return `<li>${escape(item)}</li>`;
   return `<li>
@@ -953,7 +970,10 @@ async function patchPage(id, sequence) {
       <h3>${escape(section.title)}</h3>
       <div class="patch-changes">${section.changes.map(change => `<article class="panel patch-change patch-${escape(change.kind)}">
         <div class="patch-change-head">
-          <h4><a href="${escape(change.route)}">${escape(change.name)} ${icon('right')}</a></h4>
+          <a class="patch-change-link" href="${escape(change.route)}">
+            ${patchArtwork(change.route)}
+            <h4>${escape(change.name)}</h4>${icon('right')}
+          </a>
           <span class="patch-kind">${change.kind === 'nerf' ? '하향' : '상향'}</span>
         </div>
         <ul>${change.items.map(patchChangeItem).join('')}</ul>
@@ -964,8 +984,6 @@ async function patchPage(id, sequence) {
 
 function rulesPage(query) {
   const selected = gameData.rules.find(rule => rule.id === query.get('chapter')) || gameData.rules[0];
-  const sourceList = (gameData.sources || []).map(source =>
-    `<li>${escape(typeof source === 'string' ? source : source.name || source.title)}</li>`).join('');
   main.innerHTML = `<section class="page">
     ${titleBlock('미니베르디아 룰북', '경기 진행과 성장, 아이템과 지역별 규칙을 확인하세요.')}
     <nav class="filters toolbar rule-tabs" aria-label="룰북 차례">
@@ -983,7 +1001,6 @@ function rulesPage(query) {
         </section>`;
       }).join('')}
     </article>` : ''}
-    ${sourceList ? `<section class="content-block"><h2>자료 출처</h2><ul class="source-list">${sourceList}</ul></section>` : ''}
   </section>`;
 }
 
