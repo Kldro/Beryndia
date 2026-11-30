@@ -934,6 +934,16 @@ function patchArtwork(route) {
   return gear ? equipmentArtwork(gear, equipmentCatalogs[section]) : '';
 }
 
+const patchKinds = { buff: '상향', nerf: '하향', other: '기타 변경' };
+
+function patchKind(change) {
+  return Object.hasOwn(patchKinds, change.kind) ? change.kind : 'other';
+}
+
+function patchPath(id, kind) {
+  return '#/patches' + (id ? '/' + idPath(id) : '') + (kind ? '?kind=' + kind : '');
+}
+
 function patchChangeItem(item) {
   if (typeof item === 'string') return `<li>${escape(item)}</li>`;
   return `<li>
@@ -942,7 +952,34 @@ function patchChangeItem(item) {
   </li>`;
 }
 
-async function patchPage(id, sequence) {
+function patchChangeCard(change) {
+  return `<article class="panel patch-change">
+    <div class="patch-change-head">
+      <a class="patch-change-link" href="${escape(change.route)}">
+        ${patchArtwork(change.route)}
+        <h5>${escape(change.name)}</h5>${icon('right')}
+      </a>
+    </div>
+    <ul>${change.items.map(patchChangeItem).join('')}</ul>
+  </article>`;
+}
+
+function patchSection(section, kinds) {
+  const groups = kinds.map(kind => {
+    const changes = section.changes.filter(change => patchKind(change) === kind);
+    if (!changes.length) return '';
+    return `<div class="patch-group patch-${kind}">
+      <h4 class="patch-group-heading">${patchKinds[kind]} <small>${changes.length}건</small></h4>
+      <div class="patch-changes">${changes.map(patchChangeCard).join('')}</div>
+    </div>`;
+  }).join('');
+  return groups ? `<section class="patch-section">
+    <h3>${escape(section.title)}</h3>
+    <div class="patch-groups">${groups}</div>
+  </section>` : '';
+}
+
+async function patchPage(id, query, sequence) {
   if (!patchNotes) {
     main.innerHTML = '<p class="loading" role="status">패치노트를 불러오는 중입니다.</p>';
     try {
@@ -956,29 +993,29 @@ async function patchPage(id, sequence) {
   if (sequence !== pageSequence) return;
   const patch = id ? patchNotes.find(item => item.id === id) : patchNotes[0];
   if (!patch) return notFound();
+  const requestedKind = query.get('kind');
+  const kind = requestedKind === 'buff' || requestedKind === 'nerf' ? requestedKind : '';
+  const allChanges = patch.sections.flatMap(section => section.changes);
+  const filters = [
+    ['', '전체', allChanges.length],
+    ['buff', patchKinds.buff, allChanges.filter(change => change.kind === 'buff').length],
+    ['nerf', patchKinds.nerf, allChanges.filter(change => change.kind === 'nerf').length],
+  ];
+  const sections = patch.sections.map(section => patchSection(section, kind ? [kind] : Object.keys(patchKinds))).join('');
   main.innerHTML = `<section class="page patch-page">
     <div class="page-heading">
       <div><h1>패치노트</h1><p>직업과 장비의 밸런스 변경 사항을 확인하세요.</p></div>
     </div>
     ${patchNotes.length > 1 ? `<nav class="filters toolbar rule-tabs" aria-label="패치 버전">
-      ${patchNotes.map(item => `<a class="filter${item === patch ? ' active' : ''}" href="#/patches/${idPath(item.id)}"${item === patch ? ' aria-current="page"' : ''}>${escape(item.version)}</a>`).join('')}
+      ${patchNotes.map(item => `<a class="filter${item === patch ? ' active' : ''}" href="${patchPath(item.id, kind)}"${item === patch ? ' aria-current="page"' : ''}>${escape(item.version)}</a>`).join('')}
     </nav>` : ''}
     <div class="patch-version">
       <h2>${escape(patch.version)} 업데이트</h2><span class="chip">${escape(patch.channel)}</span>
     </div>
-    ${patch.sections.map(section => `<section class="patch-section">
-      <h3>${escape(section.title)}</h3>
-      <div class="patch-changes">${section.changes.map(change => `<article class="panel patch-change patch-${escape(change.kind)}">
-        <div class="patch-change-head">
-          <a class="patch-change-link" href="${escape(change.route)}">
-            ${patchArtwork(change.route)}
-            <h4>${escape(change.name)}</h4>${icon('right')}
-          </a>
-          <span class="patch-kind">${change.kind === 'nerf' ? '하향' : '상향'}</span>
-        </div>
-        <ul>${change.items.map(patchChangeItem).join('')}</ul>
-      </article>`).join('')}</div>
-    </section>`).join('')}
+    <nav class="filters patch-filters" aria-label="변경 유형">
+      ${filters.map(([value, label, count]) => `<a class="filter${value === kind ? ' active' : ''}" href="${patchPath(id, value)}"${value === kind ? ' aria-current="true"' : ''}>${label} <span class="patch-filter-count">${count}건</span></a>`).join('')}
+    </nav>
+    ${sections || empty('표시할 변경 사항이 없습니다.', '다른 변경 유형을 선택해 주세요.')}
   </section>`;
 }
 
@@ -1039,7 +1076,7 @@ function render({ focus = false } = {}) {
     else guidesPage(params, sequence);
   } else if (Object.hasOwn(equipmentCatalogs, key)) weaponsPage(key, id, params, sequence);
   else if (key === 'rules' && !id) rulesPage(params);
-  else if (key === 'patches') patchPage(id, sequence);
+  else if (key === 'patches') patchPage(id, params, sequence);
   else notFound();
   window.scrollTo(0, 0);
   if (focus) main.focus({ preventScroll: true });
