@@ -1,0 +1,36 @@
+{
+  "entries": [
+    {
+      "id": "v0.6.2",
+      "version": "v0.6.2",
+      "channel": "OBT",
+      "sections": [
+        {
+          "title": "직업",
+          "changes": [
+            { "name": "히룬", "route": "#/classes/히룬", "kind": "nerf", "items": [{ "label": "우클릭 쿨타임", "from": "13초", "to": "16초" }] },
+            { "name": "카엘릭", "route": "#/classes/카엘릭", "kind": "nerf", "items": ["쉬좌와 쉬우의 피해량이 소폭 감소했습니다."] },
+            { "name": "드레파논", "route": "#/classes/드레파논", "kind": "buff", "items": ["전체 피해량이 증가했습니다."] }
+          ]
+        },
+        {
+          "title": "고대유물",
+          "changes": [
+            { "name": "에르카니스", "route": "#/relics/ercanis", "kind": "buff", "items": [{ "label": "우클릭 쿨타임", "from": "20초", "to": "15초" }, { "label": "우클릭 기절", "from": "1초", "to": "1.25초" }] },
+            { "name": "로르반", "route": "#/relics/lorvan", "kind": "buff", "items": [{ "label": "우클릭 쿨타임", "from": "8초", "to": "6초" }, "쉬우 범위가 소폭 증가했습니다."] },
+            { "name": "미스텔리아", "route": "#/relics/mystelia", "kind": "buff", "items": [{ "label": "우클릭 쿨타임", "from": "15초", "to": "12초" }, "우클릭 피해량과 틱 수가 증가했습니다."] },
+            { "name": "블러디하울러", "route": "#/relics/bloody-howler", "kind": "buff", "items": ["쉬우에 명중한 적 한 명당 0.2% 흡혈이 추가됐습니다."] },
+            { "name": "실페리안", "route": "#/relics/sylpherian", "kind": "buff", "items": [{ "label": "우클릭 쿨타임", "from": "15초", "to": "12초" }] }
+          ]
+        },
+        {
+          "title": "신화 유물",
+          "changes": [
+            { "name": "바다의 도끼", "route": "#/weapons/sea-axe", "kind": "buff", "items": ["좌클릭 범위가 아주 조금 넓어졌습니다.", "전체 스킬 피해량이 증가했습니다.", { "label": "쉬좌 쿨타임", "from": "40초", "to": "35초" }, { "label": "쉬우 쿨타임", "from": "130초", "to": "120초" }] },
+            { "name": "아이겐가르데", "route": "#/weapons/eigengarde", "kind": "buff", "items": [{ "label": "우클릭 쿨타임", "from": "12초", "to": "10초" }] }
+          ]
+        }
+      ]
+    }
+  ]
+}

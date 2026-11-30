@@ -58,3 +58,7 @@ Cloudflare의 **Workers & Pages → Create application → Import a repository**
 빌드 토큰에는 계정의 **D1: Edit** 권한이 필요합니다. Cloudflare가 만든 기본 빌드 토큰에 이 권한을 추가하거나 같은 권한을 가진 토큰을 Workers의 빌드 설정에서 선택합니다. 토큰은 Cloudflare 대시보드에서 관리합니다.
 
 첫 배포는 D1을 만들고 기존 공략 7편을 복원합니다. 이후 `cloudflare` 브랜치에 푸시하면 같은 데이터베이스를 사용해 새 버전을 배포합니다.
+
+## 패치노트 업데이트
+
+새 게임 업데이트는 `public/patch-notes.json`의 `entries` 맨 앞에 추가합니다. 직업과 장비의 확정 변경값은 대응되는 도감 데이터에도 반영합니다.

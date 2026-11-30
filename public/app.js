@@ -5,6 +5,8 @@ const icons = {
   arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
   book: '<path d="M4 5.5c2.8-1.1 5.4-.9 8 1.2v13c-2.6-2.1-5.2-2.3-8-1.2v-13Zm16 0c-2.8-1.1-5.4-.9-8 1.2v13c2.6-2.1 5.2-2.3 8-1.2v-13Z"/>',
   sword: '<path d="m4 20 5-5m-3-3 6 6m-3-3L20 4h-5L6.5 12.5M20 4v5l-8.5 8.5"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  download: '<path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/>',
   pen: '<path d="m5 15-1 5 5-1L20 8l-4-4L5 15Zm8.6-8.6 4 4"/>',
   guide: '<path d="M6 3h9l4 4v14H6V3Zm8 0v5h5M9 12h7m-7 4h7"/>',
 };
@@ -18,9 +20,14 @@ const practicePaths = [
   { chapter: 'bosses', title: '보스 공략', summary: '그레이모어와 이그니르 등장 조건', image: 'boss-den' },
 ];
 const ruleArtwork = {
-  preparation: 'guild-hall', 'quest-and-class': 'starting-town', progression: 'forge',
+  preparation: 'guild-hall', 'war-law': 'guild-hall', 'quest-and-class': 'starting-town', progression: 'forge',
   bosses: 'boss-den', 'advanced-paths': 'icelint', war: 'guild-hall',
 };
+const serverAddress = 'beryndia.mcv.kr';
+const serverDownloads = [
+  { label: '리소스팩 다운로드', url: 'https://drive.google.com/file/d/1cMzD7B74RhjjhX8lgdfBu1WtXFK5b8DC/view?usp=sharing' },
+  { label: '모드 다운로드', url: 'https://drive.google.com/file/d/1Cfy2KKYeWeFxq6CvxMRoH8zQCWidPgHB/view?usp=sharing' },
+];
 const guideStats = { strength: '힘', agility: '민첩', adventure: '모험' };
 const dateFormat = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'Asia/Seoul' });
 const main = document.querySelector('#main');
@@ -29,6 +36,7 @@ const sharedGuides = location.hostname === 'kldro.github.io' ? globalThis.berynd
 const directGuides = location.protocol === 'https:' ? globalThis.beryndiaGuideStore : undefined;
 const publicGuideIssues = 'https://github.com/Kldro/Beryndia/issues';
 let gameData;
+let patchNotes;
 const equipmentCatalogs = {
   weapons: { route: '#/weapons', label: '신화 유물', asset: 'final-' },
   relics: { route: '#/relics', label: '고대유물', asset: 'relic-' },
@@ -232,6 +240,19 @@ function homePage(sequence) {
         <div class="home-guide-results">${guideList(guides.slice(0, 4))}</div>
       </section>
     </div>
+    <section class="server-panel" aria-labelledby="server-panel-title">
+      <div>
+        <h2 id="server-panel-title">서버 접속</h2>
+        <div class="server-address">
+          <input aria-label="서버 주소" value="${serverAddress}" readonly>
+          <button type="button" class="button button-outline server-copy">${icon('copy')} 주소 복사</button>
+        </div>
+        <p class="server-copy-status" role="status"></p>
+      </div>
+      <div class="server-downloads">
+        ${serverDownloads.map(item => `<a class="button button-outline" href="${escape(item.url)}" target="_blank" rel="noopener noreferrer">${icon('download')} ${item.label}</a>`).join('')}
+      </div>
+    </section>
     <section class="practice-section">
       ${sectionHeading('연습 길잡이', '지금 필요한 규칙부터 골라 읽으세요.', 'guide', '룰북 전체', '#/rules')}
       <div class="practice-paths">
@@ -247,6 +268,18 @@ function homePage(sequence) {
     event.preventDefault();
     const query = new FormData(event.currentTarget).get('q').trim();
     location.hash = classGuidePath() + (query ? '?q=' + idPath(query) : '');
+  });
+  main.querySelector('.server-copy').addEventListener('click', async () => {
+    const input = main.querySelector('.server-address input');
+    const status = main.querySelector('.server-copy-status');
+    try {
+      await navigator.clipboard.writeText(serverAddress);
+      status.textContent = '서버 주소를 복사했어요.';
+    } catch {
+      input.focus();
+      input.select();
+      status.textContent = '선택된 주소를 복사해 주세요.';
+    }
   });
   fetchGuides().then(items => {
     if (sequence === pageSequence) main.querySelector('.home-guide-results').innerHTML = guideList(items.slice(0, 4));
@@ -884,6 +917,51 @@ function newGuidePage(query) {
   });
 }
 
+function patchChangeItem(item) {
+  if (typeof item === 'string') return `<li>${escape(item)}</li>`;
+  return `<li>
+    <span>${escape(item.label)}</span>
+    <span class="patch-values"><span class="patch-before">${escape(item.from)}</span> <span aria-label="에서">→</span> <strong>${escape(item.to)}</strong></span>
+  </li>`;
+}
+
+async function patchPage(id, sequence) {
+  if (!patchNotes) {
+    main.innerHTML = '<p class="loading" role="status">패치노트를 불러오는 중입니다.</p>';
+    try {
+      ({ entries: patchNotes } = await request('/patch-notes.json'));
+    } catch {
+      if (sequence === pageSequence) main.innerHTML = '<section class="page">' +
+        empty('패치노트를 불러오지 못했습니다.', '잠시 뒤 새로고침해 주세요.') + '</section>';
+      return;
+    }
+  }
+  if (sequence !== pageSequence) return;
+  const patch = id ? patchNotes.find(item => item.id === id) : patchNotes[0];
+  if (!patch) return notFound();
+  main.innerHTML = `<section class="page patch-page">
+    <div class="page-heading">
+      <div><h1>패치노트</h1><p>직업과 장비의 밸런스 변경 사항을 확인하세요.</p></div>
+    </div>
+    ${patchNotes.length > 1 ? `<nav class="filters toolbar rule-tabs" aria-label="패치 버전">
+      ${patchNotes.map(item => `<a class="filter${item === patch ? ' active' : ''}" href="#/patches/${idPath(item.id)}"${item === patch ? ' aria-current="page"' : ''}>${escape(item.version)}</a>`).join('')}
+    </nav>` : ''}
+    <div class="patch-version">
+      <h2>${escape(patch.version)} 업데이트</h2><span class="chip">${escape(patch.channel)}</span>
+    </div>
+    ${patch.sections.map(section => `<section class="patch-section">
+      <h3>${escape(section.title)}</h3>
+      <div class="patch-changes">${section.changes.map(change => `<article class="panel patch-change patch-${escape(change.kind)}">
+        <div class="patch-change-head">
+          <h4><a href="${escape(change.route)}">${escape(change.name)} ${icon('right')}</a></h4>
+          <span class="patch-kind">${change.kind === 'nerf' ? '하향' : '상향'}</span>
+        </div>
+        <ul>${change.items.map(patchChangeItem).join('')}</ul>
+      </article>`).join('')}</div>
+    </section>`).join('')}
+  </section>`;
+}
+
 function rulesPage(query) {
   const selected = gameData.rules.find(rule => rule.id === query.get('chapter')) || gameData.rules[0];
   const sourceList = (gameData.sources || []).map(source =>
@@ -897,8 +975,13 @@ function rulesPage(query) {
       <img class="rule-art" src="${escape(assetUrl(selected.image || '/assets/' + (ruleArtwork[selected.id] || 'guild-hall') + '.webp'))}" alt="">
       <h2>${escape(selected.title)}</h2><p class="info-line">${escape(selected.summary)}</p>
       ${selected.id === 'advanced-paths' ? '<div class="class-guide-actions"><a class="button button-accent" href="#/relics">고대유물 도감</a><a class="button button-outline" href="#/weapons">신화 유물 도감</a><a class="button button-outline" href="#/rifts">균열 무기 도감</a></div>' : ''}
-      ${selected.sections.map(section => `<section class="panel rule-box"><h3>${escape(section.title)}</h3>
-        <ul>${section.items.map(item => `<li>${escape(item)}</li>`).join('')}</ul></section>`).join('')}
+      ${selected.id === 'war' ? '<a class="button button-outline" href="#/rules?chapter=war-law">전쟁 법전 보기</a>' : ''}
+      ${selected.sections.map(section => {
+        const listTag = section.ordered ? 'ol' : 'ul';
+        return `<section class="panel rule-box"><h3>${escape(section.title)}</h3>
+          <${listTag}>${section.items.map(item => `<li>${escape(item)}</li>`).join('')}</${listTag}>
+        </section>`;
+      }).join('')}
     </article>` : ''}
     ${sourceList ? `<section class="content-block"><h2>자료 출처</h2><ul class="source-list">${sourceList}</ul></section>` : ''}
   </section>`;
@@ -939,6 +1022,7 @@ function render({ focus = false } = {}) {
     else guidesPage(params, sequence);
   } else if (Object.hasOwn(equipmentCatalogs, key)) weaponsPage(key, id, params, sequence);
   else if (key === 'rules' && !id) rulesPage(params);
+  else if (key === 'patches') patchPage(id, sequence);
   else notFound();
   window.scrollTo(0, 0);
   if (focus) main.focus({ preventScroll: true });
