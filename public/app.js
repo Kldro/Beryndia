@@ -389,6 +389,28 @@ const inputLabels = new Map([
 ]);
 const inputOrder = [...inputLabels.keys()];
 
+const combatTerms = new RegExp([
+  /(?<defense>받는 피해|피해를 막는|치명 피해를 취소|상태 이상 해제|무적|보호막|저항|은신|정화|반사)/.source,
+  /(?<damage>(?:범위|추가|마법|지진) 피해|(?:범위|연속) 공격|피해량|[대데]미지|피해(?=를 (?:주|줍|준|줄|가|반복)|가 발생|와 (?:기절|둔화)))/.source,
+  /(?<healing>회복|치유|흡혈)/.source,
+  /(?<control>기절|둔화|감속|침묵|실명|속박|빙결|저주|끌어당[가-힣]+|밀어(?:내|낸|냅)[가-힣]*|띄[가-힣]+)/.source,
+  /(?<mobility>순간이동|돌진|도약|신속|비행)/.source,
+  /(?<value>\d+(?:\.\d+)?(?:블록|초|%|회|중첩|레벨))/.source,
+].join('|'), 'g');
+
+function combatText(text) {
+  const description = String(text ?? '');
+  let markup = '';
+  let offset = 0;
+  for (const match of description.matchAll(combatTerms)) {
+    const effect = Object.keys(match.groups).find(kind => match.groups[kind] !== undefined);
+    markup += escape(description.slice(offset, match.index));
+    markup += `<strong class="combat-${effect}">${escape(match[0])}</strong>`;
+    offset = match.index + match[0].length;
+  }
+  return markup + escape(description.slice(offset));
+}
+
 function skillCard(skill) {
   const passive = skill.kind === 'passive';
   const input = skill.input || skill.trigger;
@@ -409,7 +431,7 @@ function skillCard(skill) {
     ${skill.condition ? `<dl class="skill-condition">
       <dt>발동 조건</dt><dd>${escape(skill.condition)}</dd>
     </dl>` : ''}
-    <p>${escape(skill.description)}</p>
+    <p class="combat-text">${combatText(skill.description)}</p>
   </article>`;
 }
 
@@ -446,7 +468,7 @@ function classPage(classId) {
     <div class="page-heading detail-heading ${roleClass(item.roles[0])}">
       ${artwork(item)}
       <div>${roleLabels(item)}
-        <h1>${escape(item.name)}</h1><p>${escape(item.description)}</p>
+        <h1>${escape(item.name)}</h1><p class="combat-text">${combatText(item.description)}</p>
         ${item.weaponImage ? '' : '<p class="weapon-note">무기 모델 이미지 준비 중</p>'}</div>
     </div>
     <div class="class-guide-actions">
@@ -557,7 +579,7 @@ function weaponDetail(weapon, catalog, section) {
     <div class="page-heading detail-heading ${roleClass(weapon.roles[0])}">
       ${equipmentArtwork(weapon, catalog)}
       <div><span class="weapon-category">${escape(weapon.category)}</span>
-        <h1>${escape(weapon.name)}</h1>${roleLabels(weapon)}<p>${escape(weapon.description)}</p>
+        <h1>${escape(weapon.name)}</h1>${roleLabels(weapon)}<p class="combat-text">${combatText(weapon.description)}</p>
         ${weapon.aliases?.length ? `<p class="weapon-note">다른 표기 · ${escape(weapon.aliases.join(', '))}</p>` : ''}
       </div>
     </div>

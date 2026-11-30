@@ -184,6 +184,14 @@ main.shell:focus { outline: none; }
 .panel { padding: 18px 20px; border: 1px solid var(--edge); border-radius: 11px; background: var(--panel); }
 .skill h3 { font-size: 19px; font-weight: 800; line-height: 1.36; }
 .skill p, .rule-box li { color: var(--muted); font-size: 16px; }
+.skill .combat-text { line-height: 1.75; }
+.combat-text strong { font-weight: 750; }
+.combat-damage { color: #ffb7a2; }
+.combat-healing { color: #b0ebc6; }
+.combat-control { color: #dfcaff; }
+.combat-defense { color: #b9dcf7; }
+.combat-mobility { color: var(--text); }
+.combat-value { color: var(--gold-bright); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .chip { padding: 2px 8px; border-radius: 5px; background: #433827; color: #f5dbb0; font-size: 13px; font-weight: 650; }
 .skill-readout { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid #50483a; }
 .skill-control { padding: 5px 10px; border: 1px solid #51708a; border-radius: 7px; background: #263a4c; color: #d6ebff; font-size: clamp(22px, 4vw, 26px); font-weight: 850; line-height: 1.2; word-break: keep-all; overflow-wrap: anywhere; }
