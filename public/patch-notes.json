@@ -4,6 +4,8 @@
       "id": "v0.6.2",
       "version": "v0.6.2",
       "channel": "OBT",
+      "previewImage": "/assets/patch-v0.6.2-preview.png",
+      "previewImageAlt": "바다의 도끼 쉬좌 40초 → 30초, 히룬 우클릭 13초 → 16초, 에르카니스 우클릭 20초 → 15초",
       "sections": [
         {
           "title": "직업",

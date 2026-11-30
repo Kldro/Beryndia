@@ -62,3 +62,5 @@ Cloudflare의 **Workers & Pages → Create application → Import a repository**
 ## 패치노트 업데이트
 
 새 게임 업데이트는 `public/patch-notes.json`의 `entries` 맨 앞에 추가합니다. 직업과 장비의 확정 변경값은 대응되는 도감 데이터에도 반영합니다.
+
+공유용 1200×630 PNG를 `public/assets/patch-<버전 ID>-preview.png`에 넣고, 해당 버전의 `previewImage`에 `/assets/`로 시작하는 경로를 지정합니다. `previewImageAlt`에는 카드의 핵심 변경을 텍스트로 적습니다.

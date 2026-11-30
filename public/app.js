@@ -1127,7 +1127,8 @@ async function patchPage(id, query, sequence) {
     </nav>
     ${sections || empty('표시할 변경 사항이 없습니다.', '다른 변경 유형을 선택해 주세요.')}
   </section>`;
-  bindShareControls('/patches/' + idPath(patch.id), patchShareMessage(patch));
+  const sharePath = '/patches/' + idPath(patch.id) + (patch.previewImage ? '?preview=card' : '');
+  bindShareControls(sharePath, patchShareMessage(patch));
 }
 
 function rulesPage(query) {
