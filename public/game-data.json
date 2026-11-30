@@ -364,7 +364,8 @@
       ],
       "weaponImage": "/assets/weapon-dryad.webp",
       "roles": [
-        "근거리"
+        "근거리",
+        "원거리"
       ]
     },
     {

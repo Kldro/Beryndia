@@ -209,6 +209,7 @@ function guideBuild(guide) {
   const icon = path => `<span class="guide-row-icon"><img class="guide-icon" src="${escape(assetUrl(path))}" alt="" loading="lazy"></span>`;
   const gearName = gear?.name || catalog?.label;
   const combined = job && gearName;
+  const category = combined ? '직업 + ' + catalog.label : gear ? catalog.label : job ? '직업' : '';
   const art = [
     job ? icon(job.weaponImage || job.image || '/assets/sword.png') : '',
     gear ? icon(equipmentImage(gear, catalog)) : '',
@@ -222,16 +223,17 @@ function guideBuild(guide) {
     ${gearName ? `<span class="guide-equipment-name">${escape(gearName)}</span>` : ''}
     ${!job && !gearName ? '공통 공략' : ''}
   </span>`;
-  return { images, name, tone: tone ? roleClass(tone) : 'guide-common', gearName };
+  return { images, name, category, tone: tone ? roleClass(tone) : 'guide-common', gearName };
 }
 
-function guideRow(guide) {
+function guideRow(guide, showCategory) {
   const build = guideBuild(guide);
   const date = dateLabel(guide.createdAt);
   const visibility = guide.localDraft ? '내 브라우저' : '';
   return `<a class="guide-row ${build.tone}" href="#/guides/${idPath(guide.id)}">
-    ${build.images}
+    <span class="guide-art">${build.images}</span>
     <span class="guide-summary">
+      ${showCategory && build.category ? `<span class="guide-category">${escape(build.category)}</span>` : ''}
       ${build.name}
       <strong>${escape(guide.title)}</strong>
       <small class="guide-meta">
@@ -242,9 +244,9 @@ function guideRow(guide) {
   </a>`;
 }
 
-function guideList(guides) {
+function guideList(guides, { showCategory = false } = {}) {
   if (!guides.length) return empty('등록된 공략이 없습니다.', '연습하면서 익힌 팁을 첫 공략으로 남겨 보세요.');
-  return `<div class="guide-list">${guides.map(guideRow).join('')}</div>`;
+  return `<div class="guide-list">${guides.map(guide => guideRow(guide, showCategory)).join('')}</div>`;
 }
 
 function homePage(sequence) {
@@ -686,7 +688,7 @@ async function guidesPage(query, sequence, job) {
         <h1>${escape(job ? job.name + ' 공략' : '공략 게시판')}</h1>
         <p>${job ? '이 직업의 스킬 연계와 스탯 배분을 살펴보세요.' : '스킬 연계와 스탯 배분, 실전 운영 팁을 찾아보세요.'}</p>
       </div>
-      <span class="guide-board-write" hidden>${guideAction(current?.id)}</span>
+      <span class="guide-board-write">${guideAction(current?.id)}</span>
     </div>
     <div class="guide-search-panel">
       ${!current ? `<nav class="guide-scopes" aria-label="공략 종류">
@@ -739,7 +741,6 @@ async function guidesPage(query, sequence, job) {
     const term = input.value.trim().toLocaleLowerCase('ko');
     const catalog = catalogSelect.value;
     const id = equipmentSelect.value;
-    write.hidden = !(current || id);
     write.querySelector('a').href = guideFormPath(current?.id, id ? { catalog, id } : undefined);
     const filtered = mine.filter(guide => {
       if (current && guide.classId !== current.id) return false;
@@ -753,7 +754,7 @@ async function guidesPage(query, sequence, job) {
     info.textContent = (current ? current.name + ' · ' : '') + filtered.length + '개 공략 · 최신순' +
       (loadFailed ? ' · 사용자 공략을 불러오지 못했습니다.' : '');
     clear.hidden = !(term || catalog || selectedScope !== 'all' || current && !job);
-    results.innerHTML = filtered.length || !term ? guideList(filtered) :
+    results.innerHTML = filtered.length || !term ? guideList(filtered, { showCategory: true }) :
       empty('검색 결과가 없습니다.', '다른 검색어로 찾아보거나 필터를 초기화해 보세요.');
   }
 
