@@ -10,6 +10,7 @@ const icons = {
   download: '<path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/>',
   pen: '<path d="m5 15-1 5 5-1L20 8l-4-4L5 15Zm8.6-8.6 4 4"/>',
   guide: '<path d="M6 3h9l4 4v14H6V3Zm8 0v5h5M9 12h7m-7 4h7"/>',
+  spark: '<path d="M12 2.5 13.9 9l6.6 3-6.6 2.5L12 21l-2-6.5L3.5 12 10 9 12 2.5Z"/>',
   'mouse-left': '<rect x="6" y="2.5" width="12" height="19" rx="6"/><path d="M12 3v7M6 10h12"/><path d="M12 3a6 6 0 0 0-6 6v1h6Z" fill="currentColor" stroke="none"/>',
   'mouse-right': '<rect x="6" y="2.5" width="12" height="19" rx="6"/><path d="M12 3v7M6 10h12"/><path d="M12 3a6 6 0 0 1 6 6v1h-6Z" fill="currentColor" stroke="none"/>',
 };
@@ -616,18 +617,20 @@ function skillRow(skill) {
   </article>`;
 }
 
-function skillSection(title, skills, showControls = false) {
+function skillSection(title, skills, { showControls = false, passive = false } = {}) {
   if (!skills.length) return '';
-  return `<section class="content-block skill-section">
-    <h2>${title}</h2>
+  return `<section class="content-block skill-section${passive ? ' passive-spotlight' : ''}">
+    <h2>${passive ? icon('spark') : ''}${title}</h2>
     ${showControls ? '<div class="skill-columns" aria-hidden="true"><span>조작</span><span>스킬 효과</span><span>쿨타임</span></div>' : ''}
     <div class="skill-list">${skills.map(skillRow).join('')}</div>
   </section>`;
 }
 
-function codexSkills(title, skills) {
-  return skillSection(title, skills.filter(skill => skill.kind !== 'passive'), true)
-    + skillSection('패시브 스킬', skills.filter(skill => skill.kind === 'passive'));
+function codexSkillSections(title, skills) {
+  return {
+    passive: skillSection('패시브 스킬', skills.filter(skill => skill.kind === 'passive'), { passive: true }),
+    active: skillSection(title, skills.filter(skill => skill.kind !== 'passive'), { showControls: true }),
+  };
 }
 
 function classShareMessage(item) {
@@ -679,22 +682,25 @@ function bindCodexPicker(selected) {
 function classPage(classId) {
   const item = classById(classId);
   if (!item) return notFound();
+  const skills = codexSkillSections('직업 스킬', item.skills);
   document.title = item.name + ' | 미니베르디아 직업 도감';
   main.innerHTML = `<section class="page codex-detail">
     ${codexTrail('#/classes', '직업 도감으로', '다른 직업 보기')}
     <div class="page-heading detail-heading ${roleClass(item.roles[0])}">
       ${artwork(item)}
-      <div>${roleLabels(item)}
-        <h1>${escape(item.name)}</h1><p class="combat-text">${combatText(item.description)}</p>
+      <div class="detail-title">${roleLabels(item)}<h1>${escape(item.name)}</h1></div>
+      <div class="detail-description">
+        <p class="combat-text">${combatText(item.description)}</p>
         ${item.weaponImage ? '' : '<p class="weapon-note">무기 모델 이미지 준비 중</p>'}</div>
     </div>
+    ${skills.passive}
     <div class="class-guide-actions">
       ${guideAction(item.id)}
       <a class="button button-outline" href="${classGuidePath(item.id)}">이 직업의 공략 보기 ${icon('right')}</a>
       ${shareControls()}
     </div>
     ${item.notes ? `<p class="skill-note"><strong>조작 안내</strong> ${escape(item.notes)}</p>` : ''}
-    ${codexSkills('직업 스킬', item.skills)}
+    ${skills.active}
     ${skillSection('공통 스킬', gameData.commonSkills || [])}
   </section>`;
   bindCodexPicker({ id: item.id });
@@ -710,10 +716,14 @@ function equipmentArtwork(weapon, catalog) {
 }
 
 function weaponCard(weapon, catalog) {
+  const hasPassive = equipmentSkillSet(weapon.skills).some(skill => skill.kind === 'passive');
   return `<a class="class-card ${roleClass(weapon.roles[0])}" href="${catalog.route}/${idPath(weapon.id)}">
     ${equipmentArtwork(weapon, catalog)}
     <div class="card-body">
-      <span class="weapon-category">${escape(weapon.category)}</span>
+      <div class="weapon-card-meta">
+        <span class="weapon-category">${escape(weapon.category)}</span>
+        ${hasPassive ? `<span class="passive-tag">${icon('spark')}패시브</span>` : ''}
+      </div>
       <div class="card-title"><h3>${escape(weapon.name)}</h3>${icon('right')}</div>
       ${roleLabels(weapon)}
       <p>${escape(weapon.description)}</p>
@@ -811,21 +821,27 @@ function equipmentSkillSet(skills) {
 
 function weaponDetail(weapon, catalog, section) {
   const equipment = { catalog: section, id: weapon.id };
+  const skills = codexSkillSections('무기 스킬', equipmentSkillSet(weapon.skills));
   document.title = weapon.name + ' | 미니베르디아 장비 도감';
   main.innerHTML = `<section class="page codex-detail">
     ${codexTrail(catalog.route, catalog.label + ' 도감으로', '다른 장비 보기')}
     <div class="page-heading detail-heading ${roleClass(weapon.roles[0])}">
       ${equipmentArtwork(weapon, catalog)}
-      <div><span class="weapon-category">${escape(weapon.category)}</span>
-        <h1>${escape(weapon.name)}</h1>${roleLabels(weapon)}<p class="combat-text">${combatText(weapon.description)}</p>
+      <div class="detail-title">
+        <span class="weapon-category">${escape(weapon.category)}</span>
+        <h1>${escape(weapon.name)}</h1>${roleLabels(weapon)}
+      </div>
+      <div class="detail-description">
+        <p class="combat-text">${combatText(weapon.description)}</p>
         ${weapon.aliases?.length ? `<p class="weapon-note">다른 표기 · ${escape(weapon.aliases.join(', '))}</p>` : ''}
       </div>
     </div>
+    ${skills.passive}
     <div class="class-guide-actions guide-equipment-actions">
       ${guideAction('', equipment)}
       <a class="button button-outline" href="${equipmentGuidePath(equipment)}">이 장비 공략 보기 ${icon('right')}</a>
     </div>
-    ${codexSkills('무기 스킬', equipmentSkillSet(weapon.skills))}
+    ${skills.active}
     ${weapon.note ? `<p class="info-line">${escape(weapon.note)}</p>` : ''}
   </section>`;
   bindCodexPicker(equipment);
