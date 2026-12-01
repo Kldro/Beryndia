@@ -23,11 +23,15 @@ const practicePaths = [
   { chapter: 'quest-and-class', title: '첫 전직' },
   { chapter: 'progression', title: '장비와 성장' },
   { chapter: 'bosses', title: '보스 공략' },
+  { chapter: 'war-law', title: '전쟁 법전' },
 ];
 const homeLibrary = [
+  { path: '#/class-guides', title: '직업 공략', description: '직업별 빌드', image: 'weapon-kaelic.webp' },
+  { path: '#/guides', title: '공략 게시판', description: '유저 빌드와 스탯', image: 'pack-book-written.png', pixel: true },
   { path: '#/classes', title: '직업 도감', description: '스킬 효과와 쿨타임', image: 'weapon-etidel.webp' },
   { path: '#/weapons', title: '장비 도감', description: '신화 · 고대 · 균열', image: 'final-sea-axe.webp' },
   { path: '#/rules', title: '룰북', description: '전직부터 전쟁까지', image: 'guild-hall.webp', scene: true },
+  { path: '#/patches', title: '패치노트', description: '최신 밸런스 변경', image: 'pack-book.png', pixel: true },
 ];
 const ruleArtwork = {
   preparation: 'guild-hall', 'war-law': 'guild-hall', 'quest-and-class': 'starting-town', progression: 'forge',
@@ -312,28 +316,111 @@ function guideList(guides, { showCategory = false } = {}) {
   return `<div class="guide-list">${guides.map(guide => guideRow(guide, showCategory)).join('')}</div>`;
 }
 
+function homeSearchEntries() {
+  return [
+    ...gameData.classes.map(job => ({
+      title: job.name, label: '직업 공략', path: classGuidePath(job.id), image: artworkSource(job),
+    })),
+    ...Object.entries(equipmentCatalogs).flatMap(([id, catalog]) =>
+      (equipmentData.get(id)?.weapons || []).map(gear => ({
+        title: gear.name, label: catalog.label, path: catalog.route + '/' + idPath(gear.id),
+        image: equipmentImage(gear, catalog), aliases: gear.aliases,
+      }))),
+  ];
+}
+
+function bindHomeSearch(form, results) {
+  const input = form.elements.q;
+  const normalize = text => text.toLocaleLowerCase('ko').replace(/\s+/g, '');
+  const entries = homeSearchEntries().map(entry => ({
+    ...entry,
+    terms: [entry.title, ...(entry.aliases || [])].map(normalize),
+  }));
+
+  function matches() {
+    const query = normalize(input.value);
+    if (!query) return [];
+    const rank = entry => entry.terms.includes(query) ? 0 : entry.terms.some(term => term.startsWith(query)) ? 1 : 2;
+    return entries.filter(entry => entry.terms.some(term => term.includes(query)))
+      .sort((first, second) => rank(first) - rank(second));
+  }
+
+  function guideSearchPath() {
+    return '#/guides?q=' + idPath(input.value.trim());
+  }
+
+  function draw() {
+    results.hidden = !input.value.trim();
+    if (results.hidden) {
+      results.replaceChildren();
+      return [];
+    }
+    const found = matches();
+    results.innerHTML = found.map(entry => `<a href="${entry.path}">
+      <img src="${escape(assetUrl(entry.image))}" alt="" loading="lazy">
+      <span><strong>${escape(entry.title)}</strong><small>${entry.label}</small></span>${icon('right')}
+    </a>`).join('') + `<a class="home-search-board" href="${guideSearchPath()}">${icon('search')} 공략 게시판에서 찾기 ${icon('right')}</a>`;
+    return found;
+  }
+
+  input.addEventListener('input', draw);
+  form.parentElement.addEventListener('keydown', event => {
+    if (results.hidden) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      results.hidden = true;
+      input.focus();
+    } else if (event.key === 'ArrowDown' && event.target === input) {
+      event.preventDefault();
+      results.querySelector('a')?.focus();
+    }
+  });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!input.value.trim()) {
+      location.hash = classGuidePath();
+      return;
+    }
+    const found = draw();
+    const exact = found.filter(entry => entry.terms.includes(normalize(input.value)));
+    if (exact.length === 1 || found.length === 1) location.hash = (exact[0] || found[0]).path;
+    else if (found.length) results.querySelector('a').focus();
+    else location.hash = guideSearchPath();
+  });
+}
+
 function homePage(sequence) {
   const featured = featuredClassIds.map(classById).filter(Boolean);
   const guides = mergeGuides([]);
   main.innerHTML = `
     <div class="home-page">
-      <section class="hero" aria-labelledby="hero-title">
-        <img class="home-hero-image" src="${escape(assetUrl('/assets/pack-hero.webp'))}" alt="" width="1450" height="550" fetchpriority="high">
-        <div class="hero-content">
-          <div class="season">시즌 5 연습 가이드</div>
-          <h1 id="hero-title">미니<span>베르디아</span></h1>
-          <p>직업 스킬부터 장비 조합까지, 실전에 필요한 공략을 찾아보세요.</p>
-          <form class="hero-search" role="search" aria-label="직업 공략 검색">
-            ${icon('search')}
-            <input id="hero-search" name="q" type="search" autocomplete="off" aria-label="공략 검색" placeholder="직업 이름으로 공략 찾기">
-            <button class="button button-accent" type="submit">검색</button>
-          </form>
-          <div class="hero-links">
-            <a href="#/class-guides" class="button button-outline">${icon('book')} 직업 공략 보기 ${icon('arrow')}</a>
-            <a href="#/patches">패치노트 ${icon('right')}</a>
+      <div class="home-launch">
+        <section class="hero" aria-labelledby="hero-title">
+          <img class="home-hero-image" src="${escape(assetUrl('/assets/pack-hero.webp'))}" alt="" width="1450" height="550" fetchpriority="high">
+          <div class="hero-content">
+            <div class="season">시즌 5 연습 가이드</div>
+            <h1 id="hero-title">미니<span>베르디아</span></h1>
+            <form class="hero-search" role="search" aria-label="직업과 장비 검색">
+              ${icon('search')}
+              <input id="hero-search" name="q" type="search" autocomplete="off" aria-label="직업·장비 검색" placeholder="직업·장비 이름 찾기" aria-controls="home-search-results">
+              <button class="button button-accent" type="submit">검색</button>
+            </form>
+            <nav id="home-search-results" class="home-search-results" aria-label="빠른 검색 결과" hidden></nav>
+            <div class="hero-links">
+              <button type="button" class="button button-outline home-class-picker" aria-haspopup="dialog">${icon('sword')} 직업 고르기</button>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+        <nav class="home-library" aria-labelledby="home-library-title">
+          <h2 id="home-library-title">바로가기</h2>
+          <div class="home-library-grid">
+            ${homeLibrary.map(item => `<a class="home-library-card${item.scene ? ' home-library-scene' : ''}${item.pixel ? ' home-library-pixel' : ''}" href="${item.path}">
+              <img src="${escape(assetUrl('/assets/' + item.image))}" alt="">
+              <span><strong>${item.title}</strong><small>${item.description}</small></span>${icon('right')}
+            </a>`).join('')}
+          </div>
+        </nav>
+      </div>
       <div class="home-grid">
         <section class="class-section" aria-labelledby="home-classes-title">
           <div class="home-section-head">
@@ -350,18 +437,9 @@ function homePage(sequence) {
           <div class="home-guide-results">${guideList(guides.slice(0, 3))}</div>
         </section>
       </div>
-      <section class="home-library" aria-labelledby="home-library-title">
-        <div class="home-section-head"><h2 id="home-library-title">도감과 룰북</h2></div>
-        <div class="home-library-grid">
-          ${homeLibrary.map(item => `<a class="home-library-card${item.scene ? ' home-library-scene' : ''}" href="${item.path}">
-            <img src="${escape(assetUrl('/assets/' + item.image))}" alt="" loading="lazy">
-            <span><strong>${item.title}</strong><small>${item.description}</small></span>${icon('right')}
-          </a>`).join('')}
-        </div>
-        <nav class="home-rule-links" aria-label="룰북 바로가기">
-          ${practicePaths.map(path => `<a href="#/rules?chapter=${idPath(path.chapter)}">${path.title} ${icon('right')}</a>`).join('')}
-        </nav>
-      </section>
+      <nav class="home-rule-links" aria-label="룰북 바로가기">
+        ${practicePaths.map(path => `<a href="#/rules?chapter=${idPath(path.chapter)}">${path.title} ${icon('right')}</a>`).join('')}
+      </nav>
       <section class="server-panel" aria-labelledby="server-panel-title">
         <div>
           <h2 id="server-panel-title">서버 접속</h2>
@@ -376,11 +454,12 @@ function homePage(sequence) {
         </div>
       </section>
     </div>`;
-  main.querySelector('.hero-search').addEventListener('submit', event => {
-    event.preventDefault();
-    const query = new FormData(event.currentTarget).get('q').trim();
-    location.hash = classGuidePath() + (query ? '?q=' + idPath(query) : '');
-  });
+  bindHomeSearch(main.querySelector('.hero-search'), main.querySelector('.home-search-results'));
+  main.querySelector('.home-class-picker').addEventListener('click', () => openGuidePicker({
+    selected: {},
+    emptyLabel: '전체 직업 공략',
+    choose({ id }) { location.hash = classGuidePath(id); },
+  }));
   main.querySelector('.server-copy').addEventListener('click', async () => {
     const input = main.querySelector('.server-address input');
     const status = main.querySelector('.server-copy-status');
@@ -420,13 +499,17 @@ function classesPage(query, { guides = false } = {}) {
         </button>`).join('')}
       </div>
     </div>
-    <p class="result-count" aria-live="polite"></p>
+    <div class="catalog-result-bar">
+      <p class="result-count" aria-live="polite"></p>
+      <button type="button" class="button button-outline catalog-reset" hidden>필터 초기화</button>
+    </div>
     <div class="${guides ? 'class-guide-results' : 'class-results'}"></div>
   </section>`;
   const input = main.querySelector('input');
   const filters = [...main.querySelectorAll('[data-role]')];
   const results = main.querySelector(guides ? '.class-guide-results' : '.class-results');
   const count = main.querySelector('.result-count');
+  const reset = main.querySelector('.catalog-reset');
   function update() {
     const keyword = input.value.trim().toLocaleLowerCase('ko');
     const term = ({ 근접: '근거리', cc: '군중 제어', cc기: '군중 제어' })[keyword] || keyword;
@@ -441,6 +524,7 @@ function classesPage(query, { guides = false } = {}) {
       filter.setAttribute('aria-pressed', String(active));
     }
     count.textContent = matches.length + '개 직업';
+    reset.hidden = !keyword && selected === '전체';
     results.innerHTML = matches.length
       ? `<div class="class-grid${guides ? ' class-guide-cards' : ''}">${matches.map(item => classCard(item, guides ? 'guides' : undefined)).join('')}</div>`
       : empty('검색 결과가 없습니다.', '검색어나 역할을 바꿔 보세요.');
@@ -457,6 +541,12 @@ function classesPage(query, { guides = false } = {}) {
     saveFilters();
   }));
   input.addEventListener('input', saveFilters);
+  reset.addEventListener('click', () => {
+    input.value = '';
+    selected = '전체';
+    saveFilters();
+    input.focus();
+  });
   update();
 }
 
@@ -634,13 +724,17 @@ function weaponsIndex({ weapons, note }, query, catalog) {
       <label class="guide-class-filter">무기 유형 <select aria-label="무기 유형">${options(categories)}</select></label>
       <label class="guide-class-filter">역할 <select aria-label="무기 역할">${options(availableRoles)}</select></label>
     </div>
-    <p class="result-count" aria-live="polite"></p>
+    <div class="catalog-result-bar">
+      <p class="result-count" aria-live="polite"></p>
+      <button type="button" class="button button-outline catalog-reset" hidden>필터 초기화</button>
+    </div>
     <div class="weapon-results"></div>
   </section>`;
   const input = main.querySelector('input');
   const [category, role] = main.querySelectorAll('select');
   const info = main.querySelector('.result-count');
   const results = main.querySelector('.weapon-results');
+  const reset = main.querySelector('.catalog-reset');
   if (categories.includes(query.get('category'))) category.value = query.get('category');
   if (availableRoles.includes(query.get('role'))) role.value = query.get('role');
 
@@ -652,6 +746,7 @@ function weaponsIndex({ weapons, note }, query, catalog) {
       [weapon.name, weapon.category, ...(weapon.aliases || []), ...weapon.roles, ...equipmentSkillSet(weapon.skills).map(skill => skill.name)]
         .some(value => value.toLocaleLowerCase('ko').replaceAll(/\s+/g, '').includes(term)));
     info.textContent = matches.length + '개 무기';
+    reset.hidden = !term && category.value === '전체' && role.value === '전체';
     results.innerHTML = matches.length
       ? `<div class="class-grid">${matches.map(weapon => weaponCard(weapon, catalog)).join('')}</div>`
       : empty('해당하는 장비가 없습니다.', '검색어나 필터를 바꿔 보세요.');
@@ -669,6 +764,13 @@ function weaponsIndex({ weapons, note }, query, catalog) {
   input.addEventListener('input', saveFilters);
   category.addEventListener('change', saveFilters);
   role.addEventListener('change', saveFilters);
+  reset.addEventListener('click', () => {
+    input.value = '';
+    category.value = '전체';
+    role.value = '전체';
+    saveFilters();
+    input.focus();
+  });
   update();
 }
 
