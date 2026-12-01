@@ -10,6 +10,8 @@ const icons = {
   download: '<path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/>',
   pen: '<path d="m5 15-1 5 5-1L20 8l-4-4L5 15Zm8.6-8.6 4 4"/>',
   guide: '<path d="M6 3h9l4 4v14H6V3Zm8 0v5h5M9 12h7m-7 4h7"/>',
+  'mouse-left': '<rect x="6" y="2.5" width="12" height="19" rx="6"/><path d="M12 3v7M6 10h12"/><path d="M12 3a6 6 0 0 0-6 6v1h6Z" fill="currentColor" stroke="none"/>',
+  'mouse-right': '<rect x="6" y="2.5" width="12" height="19" rx="6"/><path d="M12 3v7M6 10h12"/><path d="M12 3a6 6 0 0 1 6 6v1h-6Z" fill="currentColor" stroke="none"/>',
 };
 
 const roles = { 근거리: 'melee', 원거리: 'range', 마법: 'magic', 지원: 'support', 기동: 'mobility', '군중 제어': 'control' };
@@ -550,14 +552,14 @@ function classesPage(query, { guides = false } = {}) {
   update();
 }
 
-const inputLabels = new Map([
-  ['좌클릭', '좌클릭'],
-  ['우클릭', '우클릭'],
-  ['웅크리기 두 번', '쉬쉬'],
-  ['웅크리기 + 좌클릭', '쉬좌'],
-  ['웅크리기 + 우클릭', '쉬우'],
+const skillInputs = new Map([
+  ['좌클릭', { label: '좌클릭', mouse: 'left' }],
+  ['우클릭', { label: '우클릭', mouse: 'right' }],
+  ['웅크리기 두 번', { label: '쉬쉬', shift: 'Shift ×2' }],
+  ['웅크리기 + 좌클릭', { label: '쉬좌', mouse: 'left', shift: 'Shift' }],
+  ['웅크리기 + 우클릭', { label: '쉬우', mouse: 'right', shift: 'Shift' }],
 ]);
-const inputOrder = [...inputLabels.keys()];
+const inputOrder = [...skillInputs.keys()];
 
 const combatTerms = new RegExp([
   /(?<defense>받는 피해|피해를 막는|치명 피해를 취소|상태 이상 해제|무적|보호막|저항|은신|정화|반사)/.source,
@@ -581,34 +583,57 @@ function combatText(text) {
   return markup + escape(description.slice(offset));
 }
 
-function skillCard(skill) {
+function skillAction(input) {
+  const spec = skillInputs.get(input);
+  const hint = spec?.shift ? `<kbd>${spec.shift}</kbd>` : '';
+  const symbol = spec?.mouse ? icon('mouse-' + spec.mouse) : '';
+  return `<div class="skill-action skill-action-${spec?.mouse || 'shift'}" title="${escape(input)}">
+    <span class="skill-action-keys" aria-hidden="true">${hint}${symbol}</span>
+    <strong>${escape(spec?.label || input)}</strong>
+    ${spec?.shift ? `<span class="skill-sr-only"> ${escape(input)}</span>` : ''}
+  </div>`;
+}
+
+function skillRow(skill) {
   const passive = skill.kind === 'passive';
-  const input = skill.input || skill.trigger;
-  const shortInput = inputLabels.get(input);
-  const level = skill.level ? 'Lv. ' + skill.level : '';
+  const input = passive ? '' : skill.input || skill.trigger;
   const cooldown = skill.cooldown;
-  return `<article class="panel skill${passive ? ' skill-passive' : ''}">
-    ${passive || input || cooldown != null ? `<div class="skill-readout">
-      ${passive ? '<strong class="skill-control skill-passive-label">패시브</strong>' : input ? `<strong class="skill-control${shortInput ? '' : ' skill-trigger'}"${shortInput ? ` title="${escape(input)}"` : ''}>${escape(shortInput || input)}</strong>` : ''}
-      ${cooldown != null ? `<div class="skill-cooldown">
-        <span class="cooldown-label">쿨타임</span>
-        <strong>${escape(cooldown)}${typeof cooldown === 'number' ? '<span class="cooldown-unit">초</span>' : ''}</strong>
-      </div>` : ''}
-    </div>` : ''}
+  return `<article class="skill${input ? ' skill-with-action' : ''}${passive ? ' skill-passive' : ''}">
+    ${input ? skillAction(input) : ''}
     <div class="skill-heading">
-      <h3>${escape(skill.name)}</h3>${level ? `<span class="chip chip-level">${escape(level)}</span>` : ''}
+      <h3>${escape(skill.name)}</h3>${skill.level ? `<span class="chip chip-level">Lv. ${escape(skill.level)}</span>` : ''}
     </div>
-    ${skill.condition ? `<dl class="skill-condition">
-      <dt>발동 조건</dt><dd>${escape(skill.condition)}</dd>
-    </dl>` : ''}
-    <p class="combat-text">${combatText(skill.description)}</p>
+    ${cooldown != null ? `<div class="skill-cooldown" role="group" aria-label="쿨타임">
+      <span class="cooldown-label" aria-hidden="true">쿨타임</span>
+      <strong>${escape(cooldown)}${typeof cooldown === 'number' ? '<span class="cooldown-unit">초</span>' : ''}</strong>
+    </div>` : ''}
+    <div class="skill-details">
+      <p class="combat-text">${combatText(skill.description)}</p>
+      ${skill.condition ? `<dl class="skill-condition">
+        <dt>발동 조건</dt><dd>${escape(skill.condition)}</dd>
+      </dl>` : ''}
+    </div>
   </article>`;
+}
+
+function skillSection(title, skills, showControls = false) {
+  if (!skills.length) return '';
+  return `<section class="content-block skill-section">
+    <h2>${title}</h2>
+    ${showControls ? '<div class="skill-columns" aria-hidden="true"><span>조작</span><span>스킬 효과</span><span>쿨타임</span></div>' : ''}
+    <div class="skill-list">${skills.map(skillRow).join('')}</div>
+  </section>`;
+}
+
+function codexSkills(title, skills) {
+  return skillSection(title, skills.filter(skill => skill.kind !== 'passive'), true)
+    + skillSection('패시브 스킬', skills.filter(skill => skill.kind === 'passive'));
 }
 
 function classShareMessage(item) {
   const skills = item.skills.map(skill => {
     const input = skill.input || skill.trigger;
-    const control = skill.kind === 'passive' ? '패시브' : inputLabels.get(input) || input;
+    const control = skill.kind === 'passive' ? '패시브' : skillInputs.get(input)?.label || input;
     const level = skill.level ? 'Lv. ' + skill.level : '';
     const cooldown = skill.cooldown == null ? '' : '쿨타임 ' + skill.cooldown + (typeof skill.cooldown === 'number' ? '초' : '');
     const header = [control, skill.name, level, cooldown].filter(Boolean).join(' · ');
@@ -668,8 +693,9 @@ function classPage(classId) {
       <a class="button button-outline" href="${classGuidePath(item.id)}">이 직업의 공략 보기 ${icon('right')}</a>
       ${shareControls()}
     </div>
-    <section class="content-block"><h2>직업 스킬</h2><div class="skill-grid">${item.skills.map(skillCard).join('')}</div></section>
-    ${gameData.commonSkills?.length ? `<section class="content-block"><h2>공통 스킬</h2><div class="skill-grid">${gameData.commonSkills.map(skillCard).join('')}</div></section>` : ''}
+    ${item.notes ? `<p class="skill-note"><strong>조작 안내</strong> ${escape(item.notes)}</p>` : ''}
+    ${codexSkills('직업 스킬', item.skills)}
+    ${skillSection('공통 스킬', gameData.commonSkills || [])}
   </section>`;
   bindCodexPicker({ id: item.id });
   bindShareControls('/classes/' + idPath(item.id), classShareMessage(item));
@@ -783,13 +809,6 @@ function equipmentSkillSet(skills) {
     .sort((first, second) => order(first) - order(second));
 }
 
-function equipmentSkills(skills) {
-  return `<section class="content-block">
-    <h2>무기 스킬</h2>
-    <div class="skill-grid">${equipmentSkillSet(skills).map(skillCard).join('')}</div>
-  </section>`;
-}
-
 function weaponDetail(weapon, catalog, section) {
   const equipment = { catalog: section, id: weapon.id };
   document.title = weapon.name + ' | 미니베르디아 장비 도감';
@@ -806,7 +825,7 @@ function weaponDetail(weapon, catalog, section) {
       ${guideAction('', equipment)}
       <a class="button button-outline" href="${equipmentGuidePath(equipment)}">이 장비 공략 보기 ${icon('right')}</a>
     </div>
-    ${equipmentSkills(weapon.skills)}
+    ${codexSkills('무기 스킬', equipmentSkillSet(weapon.skills))}
     ${weapon.note ? `<p class="info-line">${escape(weapon.note)}</p>` : ''}
   </section>`;
   bindCodexPicker(equipment);
