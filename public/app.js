@@ -564,11 +564,11 @@ const inputOrder = [...skillInputs.keys()];
 
 const combatTerms = new RegExp([
   /(?<defense>받는 피해|피해를 막는|치명 피해를 취소|상태 이상 해제|무적|보호막|저항|은신|정화|반사)/.source,
-  /(?<damage>(?:범위|추가|마법|지진) 피해|(?:범위|연속) 공격|피해량|[대데]미지|피해(?=를 (?:주|줍|준|줄|가|반복)|가 발생|와 (?:기절|둔화)))/.source,
+  /(?<damage>(?:범위|추가|마법|지진) 피해|(?:범위|연속) 공격|피해량|출혈|[대데]미지|피해(?=를 (?:주|줍|준|줄|가|반복)|가 발생|와 (?:기절|둔화)))/.source,
   /(?<healing>회복|치유|흡혈)/.source,
-  /(?<control>기절|둔화|감속|침묵|실명|속박|빙결|저주|끌어당[가-힣]+|밀어(?:내|낸|냅)[가-힣]*|띄[가-힣]+)/.source,
+  /(?<control>기절|둔화|감속|침묵|실명|구속|속박|빙결|저주|끌어(?:당|모)[가-힣]+|밀어(?:내|낸|냅)[가-힣]*|띄[가-힣]+)/.source,
   /(?<mobility>순간이동|돌진|도약|신속|비행)/.source,
-  /(?<value>\d+(?:\.\d+)?(?:블록|초|%|회|중첩|레벨))/.source,
+  /(?<value>\d+(?:\.\d+)?(?:블록|초|%|회|타|중첩|레벨))/.source,
 ].join('|'), 'g');
 
 function combatText(text) {
@@ -599,6 +599,7 @@ function skillRow(skill) {
   const passive = skill.kind === 'passive';
   const input = passive ? '' : skill.input || skill.trigger;
   const cooldown = skill.cooldown;
+  const variants = skill.variants || [];
   return `<article class="skill${input ? ' skill-with-action' : ''}${passive ? ' skill-passive' : ''}">
     ${input ? skillAction(input) : ''}
     <div class="skill-heading">
@@ -610,6 +611,12 @@ function skillRow(skill) {
     </div>` : ''}
     <div class="skill-details">
       <p class="combat-text">${combatText(skill.description)}</p>
+      ${variants.length ? `<dl class="skill-variants">
+        ${variants.map(({ label, description }) => `<div>
+          <dt>${escape(label)}</dt>
+          <dd class="combat-text">${combatText(description)}</dd>
+        </div>`).join('')}
+      </dl>` : ''}
       ${skill.condition ? `<dl class="skill-condition">
         <dt>발동 조건</dt><dd>${escape(skill.condition)}</dd>
       </dl>` : ''}
@@ -644,6 +651,7 @@ function classShareMessage(item) {
       '• ' + header,
       skill.condition && '  발동 조건: ' + skill.condition,
       '  ' + skill.description,
+      ...(skill.variants || []).map(({ label, description }) => '  ' + label + ' · ' + description),
     ].filter(Boolean).join('\n');
   });
   return [

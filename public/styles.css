@@ -191,6 +191,13 @@ main.shell:focus { outline: none; }
 .skill h3 { color: var(--text); font-size: clamp(18px, 2vw, 21px); font-weight: 850; line-height: 1.3; }
 .skill-details { grid-area: details; min-width: 0; }
 .skill .combat-text { color: var(--muted); font-size: 16px; line-height: 1.68; }
+.skill-variants { display: grid; gap: 6px; margin: 9px 0 0; }
+.skill-variants > div {
+  display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: 4px 12px;
+  padding: 6px 10px; border: 1px solid #5b5241; border-radius: 6px; background: #1a1c18;
+}
+.skill-variants dt { color: var(--gold-bright); font-size: 14px; font-weight: 800; }
+.skill-variants dd { margin: 0; }
 .skill-action {
   --action-color: #e4cef9; --action-background: #352b40; --action-edge: #826b9b;
   grid-area: action; justify-self: start; display: inline-flex; align-items: center; gap: 6px;
@@ -230,6 +237,7 @@ main.shell:focus { outline: none; }
   .skill-action { min-height: 34px; font-size: 14px; }
   .skill-action-keys .icon { width: 17px; height: 17px; }
   .skill .combat-text { font-size: 15px; }
+  .skill-variants > div { grid-template-columns: minmax(0, 1fr); }
 }
 .combat-text strong { font-weight: 750; }
 .combat-damage { color: #ffb7a2; }
