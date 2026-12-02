@@ -16,7 +16,7 @@
           ]
         },
         {
-          "title": "고대유물",
+          "title": "고대 유물",
           "changes": [
             { "name": "에르카니스", "route": "#/relics/ercanis", "kind": "buff", "items": [{ "label": "우클릭 쿨타임", "from": "20초", "to": "15초" }, { "label": "우클릭 기절", "from": "1초", "to": "1.25초" }] },
             { "name": "로르반", "route": "#/relics/lorvan", "kind": "buff", "items": [{ "label": "우클릭 쿨타임", "from": "8초", "to": "6초" }, "쉬우 범위가 소폭 증가했습니다."] },

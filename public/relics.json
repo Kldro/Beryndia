@@ -3,6 +3,7 @@
     {
       "id": "aquaris",
       "name": "아쿠아리스",
+      "nameColors": ["#5555ff"],
       "category": "검",
       "roles": [
         "근접",
@@ -30,6 +31,7 @@
     {
       "id": "ercanis",
       "name": "에르카니스",
+      "nameColors": ["#aa00aa"],
       "category": "검",
       "roles": [
         "근접",
@@ -65,6 +67,7 @@
     {
       "id": "hongryeon",
       "name": "홍련",
+      "nameColors": ["#ff5555"],
       "category": "검",
       "roles": [
         "근접",
@@ -96,6 +99,7 @@
     {
       "id": "reventar",
       "name": "레벤타르",
+      "nameColors": ["#00aaaa"],
       "category": "낫",
       "roles": [
         "근접",
@@ -124,6 +128,7 @@
     {
       "id": "lorvan",
       "name": "로르반",
+      "nameColors": ["#555555"],
       "category": "방패",
       "roles": [
         "근접",
@@ -152,6 +157,7 @@
     {
       "id": "mystelia",
       "name": "미스텔리아",
+      "nameColors": ["#55ffff"],
       "category": "지팡이",
       "roles": [
         "마법",
@@ -180,6 +186,7 @@
     {
       "id": "valgarion",
       "name": "발가리온",
+      "nameColors": ["#ffaa00"],
       "category": "검",
       "roles": [
         "근접",
@@ -208,6 +215,7 @@
     {
       "id": "bloody-howler",
       "name": "블러디하울러",
+      "nameColors": ["#ff5555"],
       "category": "검",
       "roles": [
         "근접",
@@ -239,6 +247,7 @@
     {
       "id": "solkaris",
       "name": "솔카리스",
+      "nameColors": ["#ff5555"],
       "category": "검",
       "roles": [
         "근접",
@@ -275,6 +284,7 @@
     {
       "id": "sylpherian",
       "name": "실페리안",
+      "nameColors": ["#55ff55"],
       "category": "활",
       "roles": [
         "원거리",
@@ -303,6 +313,7 @@
     {
       "id": "ardelon",
       "name": "아르델론",
+      "nameColors": ["#55ff55"],
       "category": "도끼",
       "roles": [
         "근접",
@@ -329,5 +340,5 @@
       "source": "MagicSpells spell-고대유물-아르델론.yml · Skript 매직스펠.sk"
     }
   ],
-  "note": "스폰 뒤 금블럭을 우클릭해 유물둥지로 이동합니다. 퀘스트를 마친 뒤 NPC에게 고대동전 1개를 주고 고대유물을 얻을 수 있습니다. 고대유물은 균열 무기나 신화 유물과 함께 보유할 수 없습니다."
+  "note": "스폰 뒤 금블럭을 우클릭해 유물둥지로 이동합니다. 퀘스트를 마친 뒤 NPC에게 고대동전 1개를 주고 고대 유물을 얻을 수 있습니다. 고대 유물은 균열 무기나 신화 유물과 함께 보유할 수 없습니다."
 }

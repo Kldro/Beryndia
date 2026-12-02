@@ -3,6 +3,7 @@
     {
       "id": "beryndia-sword",
       "name": "베르디아의 검",
+      "nameColors": ["#5555ff", "#aaaaaa", "#555555"],
       "category": "검",
       "roles": [
         "근접",
@@ -56,6 +57,7 @@
     {
       "id": "solafides",
       "name": "솔라피데스",
+      "nameColors": ["#ffff55", "#ffaa00"],
       "category": "검",
       "roles": [
         "근접",
@@ -112,6 +114,7 @@
     {
       "id": "bellamos",
       "name": "벨라모스",
+      "nameColors": ["#000000"],
       "category": "지팡이",
       "roles": [
         "마법",
@@ -168,6 +171,7 @@
     {
       "id": "furious-dokkaebi",
       "name": "분노의 도깨비",
+      "nameColors": ["#aa0000"],
       "category": "근접 무기",
       "roles": [
         "근접",
@@ -224,6 +228,7 @@
     {
       "id": "silvanus",
       "name": "실바누스",
+      "nameColors": ["#ff5555", "#55ff55", "#ffff55", "#00aaaa"],
       "category": "검",
       "roles": [
         "근접",
@@ -280,6 +285,7 @@
     {
       "id": "abyss-spear",
       "name": "심해의 창",
+      "nameColors": ["#ffaa00"],
       "category": "창",
       "roles": [
         "근접",
@@ -326,6 +332,7 @@
     {
       "id": "eigengarde",
       "name": "아이겐가르데",
+      "nameColors": ["#00aaaa"],
       "category": "창",
       "roles": [
         "근접",
@@ -382,6 +389,7 @@
     {
       "id": "origin",
       "name": "오리진",
+      "nameColors": ["#ffffff"],
       "category": "검",
       "roles": [
         "근접",
@@ -431,6 +439,7 @@
     {
       "id": "sea-axe",
       "name": "바다의 도끼",
+      "nameColors": ["#55ffff", "#ffaa00"],
       "category": "도끼",
       "roles": [
         "근접",
@@ -475,5 +484,5 @@
       "note": "연결된 최종의 별은 바다의 별입니다. OBT v0.6.2에서 모든 스킬의 피해량이 증가했습니다."
     }
   ],
-  "note": "신화 유물을 선택하면 직업무기가 사라집니다. 균열 무기나 고대유물과 함께 보유할 수 없습니다."
+  "note": "신화 유물을 선택하면 직업무기가 사라집니다. 균열 무기나 고대 유물과 함께 보유할 수 없습니다."
 }
