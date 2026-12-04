@@ -48,6 +48,9 @@ const serverDownloads = [
 const guideStats = { strength: '힘', agility: '민첩', adventure: '모험' };
 const dateFormat = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'Asia/Seoul' });
 const main = document.querySelector('#main');
+const atmosphere = document.querySelector('.site-atmosphere');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const hexColor = /^#[0-9a-f]{6}$/i;
 const localSite = globalThis.beryndiaOffline;
 const publicSite = 'https://beryndia.tierroom-bb8916c91d92.workers.dev';
 const siteTitle = '미니베르디아 | 시즌 5 연습 가이드';
@@ -66,6 +69,7 @@ const equipmentCatalogs = {
 const equipmentData = new Map();
 let pageSequence = 0;
 let renderedUrl;
+let skillObserver;
 
 function icon(name) {
   return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (icons[name] || '') + '</svg>';
@@ -77,7 +81,6 @@ function escape(value) {
 }
 
 function catalogName(name, { nameColor, nameColors = [] } = {}, className = '') {
-  const hexColor = /^#[0-9a-f]{6}$/i;
   const palette = nameColors.filter(color => hexColor.test(color));
   const label = escape(name);
   const tone = hexColor.test(nameColor) ? nameColor : palette[0] && `color-mix(in srgb, ${palette[0]} 34%, #fff7e9)`;
@@ -740,6 +743,24 @@ function bindCodexPicker(selected) {
   }));
 }
 
+function presentCodex(item) {
+  const page = main.querySelector('.codex-detail');
+  if (hexColor.test(item.nameColor)) {
+    atmosphere?.style.setProperty('--scene-tone', item.nameColor);
+    page.style.setProperty('--scene-tone', item.nameColor);
+  }
+  if (reduceMotion.matches || !('IntersectionObserver' in window)) return;
+
+  skillObserver = new IntersectionObserver((entries, observer) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      target.classList.add('skill-entered');
+      observer.unobserve(target);
+    }
+  }, { threshold: 0.14 });
+  page.querySelectorAll('.skill').forEach(skill => skillObserver.observe(skill));
+}
+
 function classPage(classId) {
   const item = classById(classId);
   if (!item) return notFound();
@@ -764,6 +785,7 @@ function classPage(classId) {
     ${skills.active}
     ${skillSection('공통 스킬', gameData.commonSkills || [])}
   </section>`;
+  presentCodex(item);
   bindCodexPicker({ id: item.id });
   bindShareControls('/classes/' + idPath(item.id), classShareMessage(item));
 }
@@ -905,6 +927,7 @@ function weaponDetail(weapon, catalog, section) {
     ${skills.active}
     ${weapon.note ? `<p class="info-line">${escape(weapon.note)}</p>` : ''}
   </section>`;
+  presentCodex(weapon);
   bindCodexPicker(equipment);
 }
 
@@ -1516,6 +1539,16 @@ function render({ focus = false } = {}) {
   const [, section = '', detail = '', ...extra] = path.split('/');
   const params = new URLSearchParams(search);
   const key = section || 'home';
+  skillObserver?.disconnect();
+  skillObserver = undefined;
+  if (atmosphere) {
+    atmosphere.style.removeProperty('--scene-tone');
+    if (key === 'classes' || key === 'class-guides' || Object.hasOwn(equipmentCatalogs, key)) {
+      atmosphere.dataset.scene = key === 'class-guides' ? 'classes' : key;
+    } else {
+      delete atmosphere.dataset.scene;
+    }
+  }
   for (const nav of document.querySelectorAll('[data-nav]')) {
     if (nav.dataset.nav === key || (nav.dataset.nav === 'weapons' && Object.hasOwn(equipmentCatalogs, key))) nav.setAttribute('aria-current', 'page');
     else nav.removeAttribute('aria-current');

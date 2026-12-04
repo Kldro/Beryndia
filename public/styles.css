@@ -494,25 +494,40 @@ main.shell:focus { outline: none; }
 .skill-condition dt { color: var(--gold-bright); font-weight: 750; }
 .skill-condition dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .skill {
+.skill-with-action:focus-within { border-color: #b59360; }
+
+@media (hover: hover) and (pointer: fine) {
+  .skill-with-action {
     position: relative;
     isolation: isolate;
-    transition: transform 200ms ease-out, border-color 200ms ease-out, box-shadow 200ms ease-out;
+    transition: border-color 190ms ease-out, box-shadow 190ms ease-out;
   }
-  .skill::before {
+  .skill-with-action::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
     border-radius: inherit;
-    background: radial-gradient(ellipse at 18% 0%, #edc58129, transparent 70%);
+    background: radial-gradient(ellipse at 12% 0%, #edc58122, transparent 68%);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 200ms ease-out;
+    transition: opacity 210ms ease-out;
   }
-  .skill:hover { transform: translateY(-1px); border-color: #b59360; box-shadow: 0 3px 10px #0004; }
-  .skill:hover::before { opacity: 1; }
+  .skill-with-action:is(:hover, :focus-within) {
+    border-color: #b59360;
+    box-shadow: 0 4px 14px #0004;
+  }
+  .skill-with-action:is(:hover, :focus-within)::before { opacity: 1; }
+  .skill-with-action .skill-action { transition: background-color 150ms ease-out, border-color 150ms ease-out; }
+  .skill-with-action:is(:hover, :focus-within) .skill-action {
+    background-color: color-mix(in srgb, var(--action-color) 9%, var(--action-background));
+    border-color: color-mix(in srgb, var(--action-color) 37%, var(--action-edge));
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .skill-action-keys > :is(kbd, .icon) { transition: transform 150ms ease-out; }
+  .skill-with-action:is(:hover, :focus-within) .skill-action-keys > :is(kbd, .icon) { transform: translateY(-1px); }
 }
 
 .guide-combo-art {
@@ -1376,7 +1391,171 @@ main.shell:focus { outline: none; }
   background: var(--name-mark, color-mix(in srgb, var(--name-tone) 60%, #fff7e9));
 }
 
+body { position: relative; isolation: isolate; }
+.site-atmosphere {
+  --scene-tone: #a5b3ff;
+  --scene-ember: #edbc79;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: none;
+  overflow: clip;
+  pointer-events: none;
+}
+.site-atmosphere[data-scene] { display: block; }
+.site-atmosphere[data-scene="classes"] { --scene-image: url("/assets/guild-hall.webp"); }
+.site-atmosphere[data-scene="weapons"] {
+  --scene-image: url("/assets/forge.webp");
+  --scene-tone: #ffc674;
+}
+.site-atmosphere[data-scene="relics"] {
+  --scene-image: url("/assets/icelint.webp");
+  --scene-tone: #83c9ff;
+  --scene-ember: #bb9af2;
+}
+.site-atmosphere[data-scene="rifts"] {
+  --scene-image: url("/assets/boss-den.webp");
+  --scene-tone: #ff9d76;
+  --scene-ember: #f8bd85;
+}
+.atmosphere-light {
+  position: fixed;
+  inset: -9%;
+  background:
+    radial-gradient(ellipse at 78% 18%, color-mix(in srgb, var(--scene-tone) 24%, transparent), transparent 53%),
+    radial-gradient(ellipse at 9% 78%, color-mix(in srgb, var(--scene-ember) 16%, transparent), transparent 43%),
+    linear-gradient(140deg, #1a1b20ac, #1315187a 52%, #10191b8c);
+}
+.atmosphere-scene {
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(420px, 57vw, 660px);
+  overflow: hidden;
+  mask-image: linear-gradient(#000 24%, #000b 56%, transparent 100%);
+}
+.atmosphere-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .82;
+  background:
+    linear-gradient(90deg, #11141aed, #1718178c 35%, #181a1520 72%, #11141a54),
+    var(--scene-image) center 46% / cover no-repeat;
+}
+.atmosphere-orbit {
+  position: absolute;
+  inset: clamp(-205px, -16vw, -115px) clamp(-270px, -11vw, -70px) auto auto;
+  width: clamp(545px, 67vw, 1020px);
+  aspect-ratio: 1;
+  opacity: .65;
+  background: repeating-conic-gradient(from 12deg,
+    color-mix(in srgb, var(--scene-tone) 59%, transparent) 0deg 1deg,
+    color-mix(in srgb, var(--scene-ember) 20%, transparent) 1deg 6deg,
+    transparent 6deg 10deg);
+  mask-image: radial-gradient(circle closest-side, transparent 78.5%, #000 79% 79.5%,
+    transparent 80% 86.4%, #000 86.7% 87.1%, transparent 87.6% 94.4%, #000 94.8% 95.1%, transparent 95.6%);
+}
+.atmosphere-motes {
+  position: fixed;
+  inset: -55px 0;
+  opacity: .43;
+  background:
+    radial-gradient(circle at 19px 41px, var(--scene-tone) 0 1px, transparent 2px) 0 0 / 137px 167px,
+    radial-gradient(circle at 73px 69px, var(--scene-ember) 0 .75px, transparent 1.75px) 21px 19px / 193px 129px,
+    radial-gradient(circle at 46px 32px, #fff6d8 0 .75px, transparent 1.7px) 41px 26px / 227px 187px;
+  mask-image: radial-gradient(ellipse at 54% 57%, transparent 31%, #000 97%);
+}
+
+.codex-detail { --scene-tone: #a5b3ff; }
+.codex-detail .detail-heading {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--scene-tone) 44%, #635344);
+  background:
+    radial-gradient(ellipse at 6% 102%, color-mix(in srgb, var(--scene-tone) 23%, transparent), transparent 57%),
+    linear-gradient(115deg, #202320fc, #191d1ee8 64%, #212024f2);
+  box-shadow: 0 18px 36px #0c0e1173, inset 0 1px #fff2cf12;
+}
+.codex-detail .detail-heading .card-art {
+  background: radial-gradient(circle, color-mix(in srgb, var(--scene-tone) 24%, transparent), #161919 73%);
+  border-color: color-mix(in srgb, var(--scene-tone) 48%, #4c4842);
+}
+.codex-detail .detail-heading .card-art::after {
+  width: 96%;
+  height: 96%;
+  border: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 35deg,
+    var(--scene-tone), transparent 30%, transparent 52%, color-mix(in srgb, var(--scene-tone) 30%, #fff0cc) 73%, transparent 96%);
+  mask-image: radial-gradient(circle closest-side, transparent 76%, #000 77% 78%, transparent 79% 88%,
+    #000 89% 90%, transparent 91%);
+}
+.codex-detail .detail-heading::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--scene-tone) 21%, #ffe4b35c 50%, transparent 84%);
+  opacity: .66;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .atmosphere-light { animation: atmosphere-glow 21s ease-in-out infinite alternate; }
+  .atmosphere-scene::before { animation: atmosphere-pan 26s ease-in-out infinite alternate; }
+  .atmosphere-orbit { animation: atmosphere-turn 142s linear infinite; }
+  .atmosphere-motes { animation: atmosphere-drift 18s ease-in-out infinite alternate; }
+  .codex-detail .detail-heading .card-art::after { animation: atmosphere-turn 19s linear infinite; }
+  .codex-detail .detail-heading::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(111deg, transparent 30%, color-mix(in srgb, var(--scene-tone) 15%, transparent) 48%, transparent 61%);
+    pointer-events: none;
+    animation: codex-sheen 1.05s cubic-bezier(.18, .65, .29, 1) both;
+  }
+  .codex-detail .skill-entered { animation: codex-skill-in 360ms cubic-bezier(.18, .77, .31, 1); }
+  .catalog-page .card-art::after { transition: transform 260ms ease, border-color 260ms ease, box-shadow 260ms ease; }
+  .catalog-page .class-card:is(:hover, :focus-visible) .card-art::after {
+    transform: rotate(-5deg) scale(1.09);
+    border-color: rgba(var(--role-rgb, 237, 197, 129), .82);
+    box-shadow: inset 0 0 21px rgba(var(--role-rgb, 237, 197, 129), .24);
+  }
+}
+@keyframes atmosphere-glow {
+  from { transform: translate(-2%, 0); opacity: .76; }
+  to { transform: translate(3%, 3%) scale(1.07); opacity: 1; }
+}
+@keyframes atmosphere-pan {
+  from { transform: scale(1.01); }
+  to { transform: scale(1.075) translate(-1%, 1%); }
+}
+@keyframes atmosphere-turn { to { transform: rotate(1turn); } }
+@keyframes atmosphere-drift {
+  from { transform: translateY(35px); opacity: .28; }
+  to { transform: translateY(-35px); opacity: .61; }
+}
+@keyframes codex-sheen {
+  from { transform: translateX(-64%); opacity: 0; }
+  35% { opacity: 1; }
+  to { transform: translateX(63%); opacity: 0; }
+}
+@keyframes codex-skill-in {
+  from { transform: translateY(6px); opacity: .7; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@media (max-width: 640px) {
+  .atmosphere-scene { height: 440px; }
+  .atmosphere-scene::before { background-position: 62% center; }
+  .atmosphere-orbit { right: -315px; }
+  .atmosphere-motes { mask-image: radial-gradient(ellipse at 50% 52%, transparent 51%, #000 120%); }
+}
+
 @media (forced-colors: active) {
+  .site-atmosphere[data-scene], .codex-detail .detail-heading::before, .codex-detail .detail-heading::after,
+  .codex-detail .detail-heading .card-art::after { display: none; }
   .navigation a[aria-current="page"],
   .filters .filter:is(.active, [aria-current="page"], [aria-pressed="true"]),
   .guide-scopes button[aria-pressed="true"],
