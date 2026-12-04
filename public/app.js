@@ -76,16 +76,22 @@ function escape(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => replacements[character]);
 }
 
-function catalogName(name, colors = [], className = '') {
-  const palette = colors.filter(color => /^#[0-9a-f]{6}$/i.test(color));
+function catalogName(name, { nameColor, nameColors = [] } = {}, className = '') {
+  const hexColor = /^#[0-9a-f]{6}$/i;
+  const palette = nameColors.filter(color => hexColor.test(color));
   const label = escape(name);
-  if (!palette.length) return className ? `<span class="${className}">${label}</span>` : label;
+  const tone = hexColor.test(nameColor) ? nameColor : palette[0] && `color-mix(in srgb, ${palette[0]} 34%, #fff7e9)`;
+  if (!tone) return className ? `<span class="${className}">${label}</span>` : label;
 
   const mark = palette.length > 1
     ? ';--name-mark:linear-gradient(' + palette.map(color => `color-mix(in srgb, ${color} 60%, #fff7e9)`).join(', ') + ')'
     : '';
   const classes = className ? 'catalog-name ' + className : 'catalog-name';
-  return `<span class="${classes}" style="--name-tone:${palette[0]}${mark}">${label}</span>`;
+  return `<span class="${classes}" style="--name-tone:${tone}${mark}">${label}</span>`;
+}
+
+function normalizeCatalogQuery(value) {
+  return String(value ?? '').toLocaleLowerCase('ko').replace(/\s+/g, '');
 }
 
 function idPath(value) {
@@ -206,10 +212,10 @@ function guidePickerTrigger(type) {
   return `<button type="button" class="guide-picker-trigger" data-guide-picker="${type}" aria-haspopup="dialog"></button>`;
 }
 
-function updateGuidePicker(trigger, label, value, image, nameColors) {
+function updateGuidePicker(trigger, label, value, image, item) {
   trigger.innerHTML = `
     ${image ? `<img src="${escape(assetUrl(image))}" alt="">` : ''}
-    <span><span class="guide-picker-label">${label}</span>${catalogName(value, nameColors, 'guide-picker-value')}</span>
+    <span><span class="guide-picker-label">${label}</span>${catalogName(value, item, 'guide-picker-value')}</span>
     ${icon('right')}`;
 }
 
@@ -222,26 +228,52 @@ function openGuidePicker({ selected, emptyLabel, catalogs, allowCategory = false
   dialog.innerHTML = `<div class="guide-picker-head">
     <h2 id="guide-picker-title">${equipment ? '장비 선택' : '직업 선택'}</h2>
     <button type="button" class="guide-picker-close" autofocus>닫기</button>
-  </div><div class="guide-picker-body"></div>`;
-  const body = dialog.querySelector('.guide-picker-body');
-
-  function draw() {
-    const items = equipment ? equipmentData.get(catalog)?.weapons || [] : gameData.classes;
-    const selection = equipmentCatalogs[catalog];
-    body.innerHTML = `
+  </div><div class="guide-picker-body">
+      <label class="directory-search guide-picker-search">${icon('search')}
+        <input type="search" placeholder="${equipment ? '장비 이름 검색' : '직업 이름 검색'}" aria-label="${equipment ? '장비 이름 검색' : '직업 이름 검색'}">
+      </label>
       ${equipment ? `<div class="filters guide-picker-catalogs" role="group" aria-label="장비 종류">
-        ${catalogs.map(id => `<button type="button" class="filter${id === catalog ? ' active' : ''}" data-picker-catalog="${id}" aria-pressed="${id === catalog}">${equipmentCatalogs[id].label}</button>`).join('')}
+        ${catalogs.map(id => `<button type="button" class="filter" data-picker-catalog="${id}">${equipmentCatalogs[id].label}</button>`).join('')}
       </div>` : ''}
       <div class="guide-picker-actions">
         <button type="button" class="guide-picker-clear" data-picker-clear>${emptyLabel}</button>
-        ${allowCategory && selection ? `<button type="button" class="guide-picker-clear" data-picker-id="">${selection.label} 전체 보기</button>` : ''}
+        ${allowCategory && equipment ? '<button type="button" class="guide-picker-clear" data-picker-category data-picker-id=""></button>' : ''}
       </div>
-      <div class="guide-picker-grid">
-        ${items.map(item => `<button type="button" class="guide-picker-option ${roleClass(item.roles[0])}" data-picker-id="${escape(item.id)}" aria-pressed="${selected.id === item.id && (!equipment || selected.catalog === catalog)}">
+      <p class="guide-picker-status" role="status"></p>
+      <div class="guide-picker-grid"></div>
+  </div>`;
+  const body = dialog.querySelector('.guide-picker-body');
+  const search = body.querySelector('input');
+  const status = body.querySelector('.guide-picker-status');
+  const grid = body.querySelector('.guide-picker-grid');
+  const categories = body.querySelectorAll('[data-picker-catalog]');
+  const categoryButton = body.querySelector('[data-picker-category]');
+
+  function drawOptions() {
+    const items = equipment ? equipmentData.get(catalog)?.weapons || [] : gameData.classes;
+    const selection = equipmentCatalogs[catalog];
+    const term = normalizeCatalogQuery(search.value);
+    const matches = items.filter(item => [item.name, ...(item.aliases || [])].some(name => normalizeCatalogQuery(name).includes(term)));
+    grid.innerHTML = matches.map(item => `<button type="button" class="guide-picker-option ${roleClass(item.roles[0])}" data-picker-id="${escape(item.id)}" aria-pressed="${selected.id === item.id && (!equipment || selected.catalog === catalog)}">
           ${equipment ? equipmentArtwork(item, selection) : artwork(item)}
-          ${catalogName(item.name, item.nameColors)}
-        </button>`).join('')}
-      </div>`;
+          ${catalogName(item.name, item)}
+        </button>`).join('');
+    const message = matches.length ? `검색 결과 ${matches.length}개` : '검색 결과가 없습니다.';
+    status.textContent = term ? message : '';
+  }
+
+  function drawCatalog() {
+    categories.forEach(button => {
+      const active = button.dataset.pickerCatalog === catalog;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    if (categoryButton) {
+      const selection = equipmentCatalogs[catalog];
+      categoryButton.hidden = !selection;
+      categoryButton.textContent = selection ? selection.label + ' 전체 보기' : '';
+    }
+    drawOptions();
   }
 
   body.addEventListener('click', event => {
@@ -249,19 +281,29 @@ function openGuidePicker({ selected, emptyLabel, catalogs, allowCategory = false
     if (!button) return;
     if (button.dataset.pickerCatalog) {
       catalog = button.dataset.pickerCatalog;
-      draw();
-      body.querySelector('[data-picker-catalog="' + catalog + '"]').focus();
+      drawCatalog();
       return;
     }
     dialog.close();
     choose({ catalog: button.hasAttribute('data-picker-clear') ? '' : catalog, id: button.dataset.pickerId || '' });
+  });
+  search.addEventListener('input', drawOptions);
+  search.addEventListener('keydown', event => {
+    if (event.isComposing) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      dialog.close();
+    } else if (event.key === 'Enter' && grid.childElementCount === 1) {
+      event.preventDefault();
+      grid.firstElementChild.click();
+    }
   });
   dialog.querySelector('.guide-picker-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => {
     if (event.target === dialog) dialog.close();
   });
   dialog.addEventListener('close', () => dialog.remove(), { once: true });
-  draw();
+  drawCatalog();
   main.append(dialog);
   dialog.showModal();
 }
@@ -276,7 +318,7 @@ function classCard(item, area) {
   return `<a class="class-card ${roleClass(item.roles[0])}" href="${href}">
     ${artwork(item)}
     <div class="card-body">
-      <div class="card-title"><h3>${catalogName(item.name, item.nameColors)}</h3>${icon('right')}</div>
+      <div class="card-title"><h3>${catalogName(item.name, item)}</h3>${icon('right')}</div>
       ${roleLabels(item)}
       ${guides ? '' : `<p>${escape(item.description)}</p>`}
     </div>
@@ -300,9 +342,9 @@ function guideBuild(guide) {
     ? `<span class="guide-combo-art">${art.join('<span class="guide-combo-plus" aria-hidden="true">+</span>')}</span>`
     : art[0] || icon('/assets/pack-book-written.png');
   const name = `<span class="guide-job">
-    ${job ? catalogName(job.name, job.nameColors, 'guide-job-name') : ''}
+    ${job ? catalogName(job.name, job, 'guide-job-name') : ''}
     ${combined ? '<span class="guide-job-plus">+</span>' : ''}
-    ${gearName ? catalogName(gearName, gear?.nameColors, 'guide-equipment-name') : ''}
+    ${gearName ? catalogName(gearName, gear, 'guide-equipment-name') : ''}
     ${!job && !gearName ? '공통 공략' : ''}
   </span>`;
   return { images, name, category, tone: tone ? roleClass(tone) : 'guide-common', gearName };
@@ -334,26 +376,25 @@ function guideList(guides, { showCategory = false } = {}) {
 function homeSearchEntries() {
   return [
     ...gameData.classes.map(job => ({
-      title: job.name, label: '직업 공략', path: classGuidePath(job.id), image: artworkSource(job), nameColors: job.nameColors,
+      title: job.name, label: '직업 공략', path: classGuidePath(job.id), image: artworkSource(job), item: job,
     })),
     ...Object.entries(equipmentCatalogs).flatMap(([id, catalog]) =>
       (equipmentData.get(id)?.weapons || []).map(gear => ({
         title: gear.name, label: catalog.label, path: catalog.route + '/' + idPath(gear.id),
-        image: equipmentImage(gear, catalog), aliases: gear.aliases, nameColors: gear.nameColors,
+        image: equipmentImage(gear, catalog), aliases: gear.aliases, item: gear,
       }))),
   ];
 }
 
 function bindHomeSearch(form, results) {
   const input = form.elements.q;
-  const normalize = text => text.toLocaleLowerCase('ko').replace(/\s+/g, '');
   const entries = homeSearchEntries().map(entry => ({
     ...entry,
-    terms: [entry.title, ...(entry.aliases || [])].map(normalize),
+    terms: [entry.title, ...(entry.aliases || [])].map(normalizeCatalogQuery),
   }));
 
   function matches() {
-    const query = normalize(input.value);
+    const query = normalizeCatalogQuery(input.value);
     if (!query) return [];
     const rank = entry => entry.terms.includes(query) ? 0 : entry.terms.some(term => term.startsWith(query)) ? 1 : 2;
     return entries.filter(entry => entry.terms.some(term => term.includes(query)))
@@ -373,7 +414,7 @@ function bindHomeSearch(form, results) {
     const found = matches();
     results.innerHTML = found.map(entry => `<a href="${entry.path}">
       <img src="${escape(assetUrl(entry.image))}" alt="" loading="lazy">
-      <span><strong>${catalogName(entry.title, entry.nameColors)}</strong><small>${entry.label}</small></span>${icon('right')}
+      <span><strong>${catalogName(entry.title, entry.item)}</strong><small>${entry.label}</small></span>${icon('right')}
     </a>`).join('') + `<a class="home-search-board" href="${guideSearchPath()}">${icon('search')} 공략 게시판에서 찾기 ${icon('right')}</a>`;
     return found;
   }
@@ -526,12 +567,12 @@ function classesPage(query, { guides = false } = {}) {
   const count = main.querySelector('.result-count');
   const reset = main.querySelector('.catalog-reset');
   function update() {
-    const keyword = input.value.trim().toLocaleLowerCase('ko');
-    const term = ({ 근접: '근거리', cc: '군중 제어', cc기: '군중 제어' })[keyword] || keyword;
+    const keyword = normalizeCatalogQuery(input.value);
+    const term = ({ 근접: '근거리', cc: '군중제어', cc기: '군중제어' })[keyword] || keyword;
     const matches = gameData.classes.filter(item => {
       if (selected !== '전체' && !item.roles.includes(selected)) return false;
       const searchable = guides ? [item.name] : [item.name, ...item.roles, item.description, ...item.skills.map(skill => skill.name)];
-      return searchable.some(value => String(value || '').toLocaleLowerCase('ko').includes(term));
+      return searchable.some(value => normalizeCatalogQuery(value).includes(term));
     });
     for (const filter of filters) {
       const active = filter.dataset.role === selected;
@@ -708,7 +749,7 @@ function classPage(classId) {
     ${codexTrail('#/classes', '직업 도감으로', '다른 직업 보기')}
     <div class="page-heading detail-heading ${roleClass(item.roles[0])}">
       ${artwork(item)}
-      <div class="detail-title">${roleLabels(item)}<h1>${catalogName(item.name, item.nameColors)}</h1></div>
+      <div class="detail-title">${roleLabels(item)}<h1>${catalogName(item.name, item)}</h1></div>
       <div class="detail-description">
         <p class="combat-text">${combatText(item.description)}</p>
         ${item.weaponImage ? '' : '<p class="weapon-note">무기 모델 이미지 준비 중</p>'}</div>
@@ -744,7 +785,7 @@ function weaponCard(weapon, catalog) {
         <span class="weapon-category">${escape(weapon.category)}</span>
         ${hasPassive ? `<span class="passive-tag">${icon('spark')}패시브</span>` : ''}
       </div>
-      <div class="card-title"><h3>${catalogName(weapon.name, weapon.nameColors)}</h3>${icon('right')}</div>
+      <div class="card-title"><h3>${catalogName(weapon.name, weapon)}</h3>${icon('right')}</div>
       ${roleLabels(weapon)}
       <p>${escape(weapon.description)}</p>
     </div>
@@ -795,12 +836,12 @@ function weaponsIndex({ weapons, note }, query, catalog) {
   if (availableRoles.includes(query.get('role'))) role.value = query.get('role');
 
   function update() {
-    const term = input.value.trim().toLocaleLowerCase('ko').replaceAll(/\s+/g, '');
+    const term = normalizeCatalogQuery(input.value);
     const matches = weapons.filter(weapon =>
       (category.value === '전체' || category.value === weapon.category) &&
       (role.value === '전체' || weapon.roles.includes(role.value)) &&
       [weapon.name, weapon.category, ...(weapon.aliases || []), ...weapon.roles, ...equipmentSkillSet(weapon.skills).map(skill => skill.name)]
-        .some(value => value.toLocaleLowerCase('ko').replaceAll(/\s+/g, '').includes(term)));
+        .some(value => normalizeCatalogQuery(value).includes(term)));
     info.textContent = matches.length + '개 무기';
     reset.hidden = !term && category.value === '전체' && role.value === '전체';
     results.innerHTML = matches.length
@@ -849,7 +890,7 @@ function weaponDetail(weapon, catalog, section) {
       ${equipmentArtwork(weapon, catalog)}
       <div class="detail-title">
         <span class="weapon-category">${escape(weapon.category)}</span>
-        <h1>${catalogName(weapon.name, weapon.nameColors)}</h1>${roleLabels(weapon)}
+        <h1>${catalogName(weapon.name, weapon)}</h1>${roleLabels(weapon)}
       </div>
       <div class="detail-description">
         <p class="combat-text">${combatText(weapon.description)}</p>
@@ -934,7 +975,7 @@ async function guidesPage(query, sequence, job) {
     <div class="guide-board-head${job ? ' ' + roleClass(job.roles[0]) : ''}">
       ${job ? artwork(job) : ''}
       <div>
-        <h1>${job ? catalogName(job.name, job.nameColors) + ' 공략' : '공략 게시판'}</h1>
+        <h1>${job ? catalogName(job.name, job) + ' 공략' : '공략 게시판'}</h1>
         <p>${job ? '이 직업의 스킬 연계와 스탯 배분을 살펴보세요.' : '스킬 연계와 스탯 배분, 실전 운영 팁을 찾아보세요.'}</p>
       </div>
       <span class="guide-board-write">${guideAction(current?.id)}</span>
@@ -970,9 +1011,9 @@ async function guidesPage(query, sequence, job) {
     selectedGear = { catalog, id };
     const item = guideEquipment(catalog, id);
     const type = equipmentCatalogs[catalog];
-    updateGuidePicker(equipmentPicker, '장비', item?.name || type?.label || '전체 장비', item && equipmentImage(item, type), item?.nameColors);
+    updateGuidePicker(equipmentPicker, '장비', item?.name || type?.label || '전체 장비', item && equipmentImage(item, type), item);
   }
-  updateGuidePicker(classPicker, '직업', current?.name || '전체 직업', current && artworkSource(current), current?.nameColors);
+  updateGuidePicker(classPicker, '직업', current?.name || '전체 직업', current && artworkSource(current), current);
   setEquipment({ catalog: initialCatalog, id: initialEquipment });
   let selectedScope = scope;
   let mine = mergeGuides([]);
@@ -1194,9 +1235,9 @@ function newGuidePage(query) {
     classPicker.disabled = mythic;
     const job = classById(classId);
     const gear = guideEquipment(equipment?.catalog, equipment?.id);
-    updateGuidePicker(classPicker, '직업무기', job?.name || '선택 안 함', job && artworkSource(job), job?.nameColors);
+    updateGuidePicker(classPicker, '직업무기', job?.name || '선택 안 함', job && artworkSource(job), job);
     updateGuidePicker(equipmentPicker, '장비', gear?.name || '장비 없음',
-      gear && equipmentImage(gear, equipmentCatalogs[equipment.catalog]), gear?.nameColors);
+      gear && equipmentImage(gear, equipmentCatalogs[equipment.catalog]), gear);
     hint.textContent = mythic
       ? '신화 유물은 직업무기를 대체해요.'
       : '고대 유물 또는 균열 무기를 직업무기와 조합할 수 있어요.';
@@ -1322,7 +1363,7 @@ function patchChangeCard(change) {
     <header class="patch-change-head">
       <a class="patch-change-link" href="${escape(change.route)}">
         ${image}
-        <h4>${catalogName(change.name, item?.nameColors)}</h4>${icon('right')}
+        <h4>${catalogName(change.name, item)}</h4>${icon('right')}
       </a>
     </header>
     <ul>${change.items.map(patchChangeItem).join('')}</ul>

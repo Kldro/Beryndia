@@ -3,6 +3,7 @@
     {
       "id": "steelline",
       "name": "스틸라인",
+      "nameColor": "#b9b6ff",
       "nameColors": ["#5555ff"],
       "category": "망치",
       "roles": [
@@ -44,6 +45,7 @@
     {
       "id": "pisura",
       "name": "피수라",
+      "nameColor": "#e4b074",
       "nameColors": ["#ff5555"],
       "category": "창",
       "roles": [
@@ -85,6 +87,7 @@
     {
       "id": "marevidia",
       "name": "마레비디아",
+      "nameColor": "#dc9dcc",
       "nameColors": ["#aa00aa"],
       "category": "검",
       "roles": [
@@ -126,6 +129,7 @@
     {
       "id": "primalukis",
       "name": "프리마루키스",
+      "nameColor": "#d5db7b",
       "nameColors": ["#ffff55", "#aa00aa"],
       "category": "검",
       "roles": [

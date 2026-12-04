@@ -3,6 +3,7 @@
     {
       "id": "알타이르",
       "name": "알타이르",
+      "nameColor": "#57d7b4",
       "nameColors": ["#00aaaa"],
       "image": "/assets/altair.png",
       "description": "도약 검격으로 적을 띄우고 끌어당기는 범위 공격으로 적을 모으는 근거리 직업입니다.",
@@ -56,6 +57,7 @@
     {
       "id": "에티델",
       "name": "에티델",
+      "nameColor": "#ffac96",
       "nameColors": ["#ff5555"],
       "image": "/assets/fire.png",
       "description": "별빛 투사체와 낙하형 광역 마법으로 거리를 두고 싸웁니다.",
@@ -110,6 +112,7 @@
     {
       "id": "클레릭",
       "name": "클레릭",
+      "nameColor": "#8ff187",
       "nameColors": ["#55ff55"],
       "image": "/assets/priest.png",
       "description": "아군에게 도약해 저항을 부여하고, 교전 중 주변 아군의 체력을 회복시킵니다.",
@@ -164,6 +167,7 @@
     {
       "id": "네르시아",
       "name": "네르시아",
+      "nameColor": "#f7cb65",
       "nameColors": ["#ffaa00"],
       "image": "/assets/nersia.png",
       "description": "연속 창격으로 적을 띄우고, 내려찍기와 끌어당기기로 교전을 이어가는 창술가입니다.",
@@ -217,6 +221,7 @@
     {
       "id": "네일링",
       "name": "네일링",
+      "nameColor": "#8ab5ff",
       "nameColors": ["#55ffff"],
       "image": "/assets/ice-eye.png",
       "description": "돌진과 범위 검격을 이어갑니다. 피격에 대비해 정화를 준비하고, 물러섰다가 다시 전진하며 후속 피해를 줄 수 있습니다.",
@@ -271,6 +276,7 @@
     {
       "id": "데비드",
       "name": "데비드",
+      "nameColor": "#8bc86a",
       "nameColors": ["#00aa00"],
       "image": "/assets/bow.png",
       "description": "투사체를 연속 발사하고 신속 상태에서 사격을 강화합니다.",
@@ -324,6 +330,7 @@
     {
       "id": "드라이어드",
       "name": "드라이어드",
+      "nameColor": "#dee6ad",
       "nameColors": ["#00aa00"],
       "image": "/assets/dryad.png",
       "description": "원거리 투사체와 주변 공격을 번갈아 사용합니다. 생명의 기운을 최대 30까지 모아 범위 스킬에 사용합니다.",
@@ -381,6 +388,7 @@
     {
       "id": "드레파논",
       "name": "드레파논",
+      "nameColor": "#e1948d",
       "nameColors": ["#aa0000"],
       "image": "/assets/silver-sword.png",
       "description": "연속 돌진과 검격으로 접근하고 은신과 무적으로 반격에 대비합니다. OBT v0.6.2에서 전체 스킬의 피해량이 증가했습니다.",
@@ -434,6 +442,7 @@
     {
       "id": "라베스",
       "name": "라베스",
+      "nameColor": "#be9aff",
       "nameColors": ["#aa00aa"],
       "image": "/assets/wand.png",
       "description": "마도서로 범위 피해와 침묵을 걸고, 순간이동과 위치 교환으로 교전 위치를 바꿉니다.",
@@ -489,6 +498,7 @@
     {
       "id": "룬로스",
       "name": "룬로스",
+      "nameColor": "#d3dbe8",
       "nameColors": ["#aaaaaa"],
       "image": "/assets/runlos.png",
       "description": "방패로 적을 끌어모으고 무적 효과로 자신과 아군을 보호합니다.",
@@ -542,6 +552,7 @@
     {
       "id": "베르데린",
       "name": "베르데린",
+      "nameColor": "#e59548",
       "nameColors": ["#aa0000"],
       "image": "/assets/verdelyn.png",
       "description": "도끼 연타와 도약으로 전선을 흔듭니다. 광기의 외침으로 이동 속도와 기본 공격을 강화하고, 착지 지점에 후속 피해를 줍니다.",
@@ -595,6 +606,7 @@
     {
       "id": "브류나크",
       "name": "브류나크",
+      "nameColor": "#6ad9e7",
       "nameColors": ["#55ffff"],
       "image": "/assets/brionac.png",
       "description": "창으로 주변을 공격하고, 돌진과 내려찍기로 적을 기절시킵니다.",
@@ -648,6 +660,7 @@
     {
       "id": "세리스",
       "name": "세리스",
+      "nameColor": "#ddbefe",
       "nameColors": ["#aa00aa"],
       "image": "/assets/ceris.png",
       "description": "공격 모드에서 적에게 저주를 남기고, 치유 모드에서 아군과 자신을 회복합니다. 모드에 따라 좌클릭, 우클릭, 쉬쉬의 효과가 달라집니다.",
@@ -735,6 +748,7 @@
     {
       "id": "세피르",
       "name": "세피르",
+      "nameColor": "#abb197",
       "nameColors": ["#555555"],
       "image": "/assets/sefir.png",
       "description": "낫으로 적을 끌어당기고 침묵과 실명으로 반격을 방해합니다.",
@@ -789,6 +803,7 @@
     {
       "id": "카엘릭",
       "name": "카엘릭",
+      "nameColor": "#d9f451",
       "nameColors": ["#55ff55"],
       "image": "/assets/arrow.png",
       "description": "돌진과 범위 베기를 번갈아 쓰며, 강화 상태에서는 좌클릭이 돌진 공격으로 바뀝니다.",
@@ -843,6 +858,7 @@
     {
       "id": "플로렌",
       "name": "플로렌",
+      "nameColor": "#ff9de8",
       "nameColors": ["#ff55ff"],
       "image": "/assets/rose.png",
       "description": "돌진과 순간이동으로 거리를 좁히고, 좌클릭 연계로 주변 적을 공격합니다. 개화 중에는 강화된 4연속 검격을 사용합니다.",
@@ -896,6 +912,7 @@
     {
       "id": "하르페",
       "name": "하르페",
+      "nameColor": "#9ca3d9",
       "nameColors": ["#5555ff"],
       "image": "/assets/silver-sword.png",
       "description": "영혼 투사체로 이동하고 돌진 난무로 적을 벱니다. 교전 중 쌓은 표식은 귀환 직후 폭발하며, 명계문의 연속 검격은 적 플레이어에게 적중할 때 체력을 회복합니다.",
@@ -949,6 +966,7 @@
     {
       "id": "헤르만",
       "name": "헤르만",
+      "nameColor": "#a5bfd5",
       "nameColors": ["#000000"],
       "image": "/assets/shadow.png",
       "description": "우클릭으로 악몽 중첩을 모아 검격을 강화하고, 최대 중첩에서는 대상의 뒤로 이동해 공격합니다. 쉬쉬로 자신이 악몽에 들어가며, 쉬우로 주변 플레이어를 악몽에 보냅니다.",
@@ -1013,6 +1031,7 @@
     {
       "id": "히룬",
       "name": "히룬",
+      "nameColor": "#f484b4",
       "nameColors": ["#aa0000"],
       "image": "/assets/sword.png",
       "description": "짧은 은신과 순간이동으로 교전 위치를 바꾸고, 도약과 참격을 이어 가까운 적을 공격합니다.",

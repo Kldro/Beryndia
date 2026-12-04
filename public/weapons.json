@@ -3,6 +3,7 @@
     {
       "id": "beryndia-sword",
       "name": "베르디아의 검",
+      "nameColor": "#99a0ff",
       "nameColors": ["#5555ff", "#aaaaaa", "#555555"],
       "category": "검",
       "roles": [
@@ -57,6 +58,7 @@
     {
       "id": "solafides",
       "name": "솔라피데스",
+      "nameColor": "#fce683",
       "nameColors": ["#ffff55", "#ffaa00"],
       "category": "검",
       "roles": [
@@ -114,6 +116,7 @@
     {
       "id": "bellamos",
       "name": "벨라모스",
+      "nameColor": "#aea6ba",
       "nameColors": ["#000000"],
       "category": "지팡이",
       "roles": [
@@ -171,6 +174,7 @@
     {
       "id": "furious-dokkaebi",
       "name": "분노의 도깨비",
+      "nameColor": "#ff846a",
       "nameColors": ["#aa0000"],
       "category": "근접 무기",
       "roles": [
@@ -228,6 +232,7 @@
     {
       "id": "silvanus",
       "name": "실바누스",
+      "nameColor": "#ffa5c2",
       "nameColors": ["#ff5555", "#55ff55", "#ffff55", "#00aaaa"],
       "category": "검",
       "roles": [
@@ -285,6 +290,7 @@
     {
       "id": "abyss-spear",
       "name": "심해의 창",
+      "nameColor": "#f9ab31",
       "nameColors": ["#ffaa00"],
       "category": "창",
       "roles": [
@@ -332,6 +338,7 @@
     {
       "id": "eigengarde",
       "name": "아이겐가르데",
+      "nameColor": "#47c2a4",
       "nameColors": ["#00aaaa"],
       "category": "창",
       "roles": [
@@ -389,6 +396,7 @@
     {
       "id": "origin",
       "name": "오리진",
+      "nameColor": "#fff1df",
       "nameColors": ["#ffffff"],
       "category": "검",
       "roles": [
@@ -439,6 +447,7 @@
     {
       "id": "sea-axe",
       "name": "바다의 도끼",
+      "nameColor": "#93d4fd",
       "nameColors": ["#55ffff", "#ffaa00"],
       "category": "도끼",
       "roles": [

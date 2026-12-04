@@ -3,6 +3,7 @@
     {
       "id": "aquaris",
       "name": "아쿠아리스",
+      "nameColor": "#5caef3",
       "nameColors": ["#5555ff"],
       "category": "검",
       "roles": [
@@ -31,6 +32,7 @@
     {
       "id": "ercanis",
       "name": "에르카니스",
+      "nameColor": "#d687ff",
       "nameColors": ["#aa00aa"],
       "category": "검",
       "roles": [
@@ -67,6 +69,7 @@
     {
       "id": "hongryeon",
       "name": "홍련",
+      "nameColor": "#ff939a",
       "nameColors": ["#ff5555"],
       "category": "검",
       "roles": [
@@ -99,6 +102,7 @@
     {
       "id": "reventar",
       "name": "레벤타르",
+      "nameColor": "#5be9a9",
       "nameColors": ["#00aaaa"],
       "category": "낫",
       "roles": [
@@ -128,6 +132,7 @@
     {
       "id": "lorvan",
       "name": "로르반",
+      "nameColor": "#d2b2ad",
       "nameColors": ["#555555"],
       "category": "방패",
       "roles": [
@@ -157,6 +162,7 @@
     {
       "id": "mystelia",
       "name": "미스텔리아",
+      "nameColor": "#9ae8f8",
       "nameColors": ["#55ffff"],
       "category": "지팡이",
       "roles": [
@@ -186,6 +192,7 @@
     {
       "id": "valgarion",
       "name": "발가리온",
+      "nameColor": "#ffc291",
       "nameColors": ["#ffaa00"],
       "category": "검",
       "roles": [
@@ -215,6 +222,7 @@
     {
       "id": "bloody-howler",
       "name": "블러디하울러",
+      "nameColor": "#ff76cf",
       "nameColors": ["#ff5555"],
       "category": "검",
       "roles": [
@@ -247,6 +255,7 @@
     {
       "id": "solkaris",
       "name": "솔카리스",
+      "nameColor": "#ff9e61",
       "nameColors": ["#ff5555"],
       "category": "검",
       "roles": [
@@ -284,6 +293,7 @@
     {
       "id": "sylpherian",
       "name": "실페리안",
+      "nameColor": "#b1ecbd",
       "nameColors": ["#55ff55"],
       "category": "활",
       "roles": [
@@ -313,6 +323,7 @@
     {
       "id": "ardelon",
       "name": "아르델론",
+      "nameColor": "#a3da57",
       "nameColors": ["#55ff55"],
       "category": "도끼",
       "roles": [
