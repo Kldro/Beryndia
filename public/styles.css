@@ -54,7 +54,7 @@ h1, h2, h3, p, li { word-break: keep-all; overflow-wrap: anywhere; }
 
 main.shell { min-height: 68vh; }
 main.shell:focus { outline: none; }
-.hero { position: relative; isolation: isolate; margin-top: 28px; min-height: 428px; display: flex; align-items: center; background: #31291d url("/assets/pack-hero.webp") 62% 39% / cover; border: 1px solid #887451; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 50px #0006; }
+.hero { position: relative; isolation: isolate; margin-top: 28px; min-height: 428px; display: flex; align-items: center; background: #182032; border: 1px solid #887451; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 50px #0006; }
 .hero::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #121311f7 0%, #1a1913e8 29%, #1c181160 63%, transparent 100%), linear-gradient(0deg, #1717106c, transparent 58%); }
 .hero::after { content: ""; position: absolute; z-index: -1; inset: 10px; border: 1px solid #ddc4984a; border-radius: 11px; pointer-events: none; }
 .hero-content { padding: 45px 58px 50px; width: min(680px, 100%); }
@@ -384,7 +384,8 @@ main.shell:focus { outline: none; }
   margin-bottom: 15px;
   border: 1px solid #746042;
   border-radius: 14px;
-  background: linear-gradient(90deg, #1b1b16 16%, #201c14ed 49%, #201b1378), url("/assets/pack-hero.webp") 72% 45% / cover;
+  background: linear-gradient(90deg, #141923f5 20%, #1b212bf0 45%, #1c222990),
+    #1b2029 url("/assets/beryndia-hall.webp") center 45% / cover;
 }
 .guide-board-head > div:not(.card-art) { flex: 1; }
 .guide-board-head h1 { font-size: clamp(28px, 4.6vw, 46px); line-height: 1.13; letter-spacing: -.045em; }
@@ -1143,7 +1144,7 @@ main.shell:focus { outline: none; }
   min-height: 320px;
   margin: 0;
   border-color: #927a52;
-  background: #252119;
+  background: #1a2232;
   box-shadow: 0 18px 45px #08080566;
 }
 .home-page .home-hero-image {
@@ -1153,11 +1154,12 @@ main.shell:focus { outline: none; }
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 59% 47%;
-  filter: brightness(1.08) saturate(1.09);
+  object-position: 67% 45%;
+  transform-origin: 72% 43%;
 }
 .home-page .hero::before {
-  background: linear-gradient(90deg, #161610f5 0%, #1a1813d9 34%, #221b1399 63%, #23201923 100%), linear-gradient(0deg, #1616108a, transparent 56%);
+  background: linear-gradient(90deg, #101623ed 0%, #141a27c9 32%, #18203255 65%, #1a203110),
+    linear-gradient(0deg, #131823c2, transparent 61%);
 }
 .home-page .hero::after { border-color: #e4c68c52; }
 .home-page .hero-content { width: 100%; padding: clamp(21px, 3.2vw, 44px); }
@@ -1248,7 +1250,6 @@ main.shell:focus { outline: none; }
   border-radius: 6px; background: radial-gradient(ellipse at 48% 76%, #685735a3, #211f1a 78%);
 }
 .home-page .home-library-scene > img { object-fit: cover; padding: 0; }
-.home-page .home-library-pixel > img { padding: 10px; image-rendering: pixelated; }
 .home-page .home-library-card > span { min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
 .home-page .home-library-card :is(strong, small) { display: block; }
 .home-page .home-library-card strong { color: var(--text); font-size: clamp(15px, 1.55vw, 20px); line-height: 1.3; letter-spacing: -.035em; }
@@ -1303,7 +1304,6 @@ main.shell:focus { outline: none; }
   .home-page .home-library-grid { gap: 5px; }
   .home-page .home-library-card { grid-template-columns: minmax(0, 1fr); justify-items: center; min-height: 69px; gap: 2px; padding: 3px 2px 5px; text-align: center; }
   .home-page .home-library-card > img { width: 44px; height: 38px; }
-  .home-page .home-library-pixel > img { padding: 5px; }
   .home-page .home-library-card strong { font-size: clamp(12px, 3.4vw, 15px); }
   .home-page .home-library-card :is(small, .icon) { display: none; }
 }
@@ -1403,18 +1403,24 @@ body { position: relative; isolation: isolate; }
   pointer-events: none;
 }
 .site-atmosphere[data-scene] { display: block; }
-.site-atmosphere[data-scene="classes"] { --scene-image: url("/assets/guild-hall.webp"); }
-.site-atmosphere[data-scene="weapons"] {
-  --scene-image: url("/assets/forge.webp");
+.site-atmosphere[data-scene="home"] {
+  --scene-image: url("/assets/beryndia-vale.webp");
+  --scene-tone: #a0baff;
+}
+.site-atmosphere:is([data-scene="classes"], [data-scene="guides"]) {
+  --scene-image: url("/assets/beryndia-hall.webp");
+}
+.site-atmosphere:is([data-scene="weapons"], [data-scene="patches"]) {
+  --scene-image: url("/assets/beryndia-forge.webp");
   --scene-tone: #ffc674;
 }
-.site-atmosphere[data-scene="relics"] {
-  --scene-image: url("/assets/icelint.webp");
+.site-atmosphere:is([data-scene="relics"], [data-scene="rules"]) {
+  --scene-image: url("/assets/beryndia-ruins.webp");
   --scene-tone: #83c9ff;
   --scene-ember: #bb9af2;
 }
 .site-atmosphere[data-scene="rifts"] {
-  --scene-image: url("/assets/boss-den.webp");
+  --scene-image: url("/assets/beryndia-rift.webp");
   --scene-tone: #ff9d76;
   --scene-ember: #f8bd85;
 }
@@ -1437,9 +1443,9 @@ body { position: relative; isolation: isolate; }
   content: "";
   position: absolute;
   inset: 0;
-  opacity: .82;
+  opacity: .78;
   background:
-    linear-gradient(90deg, #11141aed, #1718178c 35%, #181a1520 72%, #11141a54),
+    linear-gradient(90deg, #11141aef, #171a24a0 36%, #14192334 76%, #11141a68),
     var(--scene-image) center 46% / cover no-repeat;
 }
 .atmosphere-orbit {
@@ -1506,6 +1512,9 @@ body { position: relative; isolation: isolate; }
   .atmosphere-scene::before { animation: atmosphere-pan 26s ease-in-out infinite alternate; }
   .atmosphere-orbit { animation: atmosphere-turn 142s linear infinite; }
   .atmosphere-motes { animation: atmosphere-drift 18s ease-in-out infinite alternate; }
+  .home-page .home-hero-image, .rulebook-cover > img { animation: atmosphere-pan 20s ease-in-out infinite alternate; }
+  .home-page .home-library-card > img { transition: transform 200ms ease-out; }
+  .home-page .home-library-card:is(:hover, :focus-visible) > img { transform: scale(1.045); }
   .codex-detail .detail-heading .card-art::after { animation: atmosphere-turn 19s linear infinite; }
   .codex-detail .detail-heading::before {
     content: "";
@@ -1554,7 +1563,7 @@ body { position: relative; isolation: isolate; }
 }
 
 @media (forced-colors: active) {
-  .site-atmosphere[data-scene], .codex-detail .detail-heading::before, .codex-detail .detail-heading::after,
+  .site-atmosphere[data-scene], .home-page .home-hero-image, .codex-detail .detail-heading::before, .codex-detail .detail-heading::after,
   .codex-detail .detail-heading .card-art::after { display: none; }
   .navigation a[aria-current="page"],
   .filters .filter:is(.active, [aria-current="page"], [aria-pressed="true"]),

@@ -29,16 +29,16 @@ const practicePaths = [
   { chapter: 'war-law', title: '전쟁 법전' },
 ];
 const homeLibrary = [
-  { path: '#/class-guides', title: '직업 공략', description: '직업별 빌드', image: 'weapon-kaelic.webp' },
-  { path: '#/guides', title: '공략 게시판', description: '유저 빌드와 스탯', image: 'pack-book-written.png', pixel: true },
+  { path: '#/class-guides', title: '직업 공략', description: '직업별 빌드', image: 'beryndia-hall.webp', scene: true },
+  { path: '#/guides', title: '공략 게시판', description: '유저 빌드와 스탯', image: 'beryndia-vale.webp', scene: true },
   { path: '#/classes', title: '직업 도감', description: '스킬 효과와 쿨타임', image: 'weapon-etidel.webp' },
   { path: '#/weapons', title: '장비 도감', description: '신화 · 고대 · 균열', image: 'final-sea-axe.webp' },
-  { path: '#/rules', title: '룰북', description: '전직부터 전쟁까지', image: 'guild-hall.webp', scene: true },
-  { path: '#/patches', title: '패치노트', description: '최신 밸런스 변경', image: 'pack-book.png', pixel: true },
+  { path: '#/rules', title: '룰북', description: '전직부터 전쟁까지', image: 'beryndia-ruins.webp', scene: true },
+  { path: '#/patches', title: '패치노트', description: '최신 밸런스 변경', image: 'beryndia-forge.webp', scene: true },
 ];
 const ruleArtwork = {
-  preparation: 'guild-hall', 'war-law': 'guild-hall', 'quest-and-class': 'starting-town', progression: 'forge',
-  bosses: 'boss-den', 'advanced-paths': 'icelint', war: 'guild-hall',
+  preparation: 'vale', 'quest-and-class': 'hall', progression: 'forge',
+  bosses: 'rift', 'advanced-paths': 'ruins', war: 'vale', 'war-law': 'hall',
 };
 const serverAddress = 'beryndia.mcv.kr';
 const serverDownloads = [
@@ -66,6 +66,7 @@ const equipmentCatalogs = {
   relics: { route: '#/relics', label: '고대 유물', asset: 'relic-', featured: 'ercanis' },
   rifts: { route: '#/rifts', label: '균열 무기', asset: 'rift-', featured: 'steelline' },
 };
+const atmosphericPages = new Set(['home', 'guides', 'classes', 'class-guides', 'rules', 'patches', ...Object.keys(equipmentCatalogs)]);
 const equipmentData = new Map();
 let pageSequence = 0;
 let renderedUrl;
@@ -441,7 +442,7 @@ function bindHomeSearch(form, results) {
       return;
     }
     const found = draw();
-    const exact = found.filter(entry => entry.terms.includes(normalize(input.value)));
+    const exact = found.filter(entry => entry.terms.includes(normalizeCatalogQuery(input.value)));
     if (exact.length === 1 || found.length === 1) location.hash = (exact[0] || found[0]).path;
     else if (found.length) results.querySelector('a').focus();
     else location.hash = guideSearchPath();
@@ -455,7 +456,7 @@ function homePage(sequence) {
     <div class="home-page">
       <div class="home-launch">
         <section class="hero" aria-labelledby="hero-title">
-          <img class="home-hero-image" src="${escape(assetUrl('/assets/pack-hero.webp'))}" alt="" width="1450" height="550" fetchpriority="high">
+          <img class="home-hero-image" src="${escape(assetUrl('/assets/beryndia-vale.webp'))}" alt="" width="1500" height="1000" fetchpriority="high">
           <div class="hero-content">
             <div class="season">시즌 5 연습 가이드</div>
             <h1 id="hero-title">미니<span>베르디아</span></h1>
@@ -473,7 +474,7 @@ function homePage(sequence) {
         <nav class="home-library" aria-labelledby="home-library-title">
           <h2 id="home-library-title">바로가기</h2>
           <div class="home-library-grid">
-            ${homeLibrary.map(item => `<a class="home-library-card${item.scene ? ' home-library-scene' : ''}${item.pixel ? ' home-library-pixel' : ''}" href="${item.path}">
+            ${homeLibrary.map(item => `<a class="home-library-card${item.scene ? ' home-library-scene' : ''}" href="${item.path}">
               <img src="${escape(assetUrl('/assets/' + item.image))}" alt="">
               <span><strong>${item.title}</strong><small>${item.description}</small></span>${icon('right')}
             </a>`).join('')}
@@ -1459,7 +1460,9 @@ function ruleChapterPath(id) {
 }
 
 function ruleChapterImage(rule) {
-  return escape(assetUrl(rule.image || '/assets/' + (ruleArtwork[rule.id] || 'guild-hall') + '.webp'));
+  const painting = ruleArtwork[rule.id];
+  const path = painting ? `/assets/beryndia-${painting}.webp` : rule.image || '/assets/beryndia-hall.webp';
+  return escape(assetUrl(path));
 }
 
 function rulesPage(query) {
@@ -1521,6 +1524,7 @@ function rulesPage(query) {
 }
 
 function notFound() {
+  if (atmosphere) delete atmosphere.dataset.scene;
   main.innerHTML = `<section class="page">${titleBlock('페이지를 찾을 수 없습니다', '주소를 확인하거나 홈으로 돌아가세요.', '<a href="#/" class="button button-outline">홈으로</a>')}</section>`;
 }
 
@@ -1543,7 +1547,7 @@ function render({ focus = false } = {}) {
   skillObserver = undefined;
   if (atmosphere) {
     atmosphere.style.removeProperty('--scene-tone');
-    if (key === 'classes' || key === 'class-guides' || Object.hasOwn(equipmentCatalogs, key)) {
+    if (atmosphericPages.has(key)) {
       atmosphere.dataset.scene = key === 'class-guides' ? 'classes' : key;
     } else {
       delete atmosphere.dataset.scene;
