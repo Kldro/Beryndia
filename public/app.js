@@ -226,20 +226,23 @@ function updateGuidePicker(trigger, label, value, image, item) {
 
 function openGuidePicker({ selected, emptyLabel, catalogs, allowCategory = false, includeClasses = false, choose }) {
   const equipment = Boolean(catalogs);
-  let catalog = selected.catalog || catalogs?.[0] || '';
+  const tabs = includeClasses ? ['all', ...catalogs] : catalogs || [];
+  let catalog = includeClasses ? 'all' : selected.catalog || catalogs?.[0] || '';
+  const categoryLabel = id => id === 'all' ? '전체' : equipmentCatalogs[id]?.label || '직업';
   const title = includeClasses ? '비교 대상 선택' : equipment ? '장비 선택' : '직업 선택';
+  const focusSearch = includeClasses && matchMedia('(pointer: fine)').matches;
   const dialog = document.createElement('dialog');
   dialog.className = 'guide-picker';
   dialog.setAttribute('aria-labelledby', 'guide-picker-title');
   dialog.innerHTML = `<div class="guide-picker-head">
     <h2 id="guide-picker-title">${title}</h2>
-    <button type="button" class="guide-picker-close" autofocus>닫기</button>
+    <button type="button" class="guide-picker-close"${focusSearch ? '' : ' autofocus'}>닫기</button>
   </div><div class="guide-picker-body">
       <label class="directory-search guide-picker-search">${icon('search')}
-        <input type="search" placeholder="${includeClasses ? '직업·장비 이름 검색' : equipment ? '장비 이름 검색' : '직업 이름 검색'}" aria-label="${includeClasses ? '직업·장비 이름 검색' : equipment ? '장비 이름 검색' : '직업 이름 검색'}">
+        <input type="search" placeholder="${includeClasses ? '직업·장비 이름 검색' : equipment ? '장비 이름 검색' : '직업 이름 검색'}" aria-label="${includeClasses ? '직업·장비 이름 검색' : equipment ? '장비 이름 검색' : '직업 이름 검색'}"${focusSearch ? ' autofocus' : ''}>
       </label>
       ${equipment ? `<div class="filters guide-picker-catalogs" role="group" aria-label="${includeClasses ? '비교 대상 분류' : '장비 종류'}">
-        ${catalogs.map(id => `<button type="button" class="filter" data-picker-catalog="${id}">${id === 'classes' ? '직업' : equipmentCatalogs[id].label}</button>`).join('')}
+        ${tabs.map(id => `<button type="button" class="filter" data-picker-catalog="${id}">${categoryLabel(id)}</button>`).join('')}
       </div>` : ''}
       <div class="guide-picker-actions">
         <button type="button" class="guide-picker-clear" data-picker-clear>${emptyLabel}</button>
@@ -256,13 +259,17 @@ function openGuidePicker({ selected, emptyLabel, catalogs, allowCategory = false
   const categoryButton = body.querySelector('[data-picker-category]');
 
   function drawOptions() {
-    const selection = equipmentCatalogs[catalog];
-    const items = selection ? equipmentData.get(catalog)?.weapons || [] : gameData.classes;
     const term = normalizeCatalogQuery(search.value);
-    const matches = items.filter(item => [item.name, ...(item.aliases || [])].some(name => normalizeCatalogQuery(name).includes(term)));
-    grid.innerHTML = matches.map(item => `<button type="button" class="guide-picker-option ${roleClass(item.roles[0])}" data-picker-id="${escape(item.id)}" aria-pressed="${selected.id === item.id && (!equipment || selected.catalog === catalog)}">
-          ${selection ? equipmentArtwork(item, selection) : artwork(item)}
-          ${catalogName(item.name, item)}
+    const visible = catalog === 'all' ? catalogs : [catalog];
+    const matches = visible.flatMap(id => {
+      const choice = equipmentCatalogs[id];
+      const items = choice ? equipmentData.get(id)?.weapons || [] : gameData.classes;
+      return items.filter(item => [item.name, ...(item.aliases || [])].some(name => normalizeCatalogQuery(name).includes(term)))
+        .map(item => ({ id, choice, item }));
+    });
+    grid.innerHTML = matches.map(({ id, choice, item }) => `<button type="button" class="guide-picker-option ${roleClass(item.roles[0])}" data-picker-id="${escape(item.id)}" data-picker-item-catalog="${id}" aria-pressed="${selected.id === item.id && (!equipment || selected.catalog === id)}">
+          ${choice ? equipmentArtwork(item, choice) : artwork(item)}
+          ${catalog === 'all' ? `<span>${catalogName(item.name, item)}<small class="guide-picker-item-category">${categoryLabel(id)}</small></span>` : catalogName(item.name, item)}
         </button>`).join('');
     const message = matches.length ? `검색 결과 ${matches.length}개` : '검색 결과가 없습니다.';
     status.textContent = term ? message : '';
@@ -291,7 +298,7 @@ function openGuidePicker({ selected, emptyLabel, catalogs, allowCategory = false
       return;
     }
     dialog.close();
-    choose({ catalog: button.hasAttribute('data-picker-clear') ? '' : catalog, id: button.dataset.pickerId || '' });
+    choose({ catalog: button.hasAttribute('data-picker-clear') ? '' : button.dataset.pickerItemCatalog ?? catalog, id: button.dataset.pickerId || '' });
   });
   search.addEventListener('input', drawOptions);
   search.addEventListener('keydown', event => {
@@ -303,6 +310,16 @@ function openGuidePicker({ selected, emptyLabel, catalogs, allowCategory = false
       event.preventDefault();
       grid.firstElementChild.click();
     }
+  });
+  if (includeClasses) body.addEventListener('keydown', event => {
+    const direction = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (!direction || event.isComposing || (event.target !== search && !grid.contains(event.target))) return;
+    const options = [...grid.children];
+    if (!options.length) return;
+    event.preventDefault();
+    const current = options.indexOf(event.target);
+    const next = current < 0 ? (direction > 0 ? options[0] : options.at(-1)) : options[current + direction];
+    (next || search).focus();
   });
   dialog.querySelector('.guide-picker-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => {
@@ -1724,13 +1741,64 @@ function comparisonGroups(selections) {
   return [...groups.values()].filter(group => group.left.length || group.right.length);
 }
 
+function comparisonTime(seconds) {
+  return Number.isFinite(seconds) ? seconds + '초' : '시간 미표기';
+}
+
+function comparisonDetailsRequired(skill) {
+  return skill.condition || skill.variants?.length || skill.cooldownAlternatives?.length || skill.cooldownNote;
+}
+
+function comparisonDifference(group) {
+  if (group.input === '패시브' || group.left.length !== 1 || group.right.length !== 1) return;
+  const [left, right] = [group.left[0], group.right[0]];
+  if (left.stage && right.stage && left.stage !== right.stage) return;
+  if (![left, right].every(skill => !comparisonDetailsRequired(skill) && Number.isFinite(skill.cooldown) && skill.cooldown > 0)) return;
+
+  const difference = Math.round((right.cooldown - left.cooldown) * 1000) / 1000;
+  if (difference) return { side: difference > 0 ? 'left' : 'right', seconds: Math.abs(difference) };
+}
+
+function comparisonValues(skills, passive, difference) {
+  if (!skills.length) return '<span class="compare-table-empty">없음</span>';
+  if (passive) return `<span class="compare-time">${skills.length}개</span>`;
+  const times = [...new Set(skills.flatMap(skill => [skill.cooldown,
+    ...(skill.cooldownAlternatives || []).map(alternative => alternative.cooldown),
+  ]).filter(Number.isFinite))];
+  const notes = [
+    skills.length > 1 && `${skills.length}개 스킬`,
+    skills.some(comparisonDetailsRequired) && '조건 확인',
+    difference && comparisonTime(difference) + ' 짧음',
+  ].filter(Boolean);
+  return `<span class="compare-time">${times.length
+    ? times.map(value => `<span>${comparisonTime(value)}</span>`).join('')
+    : '<span class="compare-table-empty">시간 미표기</span>'}</span>
+    ${notes.length ? `<small class="compare-table-note">${notes.join(' · ')}</small>` : ''}`;
+}
+
+function comparisonSkillDetails(skill) {
+  const alternatives = skill.cooldownAlternatives || [];
+  return `<div class="compare-skill">
+    ${skillRow({ ...skill, input: '', trigger: '' })}
+    ${alternatives.length || skill.cooldownNote ? `<div class="compare-conditions">
+      ${alternatives.length ? `<dl>${alternatives.map(({ label, cooldown }) => `<div><dt>${escape(label)}</dt><dd>${comparisonTime(cooldown)}</dd></div>`).join('')}</dl>` : ''}
+      ${skill.cooldownNote ? `<p>${escape(skill.cooldownNote)}</p>` : ''}
+    </div>` : ''}
+  </div>`;
+}
+
 function comparisonPage(query) {
   const selections = { left: comparisonSelection(query.get('left')), right: comparisonSelection(query.get('right')) };
   const { left, right } = selections;
-  const validSides = Object.keys(selections);
-  const sideLabels = { left: '첫 번째 대상', right: '두 번째 대상' };
+  const sides = Object.keys(selections);
+  const sideLabels = { left: '첫 번째', right: '두 번째' };
   const catalogs = ['classes', ...guideCatalogs()];
-  const groups = left && right ? comparisonGroups(selections) : [];
+  const groups = left && right ? comparisonGroups(selections).map(group => ({
+    ...group,
+    label: skillInputs.get(group.input)?.label || group.input,
+    difference: comparisonDifference(group),
+  })) : [];
+  const initialGroup = Math.max(0, groups.findIndex(group => group.input !== '패시브' && group.left.length && group.right.length));
   const selectionHint = left || right ? '함께 비교할 대상을 선택하세요.' : '비교할 직업이나 장비를 두 개 선택하세요.';
   document.title = '직업·장비 비교 | 미니베르디아';
 
@@ -1741,49 +1809,59 @@ function comparisonPage(query) {
     const catalogType = equipmentCatalogs[catalog];
     const route = (catalogType?.route || '#/classes') + '/' + idPath(item.id);
     return `<div class="compare-slot-actions">
-      <span>${catalogType?.label || '직업'}</span>
       <a class="section-link" href="${route}" aria-label="${escape(item.name)} 도감 보기">도감 보기</a>
-      <button type="button" class="button button-outline" data-compare-clear="${side}" aria-label="${sideLabels[side]} 비우기">비우기</button>
+      <button type="button" class="compare-clear" data-compare-clear="${side}" aria-label="${sideLabels[side]} 대상 비우기">비우기</button>
     </div>`;
   }
 
   function groupMarkup(group) {
-    const [first, second] = [group.left[0], group.right[0]];
-    const comparable = group.input !== '패시브' && group.left.length === 1 && group.right.length === 1 &&
-      [first, second].every(skill => !skill.condition && !skill.variants?.length && Number.isFinite(skill.cooldown) && skill.cooldown > 0);
-    const shorter = comparable && (first.cooldown < second.cooldown ? 'left' : second.cooldown < first.cooldown ? 'right' : '');
-    const label = skillInputs.get(group.input)?.label || group.input;
-    return `<section class="compare-group">
-      <h2 class="compare-group-heading">${escape(label)}</h2>
-      <div class="compare-pair">${validSides.map(side => {
+    return `<div class="compare-detail-head">
+      <h2 id="compare-detail-title">${escape(group.label)} 상세</h2>
+      <button type="button" class="compare-return" data-compare-summary>${icon('left')} 쿨타임 표로</button>
+    </div>
+      <div class="compare-pair">${sides.map(side => {
         const { item } = selections[side];
         const skills = group[side];
-        const faster = shorter === side;
-        return `<div class="compare-cell${faster ? ' compare-shorter' : ''}">
-          <div class="compare-cell-head">
-            <p class="compare-cell-name">${catalogName(item.name, item)}</p>
-            ${faster ? '<span class="compare-cooldown-note">짧은 쿨타임</span>' : ''}
-          </div>
-          ${skills.length ? skills.map(skill => skillRow({ ...skill, input: '', trigger: '' })).join('') : '<p class="compare-missing">해당 스킬이 없습니다.</p>'}
+        return `<div class="compare-cell">
+          <p class="compare-cell-name">${catalogName(item.name, item)}</p>
+          ${item.notes && skills.some(comparisonDetailsRequired) ? `<p class="compare-item-note">${escape(item.notes)}</p>` : ''}
+          ${skills.length ? skills.map(comparisonSkillDetails).join('') : '<p class="compare-missing">해당 조작에 스킬이 없습니다.</p>'}
         </div>`;
-      }).join('')}</div>
-    </section>`;
+      }).join('')}</div>`;
   }
 
   main.innerHTML = `<section class="page comparison-page">
-    ${titleBlock('직업·장비 비교', '두 대상을 골라 조작별 스킬 효과와 쿨타임을 나란히 확인하세요.')}
-    <div class="compare-slots">${validSides.map(side => `<div class="compare-slot" data-compare-slot="${side}">
+    ${titleBlock('직업·장비 비교', '조작별 쿨타임을 훑고 필요한 스킬만 열어보세요.')}
+    <div class="compare-slots">${sides.map(side => `<div class="compare-slot" data-compare-slot="${side}">
       <button type="button" class="compare-picker guide-picker-trigger" data-compare-pick="${side}" aria-haspopup="dialog"></button>
       ${describeSide(side)}
     </div>`).join('')}</div>
-    <div class="compare-tools">
-      <button type="button" class="button button-outline" data-compare-swap${left || right ? '' : ' disabled'}>좌우 바꾸기</button>
-      <button type="button" class="button button-outline" data-compare-share${left || right ? '' : ' disabled'}>${icon('link')} 비교 링크 복사</button>
+    ${left || right ? `<div class="compare-tools">
+      <button type="button" class="button button-outline" data-compare-swap>좌우 바꾸기</button>
+      <button type="button" class="button button-outline" data-compare-share>${icon('link')} 비교 링크 복사</button>
       <p class="compare-share-status" role="status"></p>
       <textarea class="compare-share-fallback" readonly hidden rows="2" aria-label="비교 링크"></textarea>
-    </div>
-    ${groups.length ? `<div class="compare-groups skill-section">${groups.map(groupMarkup).join('')}</div>` :
-      empty(selectionHint, '')}
+    </div>` : ''}
+    ${groups.length ? `<section class="compare-summary" aria-labelledby="compare-summary-title">
+      <h2 id="compare-summary-title">조작별 쿨타임</h2>
+      <table class="compare-table" aria-labelledby="compare-summary-title">
+        <thead><tr>
+          <th scope="col">조작</th>
+          ${sides.map(side => `<th scope="col">${catalogName(selections[side].item.name, selections[side].item)}</th>`).join('')}
+        </tr></thead>
+        <tbody>${groups.map((group, index) => `<tr>
+          <th scope="row"><button type="button" data-compare-group="${index}" aria-controls="compare-detail" aria-pressed="${index === initialGroup}">
+            ${escape(group.label)} ${icon('right')}
+          </button></th>
+          ${sides.map(side => {
+            const difference = group.difference?.side === side ? group.difference.seconds : 0;
+            return `<td${difference ? ' class="compare-faster"' : ''}>${comparisonValues(group[side], group.input === '패시브', difference)}</td>`;
+          }).join('')}
+        </tr>`).join('')}</tbody>
+      </table>
+    </section>
+    <section id="compare-detail" class="compare-detail skill-section" aria-labelledby="compare-detail-title" tabindex="-1">${groupMarkup(groups[initialGroup])}</section>` :
+      `<p class="compare-selection-hint">${escape(selectionHint)}</p>`}
   </section>`;
 
   function changeSide(side, selection) {
@@ -1791,21 +1869,22 @@ function comparisonPage(query) {
     location.hash = comparePath(next.left, next.right);
   }
 
-  for (const side of validSides) {
+  for (const side of sides) {
     const selection = selections[side];
     const trigger = main.querySelector(`[data-compare-pick="${side}"]`);
     const gear = equipmentCatalogs[selection?.catalog];
     const item = selection?.item;
     const image = item && (gear ? equipmentImage(item, gear) : artworkSource(item));
-    updateGuidePicker(trigger, sideLabels[side], item?.name || '직업·장비 선택', image, item);
+    const label = item ? sideLabels[side] + ' · ' + (gear?.label || '직업') : sideLabels[side];
+    updateGuidePicker(trigger, label, item?.name || '대상 선택', image, item);
     trigger.addEventListener('click', () => openGuidePicker({
       selected: selection || {}, catalogs, includeClasses: true, emptyLabel: '선택 비우기',
       choose(next) { changeSide(side, next); },
     }));
     main.querySelector(`[data-compare-clear="${side}"]`)?.addEventListener('click', () => changeSide(side));
   }
-  main.querySelector('[data-compare-swap]').addEventListener('click', () => { location.hash = comparePath(right, left); });
-  main.querySelector('[data-compare-share]').addEventListener('click', async () => {
+  main.querySelector('[data-compare-swap]')?.addEventListener('click', () => { location.hash = comparePath(right, left); });
+  main.querySelector('[data-compare-share]')?.addEventListener('click', async () => {
     const status = main.querySelector('.compare-share-status');
     const fallback = main.querySelector('.compare-share-fallback');
     const link = new URL(comparePath(left, right), localSite ? publicSite + '/' : location.href).href;
@@ -1820,6 +1899,25 @@ function comparisonPage(query) {
       fallback.select();
       status.textContent = '선택된 링크를 복사해 주세요.';
     }
+  });
+
+  const summary = main.querySelector('.compare-summary');
+  const detail = main.querySelector('#compare-detail');
+  const groupButtons = [...main.querySelectorAll('[data-compare-group]')];
+  summary?.addEventListener('click', event => {
+    const row = event.target.closest('tbody tr');
+    if (!row) return;
+    const button = row.querySelector('[data-compare-group]');
+    groupButtons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+    detail.innerHTML = groupMarkup(groups[Number(button.dataset.compareGroup)]);
+    detail.focus({ preventScroll: true });
+    detail.scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'instant' : 'smooth' });
+  });
+  detail?.addEventListener('click', event => {
+    if (!event.target.closest('[data-compare-summary]')) return;
+    const current = summary.querySelector('[aria-pressed="true"]');
+    current.focus({ preventScroll: true });
+    summary.scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'instant' : 'smooth' });
   });
 }
 

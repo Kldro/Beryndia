@@ -353,6 +353,9 @@
           "name": "쌍두룡 4연격",
           "input": "좌클릭",
           "cooldown": 0.6,
+          "cooldownAlternatives": [
+            { "label": "4타 후 첫 창격", "cooldown": 1 }
+          ],
           "description": "좌클릭을 이어 네 단계 창격을 전개합니다. 네 번째 단계는 중첩을 초기화하고 첫 창격에 1초의 대기시간을 적용합니다."
         },
         {
