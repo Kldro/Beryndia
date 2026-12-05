@@ -29,16 +29,16 @@ const practicePaths = [
   { chapter: 'war-law', title: '전쟁 법전' },
 ];
 const homeLibrary = [
-  { path: '#/class-guides', title: '직업 공략', description: '직업별 빌드', image: 'beryndia-hall.webp', scene: true },
-  { path: '#/guides', title: '공략 게시판', description: '유저 빌드와 스탯', image: 'beryndia-vale.webp', scene: true },
+  { path: '#/class-guides', title: '직업 공략', description: '직업별 빌드', image: 'beryndia-training.webp', scene: true },
+  { path: '#/guides', title: '공략 게시판', description: '유저 빌드와 스탯', image: 'beryndia-strategy.webp', scene: true },
   { path: '#/classes', title: '직업 도감', description: '스킬 효과와 쿨타임', image: 'weapon-etidel.webp' },
   { path: '#/weapons', title: '장비 도감', description: '신화 · 고대 · 균열', image: 'final-sea-axe.webp' },
-  { path: '#/rules', title: '룰북', description: '전직부터 전쟁까지', image: 'beryndia-ruins.webp', scene: true },
-  { path: '#/patches', title: '패치노트', description: '최신 밸런스 변경', image: 'beryndia-forge.webp', scene: true },
+  { path: '#/rules', title: '룰북', description: '전직부터 전쟁까지', image: 'beryndia-archive.webp', scene: true },
+  { path: '#/patches', title: '패치노트', description: '최신 밸런스 변경', image: 'beryndia-observatory.webp', scene: true },
 ];
 const ruleArtwork = {
   preparation: 'vale', 'quest-and-class': 'hall', progression: 'forge',
-  bosses: 'rift', 'advanced-paths': 'ruins', war: 'vale', 'war-law': 'hall',
+  bosses: 'rift', 'advanced-paths': 'ruins', war: 'vale', 'war-law': 'archive',
 };
 const serverAddress = 'beryndia.mcv.kr';
 const serverDownloads = [
@@ -996,7 +996,7 @@ async function guidesPage(query, sequence, job) {
   const scope = !current && sections.some(([id]) => id === query.get('scope')) ? query.get('scope') : 'all';
   main.innerHTML = `<section class="page guide-board">
     ${job ? backLink(classGuidePath(), '모든 직업 공략') : ''}
-    <div class="guide-board-head${job ? ' ' + roleClass(job.roles[0]) : ''}">
+    <div class="guide-board-head${job ? ' guide-board-head-class ' + roleClass(job.roles[0]) : ''}">
       ${job ? artwork(job) : ''}
       <div>
         <h1>${job ? catalogName(job.name, job) + ' 공략' : '공략 게시판'}</h1>
@@ -1461,7 +1461,7 @@ function ruleChapterPath(id) {
 
 function ruleChapterImage(rule) {
   const painting = ruleArtwork[rule.id];
-  const path = painting ? `/assets/beryndia-${painting}.webp` : rule.image || '/assets/beryndia-hall.webp';
+  const path = painting ? `/assets/beryndia-${painting}.webp` : rule.image || '/assets/beryndia-archive.webp';
   return escape(assetUrl(path));
 }
 
@@ -1548,7 +1548,7 @@ function render({ focus = false } = {}) {
   if (atmosphere) {
     atmosphere.style.removeProperty('--scene-tone');
     if (atmosphericPages.has(key)) {
-      atmosphere.dataset.scene = key === 'class-guides' ? 'classes' : key;
+      atmosphere.dataset.scene = key;
     } else {
       delete atmosphere.dataset.scene;
     }

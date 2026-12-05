@@ -384,9 +384,10 @@ main.shell:focus { outline: none; }
   margin-bottom: 15px;
   border: 1px solid #746042;
   border-radius: 14px;
-  background: linear-gradient(90deg, #141923f5 20%, #1b212bf0 45%, #1c222990),
-    #1b2029 url("/assets/beryndia-hall.webp") center 45% / cover;
+  background: linear-gradient(90deg, #1b181cf5 20%, #221d24ed 45%, #211a2090),
+    #211b20 var(--guide-heading-art, url("/assets/beryndia-strategy.webp")) center 49% / cover;
 }
+.guide-board-head-class { --guide-heading-art: url("/assets/beryndia-training.webp"); }
 .guide-board-head > div:not(.card-art) { flex: 1; }
 .guide-board-head h1 { font-size: clamp(28px, 4.6vw, 46px); line-height: 1.13; letter-spacing: -.045em; }
 .guide-board-head p { margin-top: 9px; color: var(--muted); font-size: 15px; }
@@ -1407,14 +1408,34 @@ body { position: relative; isolation: isolate; }
   --scene-image: url("/assets/beryndia-vale.webp");
   --scene-tone: #a0baff;
 }
-.site-atmosphere:is([data-scene="classes"], [data-scene="guides"]) {
+.site-atmosphere[data-scene="classes"] {
   --scene-image: url("/assets/beryndia-hall.webp");
 }
-.site-atmosphere:is([data-scene="weapons"], [data-scene="patches"]) {
+.site-atmosphere[data-scene="class-guides"] {
+  --scene-image: url("/assets/beryndia-training.webp");
+  --scene-tone: #e9a7cb;
+  --scene-ember: #ebaa81;
+}
+.site-atmosphere[data-scene="guides"] {
+  --scene-image: url("/assets/beryndia-strategy.webp");
+  --scene-tone: #f6bd86;
+  --scene-ember: #c19577;
+}
+.site-atmosphere[data-scene="rules"] {
+  --scene-image: url("/assets/beryndia-archive.webp");
+  --scene-tone: #a6dfaf;
+  --scene-ember: #d5c58a;
+}
+.site-atmosphere[data-scene="patches"] {
+  --scene-image: url("/assets/beryndia-observatory.webp");
+  --scene-tone: #c5a5ff;
+  --scene-ember: #97cbee;
+}
+.site-atmosphere[data-scene="weapons"] {
   --scene-image: url("/assets/beryndia-forge.webp");
   --scene-tone: #ffc674;
 }
-.site-atmosphere:is([data-scene="relics"], [data-scene="rules"]) {
+.site-atmosphere[data-scene="relics"] {
   --scene-image: url("/assets/beryndia-ruins.webp");
   --scene-tone: #83c9ff;
   --scene-ember: #bb9af2;
