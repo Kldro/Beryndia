@@ -50,6 +50,7 @@ const dateFormat = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZ
 const main = document.querySelector('#main');
 const atmosphere = document.querySelector('.site-atmosphere');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const pointerEffects = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)');
 const hexColor = /^#[0-9a-f]{6}$/i;
 const localSite = globalThis.beryndiaOffline;
 const publicSite = 'https://beryndia.tierroom-bb8916c91d92.workers.dev';
@@ -652,15 +653,15 @@ function skillAction(input) {
   </div>`;
 }
 
-function skillRow(skill) {
+function skillRow(skill, id) {
   const passive = skill.kind === 'passive';
   const input = passive ? '' : skill.input || skill.trigger;
   const cooldown = skill.cooldown;
   const variants = skill.variants || [];
-  return `<article class="skill${input ? ' skill-with-action' : ''}${passive ? ' skill-passive' : ''}">
+  return `<article class="skill${input ? ' skill-with-action' : ''}${passive ? ' skill-passive' : ''}"${id ? ` id="${id}" tabindex="-1" aria-labelledby="${id}-title"` : ''}>
     ${input ? skillAction(input) : ''}
     <div class="skill-heading">
-      <h3>${escape(skill.name)}</h3>${skill.level ? `<span class="chip chip-level">Lv. ${escape(skill.level)}</span>` : ''}
+      <h3${id ? ` id="${id}-title"` : ''}>${escape(skill.name)}</h3>${skill.level ? `<span class="chip chip-level">Lv. ${escape(skill.level)}</span>` : ''}
     </div>
     ${cooldown != null ? `<div class="skill-cooldown" role="group" aria-label="쿨타임">
       <span class="cooldown-label" aria-hidden="true">쿨타임</span>
@@ -681,19 +682,39 @@ function skillRow(skill) {
   </article>`;
 }
 
-function skillSection(title, skills, { showControls = false, passive = false } = {}) {
+function skillSection(title, skills, { showControls = false, passive = false, group } = {}) {
   if (!skills.length) return '';
   return `<section class="content-block skill-section${passive ? ' passive-spotlight' : ''}">
     <h2>${passive ? icon('spark') : ''}${title}</h2>
     ${showControls ? '<div class="skill-columns" aria-hidden="true"><span>조작</span><span>스킬 효과</span><span>쿨타임</span></div>' : ''}
-    <div class="skill-list">${skills.map(skillRow).join('')}</div>
+    <div class="skill-list">${skills.map((skill, index) => skillRow(skill, group && `codex-${group}-${index}`)).join('')}</div>
   </section>`;
 }
 
-function codexSkillSections(title, skills) {
+function codexSkillSections(title, skills, common = []) {
+  const passive = skills.filter(skill => skill.kind === 'passive');
+  const active = skills.filter(skill => skill.kind !== 'passive');
+  const actions = active.map(skill => {
+    const input = skill.input || skill.trigger;
+    const spec = skillInputs.get(input);
+    return { label: spec?.label || input || skill.name, kind: spec?.mouse || 'shift', name: skill.name };
+  });
+  const shortcuts = [
+    ...(passive.length ? [{ id: 'codex-passive-0', label: '패시브', kind: 'passive' }] : []),
+    ...actions.map((action, index) => ({ ...action, id: `codex-active-${index}` })),
+    ...(common.length ? [{ id: 'codex-common-0', label: '공통 스킬', kind: 'common' }] : []),
+  ];
   return {
-    passive: skillSection('패시브 스킬', skills.filter(skill => skill.kind === 'passive'), { passive: true }),
-    active: skillSection(title, skills.filter(skill => skill.kind !== 'passive'), { showControls: true }),
+    jump: shortcuts.length ? `<nav class="skill-jump" aria-label="스킬 바로가기">
+      <span class="skill-jump-label" aria-hidden="true">스킬 바로가기</span>
+      ${shortcuts.map(({ id, label, name, kind }) => `<button type="button" class="skill-jump-button skill-jump-${kind}" aria-controls="${id}"${name && name !== label ? ` aria-label="${escape(label + ' · ' + name)}"` : ''}>
+        ${kind === 'passive' ? icon('spark') : ''}<span>${escape(label)}</span>
+        ${actions.filter(action => action.label === label).length > 1 ? `<small>${escape(name)}</small>` : ''}
+      </button>`).join('')}
+    </nav>` : '',
+    passive: skillSection('패시브 스킬', passive, { passive: true, group: 'passive' }),
+    active: skillSection(title, active, { showControls: true, group: 'active' }),
+    common: skillSection('공통 스킬', common, { group: 'common' }),
   };
 }
 
@@ -750,6 +771,13 @@ function presentCodex(item) {
     atmosphere?.style.setProperty('--scene-tone', item.nameColor);
     page.style.setProperty('--scene-tone', item.nameColor);
   }
+  page.querySelector('.skill-jump')?.addEventListener('click', event => {
+    const id = event.target.closest('[aria-controls]')?.getAttribute('aria-controls');
+    const skill = id && document.getElementById(id);
+    if (!skill) return;
+    skill.focus({ preventScroll: true });
+    skill.scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'instant' : 'smooth' });
+  });
   if (reduceMotion.matches || !('IntersectionObserver' in window)) return;
 
   skillObserver = new IntersectionObserver((entries, observer) => {
@@ -765,7 +793,7 @@ function presentCodex(item) {
 function classPage(classId) {
   const item = classById(classId);
   if (!item) return notFound();
-  const skills = codexSkillSections('직업 스킬', item.skills);
+  const skills = codexSkillSections('직업 스킬', item.skills, gameData.commonSkills);
   document.title = item.name + ' | 미니베르디아 직업 도감';
   main.innerHTML = `<section class="page codex-detail">
     ${codexTrail('#/classes', '직업 도감으로', '다른 직업 보기')}
@@ -776,6 +804,7 @@ function classPage(classId) {
         <p class="combat-text">${combatText(item.description)}</p>
         ${item.weaponImage ? '' : '<p class="weapon-note">무기 모델 이미지 준비 중</p>'}</div>
     </div>
+    ${skills.jump}
     ${skills.passive}
     <div class="class-guide-actions">
       ${guideAction(item.id)}
@@ -784,7 +813,7 @@ function classPage(classId) {
     </div>
     ${item.notes ? `<p class="skill-note"><strong>조작 안내</strong> ${escape(item.notes)}</p>` : ''}
     ${skills.active}
-    ${skillSection('공통 스킬', gameData.commonSkills || [])}
+    ${skills.common}
   </section>`;
   presentCodex(item);
   bindCodexPicker({ id: item.id });
@@ -920,6 +949,7 @@ function weaponDetail(weapon, catalog, section) {
         ${weapon.aliases?.length ? `<p class="weapon-note">다른 표기 · ${escape(weapon.aliases.join(', '))}</p>` : ''}
       </div>
     </div>
+    ${skills.jump}
     ${skills.passive}
     <div class="class-guide-actions guide-equipment-actions">
       ${guideAction('', equipment)}
@@ -1524,8 +1554,49 @@ function rulesPage(query) {
 }
 
 function notFound() {
-  if (atmosphere) delete atmosphere.dataset.scene;
+  setAtmosphereScene();
   main.innerHTML = `<section class="page">${titleBlock('페이지를 찾을 수 없습니다', '주소를 확인하거나 홈으로 돌아가세요.', '<a href="#/" class="button button-outline">홈으로</a>')}</section>`;
+}
+
+function setAtmosphereScene(next) {
+  if (!atmosphere || next === atmosphere.dataset.scene) return;
+
+  atmosphere.querySelector('.atmosphere-scene-outgoing')?.remove();
+  const layer = atmosphere.querySelector('.atmosphere-scene');
+  let outgoing;
+  if (next && atmosphere.dataset.scene && !reduceMotion.matches && layer?.animate) {
+    const previous = getComputedStyle(atmosphere);
+    if (previous.display !== 'none') {
+      outgoing = layer.cloneNode(false);
+      outgoing.classList.add('atmosphere-scene-outgoing');
+      outgoing.style.setProperty('--scene-image', previous.getPropertyValue('--scene-image'));
+      outgoing.style.setProperty('--scene-pan', getComputedStyle(layer, '::before').transform);
+      layer.after(outgoing);
+    }
+  }
+
+  if (next) atmosphere.dataset.scene = next;
+  else delete atmosphere.dataset.scene;
+  if (!outgoing) return;
+
+  const fade = () => {
+    if (!outgoing.isConnected) return;
+    const remove = () => outgoing.remove();
+    if (reduceMotion.matches) {
+      remove();
+      return;
+    }
+    outgoing.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-out', fill: 'forwards' })
+      .finished.then(remove, remove);
+  };
+  const sceneUrl = getComputedStyle(atmosphere).getPropertyValue('--scene-image').trim().match(/^url\("(.+)"\)$/)?.[1];
+  if (sceneUrl && typeof Image.prototype.decode === 'function') {
+    const art = new Image();
+    art.src = sceneUrl;
+    art.decode().then(fade, fade);
+  } else {
+    fade();
+  }
 }
 
 function render({ focus = false } = {}) {
@@ -1545,14 +1616,8 @@ function render({ focus = false } = {}) {
   const key = section || 'home';
   skillObserver?.disconnect();
   skillObserver = undefined;
-  if (atmosphere) {
-    atmosphere.style.removeProperty('--scene-tone');
-    if (atmosphericPages.has(key)) {
-      atmosphere.dataset.scene = key;
-    } else {
-      delete atmosphere.dataset.scene;
-    }
-  }
+  setAtmosphereScene(atmosphericPages.has(key) ? key : undefined);
+  atmosphere?.style.removeProperty('--scene-tone');
   for (const nav of document.querySelectorAll('[data-nav]')) {
     if (nav.dataset.nav === key || (nav.dataset.nav === 'weapons' && Object.hasOwn(equipmentCatalogs, key))) nav.setAttribute('aria-current', 'page');
     else nav.removeAttribute('aria-current');
@@ -1589,6 +1654,26 @@ document.querySelector('.skip').addEventListener('click', event => {
   event.preventDefault();
   main.focus();
 });
+const spotlightTargets = '.class-card, .catalog-category, .guide-row, .guide-picker-option, .home-library-card, .rulebook-card, .patch-change-link';
+let spotlightPointer;
+let spotlightFrame = 0;
+main.addEventListener('pointermove', event => {
+  if (!pointerEffects.matches || event.pointerType !== 'mouse') return;
+  const card = event.target.closest(spotlightTargets);
+  if (!card) return;
+  spotlightPointer = { card, x: event.clientX, y: event.clientY };
+  if (spotlightFrame) return;
+
+  spotlightFrame = requestAnimationFrame(() => {
+    spotlightFrame = 0;
+    const { card, x, y } = spotlightPointer;
+    spotlightPointer = undefined;
+    if (!card.isConnected || !card.matches(':hover')) return;
+    const bounds = card.getBoundingClientRect();
+    card.style.setProperty('--spotlight-x', `${x - bounds.left}px`);
+    card.style.setProperty('--spotlight-y', `${y - bounds.top}px`);
+  });
+}, { passive: true });
 document.addEventListener('keydown', event => {
   if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('input, textarea, select, [contenteditable]')) return;
   const input = main.querySelector('input[type="search"]');
@@ -1599,6 +1684,9 @@ document.addEventListener('keydown', event => {
 });
 window.addEventListener('hashchange', () => render({ focus: true }));
 window.addEventListener('popstate', () => render({ focus: true }));
+reduceMotion.addEventListener('change', () => {
+  if (reduceMotion.matches) atmosphere?.querySelector('.atmosphere-scene-outgoing')?.remove();
+});
 
 try {
   const catalogLoad = Promise.allSettled(Object.keys(equipmentCatalogs).map(async section => {
