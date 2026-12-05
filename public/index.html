@@ -33,7 +33,12 @@
         <a href="#/rules" data-nav="rules">룰북</a>
         <a href="#/patches" data-nav="patches">패치노트</a>
       </nav>
-      <a href="#/guides/new" class="button button-accent header-action"><span data-icon="pen"></span><span>공략 작성</span></a>
+      <div class="header-actions">
+        <button type="button" class="button header-search" data-global-search aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">
+          <span data-icon="search" aria-hidden="true"></span><span>통합 검색</span><kbd aria-hidden="true">Ctrl+K</kbd>
+        </button>
+        <a href="#/guides/new" class="button button-accent header-action"><span data-icon="pen"></span><span>공략 작성</span></a>
+      </div>
     </div>
   </header>
   <main id="main" class="shell" tabindex="-1">

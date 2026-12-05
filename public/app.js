@@ -67,7 +67,7 @@ const equipmentCatalogs = {
   relics: { route: '#/relics', label: '고대 유물', asset: 'relic-', featured: 'ercanis' },
   rifts: { route: '#/rifts', label: '균열 무기', asset: 'rift-', featured: 'steelline' },
 };
-const atmosphericPages = new Set(['home', 'guides', 'classes', 'class-guides', 'rules', 'patches', ...Object.keys(equipmentCatalogs)]);
+const atmosphericPages = new Set(['home', 'guides', 'classes', 'class-guides', 'rules', 'patches', 'compare', ...Object.keys(equipmentCatalogs)]);
 const equipmentData = new Map();
 let pageSequence = 0;
 let renderedUrl;
@@ -224,21 +224,22 @@ function updateGuidePicker(trigger, label, value, image, item) {
     ${icon('right')}`;
 }
 
-function openGuidePicker({ selected, emptyLabel, catalogs, allowCategory = false, choose }) {
+function openGuidePicker({ selected, emptyLabel, catalogs, allowCategory = false, includeClasses = false, choose }) {
   const equipment = Boolean(catalogs);
   let catalog = selected.catalog || catalogs?.[0] || '';
+  const title = includeClasses ? '비교 대상 선택' : equipment ? '장비 선택' : '직업 선택';
   const dialog = document.createElement('dialog');
   dialog.className = 'guide-picker';
   dialog.setAttribute('aria-labelledby', 'guide-picker-title');
   dialog.innerHTML = `<div class="guide-picker-head">
-    <h2 id="guide-picker-title">${equipment ? '장비 선택' : '직업 선택'}</h2>
+    <h2 id="guide-picker-title">${title}</h2>
     <button type="button" class="guide-picker-close" autofocus>닫기</button>
   </div><div class="guide-picker-body">
       <label class="directory-search guide-picker-search">${icon('search')}
-        <input type="search" placeholder="${equipment ? '장비 이름 검색' : '직업 이름 검색'}" aria-label="${equipment ? '장비 이름 검색' : '직업 이름 검색'}">
+        <input type="search" placeholder="${includeClasses ? '직업·장비 이름 검색' : equipment ? '장비 이름 검색' : '직업 이름 검색'}" aria-label="${includeClasses ? '직업·장비 이름 검색' : equipment ? '장비 이름 검색' : '직업 이름 검색'}">
       </label>
-      ${equipment ? `<div class="filters guide-picker-catalogs" role="group" aria-label="장비 종류">
-        ${catalogs.map(id => `<button type="button" class="filter" data-picker-catalog="${id}">${equipmentCatalogs[id].label}</button>`).join('')}
+      ${equipment ? `<div class="filters guide-picker-catalogs" role="group" aria-label="${includeClasses ? '비교 대상 분류' : '장비 종류'}">
+        ${catalogs.map(id => `<button type="button" class="filter" data-picker-catalog="${id}">${id === 'classes' ? '직업' : equipmentCatalogs[id].label}</button>`).join('')}
       </div>` : ''}
       <div class="guide-picker-actions">
         <button type="button" class="guide-picker-clear" data-picker-clear>${emptyLabel}</button>
@@ -255,12 +256,12 @@ function openGuidePicker({ selected, emptyLabel, catalogs, allowCategory = false
   const categoryButton = body.querySelector('[data-picker-category]');
 
   function drawOptions() {
-    const items = equipment ? equipmentData.get(catalog)?.weapons || [] : gameData.classes;
     const selection = equipmentCatalogs[catalog];
+    const items = selection ? equipmentData.get(catalog)?.weapons || [] : gameData.classes;
     const term = normalizeCatalogQuery(search.value);
     const matches = items.filter(item => [item.name, ...(item.aliases || [])].some(name => normalizeCatalogQuery(name).includes(term)));
     grid.innerHTML = matches.map(item => `<button type="button" class="guide-picker-option ${roleClass(item.roles[0])}" data-picker-id="${escape(item.id)}" aria-pressed="${selected.id === item.id && (!equipment || selected.catalog === catalog)}">
-          ${equipment ? equipmentArtwork(item, selection) : artwork(item)}
+          ${selection ? equipmentArtwork(item, selection) : artwork(item)}
           ${catalogName(item.name, item)}
         </button>`).join('');
     const message = matches.length ? `검색 결과 ${matches.length}개` : '검색 결과가 없습니다.';
@@ -317,10 +318,14 @@ function classGuidePath(id) {
   return '#/class-guides' + (id ? '/' + idPath(id) : '');
 }
 
+function compareAction(item) {
+  return `<a class="button button-outline compare-action" href="${comparePath(item)}">${icon('sword')} 스킬 비교</a>`;
+}
+
 function classCard(item, area) {
   const guides = area === 'guides';
   const href = guides ? classGuidePath(item.id) : '#/classes/' + idPath(item.id);
-  return `<a class="class-card ${roleClass(item.roles[0])}" href="${href}">
+  return `<a class="class-card ${roleClass(item.roles[0])}" href="${href}"${guides ? '' : ' data-codex-transition'}>
     ${artwork(item)}
     <div class="card-body">
       <div class="card-title"><h3>${catalogName(item.name, item)}</h3>${icon('right')}</div>
@@ -382,6 +387,7 @@ function homeSearchEntries() {
   return [
     ...gameData.classes.map(job => ({
       title: job.name, label: '직업 공략', path: classGuidePath(job.id), image: artworkSource(job), item: job,
+      aliases: [`${job.name} 공략`, ...(job.aliases || [])],
     })),
     ...Object.entries(equipmentCatalogs).flatMap(([id, catalog]) =>
       (equipmentData.get(id)?.weapons || []).map(gear => ({
@@ -391,20 +397,20 @@ function homeSearchEntries() {
   ];
 }
 
+function indexSearchEntries(entries) {
+  return entries.map(entry => ({ ...entry, terms: [entry.title, ...(entry.aliases || [])].map(normalizeCatalogQuery) }));
+}
+
+function rankSearchEntries(entries, query) {
+  if (!query) return [];
+  const rank = entry => entry.terms.includes(query) ? 0 : entry.terms.some(term => term.startsWith(query)) ? 1 : 2;
+  return entries.filter(entry => entry.terms.some(term => term.includes(query)))
+    .sort((first, second) => rank(first) - rank(second));
+}
+
 function bindHomeSearch(form, results) {
   const input = form.elements.q;
-  const entries = homeSearchEntries().map(entry => ({
-    ...entry,
-    terms: [entry.title, ...(entry.aliases || [])].map(normalizeCatalogQuery),
-  }));
-
-  function matches() {
-    const query = normalizeCatalogQuery(input.value);
-    if (!query) return [];
-    const rank = entry => entry.terms.includes(query) ? 0 : entry.terms.some(term => term.startsWith(query)) ? 1 : 2;
-    return entries.filter(entry => entry.terms.some(term => term.includes(query)))
-      .sort((first, second) => rank(first) - rank(second));
-  }
+  const entries = indexSearchEntries(homeSearchEntries());
 
   function guideSearchPath() {
     return '#/guides?q=' + idPath(input.value.trim());
@@ -416,7 +422,7 @@ function bindHomeSearch(form, results) {
       results.replaceChildren();
       return [];
     }
-    const found = matches();
+    const found = rankSearchEntries(entries, normalizeCatalogQuery(input.value));
     results.innerHTML = found.map(entry => `<a href="${entry.path}">
       <img src="${escape(assetUrl(entry.image))}" alt="" loading="lazy">
       <span><strong>${catalogName(entry.title, entry.item)}</strong><small>${entry.label}</small></span>${icon('right')}
@@ -447,6 +453,128 @@ function bindHomeSearch(form, results) {
     if (exact.length === 1 || found.length === 1) location.hash = (exact[0] || found[0]).path;
     else if (found.length) results.querySelector('a').focus();
     else location.hash = guideSearchPath();
+  });
+}
+
+function globalGuideEntries(guides) {
+  return indexSearchEntries(guides.filter(guide => !guide.localDraft).map(guide => {
+    const job = classById(guide.classId);
+    const selection = guide.equipment;
+    const gear = guideEquipment(selection?.catalog, selection?.id);
+    const image = job ? artworkSource(job) : gear ? equipmentImage(gear, equipmentCatalogs[selection.catalog]) : '/assets/pack-book-written.png';
+    return { title: guide.title, label: '등록된 공략', path: '#/guides/' + idPath(guide.id), image };
+  }));
+}
+
+function bindGlobalSearch() {
+  const trigger = document.querySelector('[data-global-search]');
+  if (!trigger) return;
+  const keyHint = trigger.querySelector('kbd');
+  if (keyHint && /Mac/i.test(navigator.userAgentData?.platform || navigator.platform)) keyHint.textContent = '⌘K';
+
+  const quickLinks = [
+    { title: '홈', path: '#/', image: '/assets/beryndia-vale.webp', aliases: ['미니베르디아'] },
+    ...homeLibrary.map(link => ({ ...link, image: '/assets/' + link.image })),
+    { title: '스킬 비교', path: comparePath(), image: '/assets/silver-sword.png', aliases: ['직업 비교', '장비 비교', '쿨타임 비교'] },
+    { title: '공략 작성', path: '#/guides/new', image: '/assets/pack-book-written.png' },
+  ].map(link => ({ ...link, label: '바로가기' }));
+  const entries = indexSearchEntries([
+    ...homeSearchEntries(),
+    ...gameData.classes.map(job => ({
+      title: job.name, label: '직업 도감', path: '#/classes/' + idPath(job.id), image: artworkSource(job), item: job,
+      aliases: [`${job.name} 스킬`, `${job.name} 도감`, ...(job.aliases || [])],
+    })),
+    ...quickLinks,
+    ...Object.entries(equipmentCatalogs).map(([id, catalog]) => {
+      const featured = guideEquipment(id, catalog.featured);
+      return { title: catalog.label + ' 도감', label: '바로가기', path: catalog.route,
+        image: featured ? equipmentImage(featured, catalog) : '/assets/pack-sword-gold.png' };
+    }),
+    ...gameData.rules.map(rule => ({
+      title: rule.title, label: '룰북', path: ruleChapterPath(rule.id), image: ruleChapterArtwork(rule),
+    })),
+  ]);
+  let guideEntries = globalGuideEntries(mergeGuides([]));
+  let guideRefreshPending = false;
+
+  const dialog = document.createElement('dialog');
+  dialog.className = 'global-search';
+  dialog.setAttribute('aria-labelledby', 'global-search-title');
+  dialog.innerHTML = `<div class="global-search-head">
+    <h2 id="global-search-title">통합 검색</h2>
+    <button type="button" class="global-search-close">닫기</button>
+  </div>
+  <label class="directory-search global-search-field">${icon('search')}
+    <input type="search" aria-label="통합 검색어" placeholder="직업, 장비, 공략 검색" aria-controls="global-search-results" autocomplete="off" autofocus>
+  </label>
+  <p class="global-search-status" role="status"></p>
+  <nav class="global-search-results" id="global-search-results" aria-label="검색 결과"></nav>`;
+  const input = dialog.querySelector('input');
+  const results = dialog.querySelector('.global-search-results');
+  const status = dialog.querySelector('[role="status"]');
+
+  function draw() {
+    const query = normalizeCatalogQuery(input.value);
+    const found = query ? rankSearchEntries([...entries, ...guideEntries], query) : quickLinks;
+    const shown = found.slice(0, 24);
+    results.innerHTML = shown.map(entry => `<a class="global-search-result" href="${escape(entry.path)}">
+      <img class="global-search-art" src="${escape(assetUrl(entry.image))}" alt="" loading="lazy">
+      <span><strong>${catalogName(entry.title, entry.item)}</strong><small>${escape(entry.label)}</small></span>${icon('right')}
+    </a>`).join('');
+    results.scrollTop = 0;
+    const count = found.length ? `검색 결과 ${found.length}개` : '일치하는 결과가 없습니다.';
+    status.textContent = query ? count + (shown.length < found.length ? ` · 상위 ${shown.length}개 표시` : '') : '빠른 이동';
+  }
+
+  function open() {
+    if (dialog.open) {
+      input.focus();
+      return;
+    }
+    input.value = '';
+    draw();
+    dialog.showModal();
+    if (localSite || guideRefreshPending) return;
+    guideRefreshPending = true;
+    fetchGuides().then(guides => {
+      guideEntries = globalGuideEntries(guides);
+      if (dialog.open && !results.contains(document.activeElement)) draw();
+    }).catch(() => {}).finally(() => { guideRefreshPending = false; });
+  }
+
+  input.addEventListener('input', draw);
+  dialog.querySelector('.global-search-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog || (event.target.closest('.global-search-result') && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey)) {
+      dialog.close();
+    }
+  });
+  dialog.addEventListener('keydown', event => {
+    if (event.isComposing) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      dialog.close();
+      return;
+    }
+    if (event.key === 'Enter' && event.target === input) {
+      event.preventDefault();
+      results.querySelector('a')?.click();
+    }
+    const direction = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (!direction || (event.target !== input && !results.contains(event.target))) return;
+    const links = [...results.querySelectorAll('a')];
+    if (!links.length) return;
+    event.preventDefault();
+    const current = links.indexOf(event.target);
+    const next = current < 0 ? (direction > 0 ? links[0] : links.at(-1)) : links[current + direction];
+    (next || input).focus();
+  });
+  document.body.append(dialog);
+  trigger.addEventListener('click', open);
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.isComposing || event.shiftKey || event.altKey || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
+    event.preventDefault();
+    open();
   });
 }
 
@@ -548,7 +676,7 @@ function classesPage(query, { guides = false } = {}) {
   main.innerHTML = `<section class="page catalog-page">
     ${titleBlock(guides ? '직업 공략' : '직업 도감', guides
       ? '직업별 스킬 연계, 스탯 배분, 실전 팁을 확인하세요.'
-      : '직업별 스킬 효과와 해금 레벨을 확인하세요.')}
+      : '직업별 스킬 효과와 해금 레벨을 확인하세요.', guides ? '' : compareAction())}
     <div class="catalog-controls">
       <label class="directory-search">${icon('search')}
         <input id="directory-search" type="search" aria-label="${searchLabel}" placeholder="${guides ? '직업 이름 검색' : searchLabel}" value="${escape(query.get('q'))}">
@@ -809,6 +937,7 @@ function classPage(classId) {
     <div class="class-guide-actions">
       ${guideAction(item.id)}
       <a class="button button-outline" href="${classGuidePath(item.id)}">이 직업의 공략 보기 ${icon('right')}</a>
+      ${compareAction({ catalog: 'classes', id: item.id })}
       ${shareControls()}
     </div>
     ${item.notes ? `<p class="skill-note"><strong>조작 안내</strong> ${escape(item.notes)}</p>` : ''}
@@ -830,7 +959,7 @@ function equipmentArtwork(weapon, catalog) {
 
 function weaponCard(weapon, catalog) {
   const hasPassive = equipmentSkillSet(weapon.skills).some(skill => skill.kind === 'passive');
-  return `<a class="class-card ${roleClass(weapon.roles[0])}" href="${catalog.route}/${idPath(weapon.id)}">
+  return `<a class="class-card ${roleClass(weapon.roles[0])}" href="${catalog.route}/${idPath(weapon.id)}" data-codex-transition>
     ${equipmentArtwork(weapon, catalog)}
     <div class="card-body">
       <div class="weapon-card-meta">
@@ -865,7 +994,7 @@ function weaponsIndex({ weapons, note }, query, catalog) {
   const options = values => ['전체', ...values].map(value => `<option>${escape(value)}</option>`).join('');
   main.innerHTML = `<section class="page catalog-page">
     ${titleBlock(catalog.label + ' 도감', '스킬 효과, 발동 방식과 재사용 시간을 확인하세요.',
-      '<a class="button button-outline" href="#/rules?chapter=advanced-paths">획득 방법</a>')}
+      `<div class="page-heading-actions">${compareAction()}<a class="button button-outline" href="#/rules?chapter=advanced-paths">획득 방법</a></div>`)}
     ${equipmentNavigation(catalog)}
     ${note ? `<p class="equipment-note">${escape(note)}</p>` : ''}
     <div class="catalog-controls equipment-controls">
@@ -954,6 +1083,7 @@ function weaponDetail(weapon, catalog, section) {
     <div class="class-guide-actions guide-equipment-actions">
       ${guideAction('', equipment)}
       <a class="button button-outline" href="${equipmentGuidePath(equipment)}">이 장비 공략 보기 ${icon('right')}</a>
+      ${compareAction(equipment)}
     </div>
     ${skills.active}
     ${weapon.note ? `<p class="info-line">${escape(weapon.note)}</p>` : ''}
@@ -1489,10 +1619,13 @@ function ruleChapterPath(id) {
   return '#/rules?chapter=' + idPath(id);
 }
 
-function ruleChapterImage(rule) {
+function ruleChapterArtwork(rule) {
   const painting = ruleArtwork[rule.id];
-  const path = painting ? `/assets/beryndia-${painting}.webp` : rule.image || '/assets/beryndia-archive.webp';
-  return escape(assetUrl(path));
+  return painting ? `/assets/beryndia-${painting}.webp` : rule.image || '/assets/beryndia-archive.webp';
+}
+
+function ruleChapterImage(rule) {
+  return escape(assetUrl(ruleChapterArtwork(rule)));
 }
 
 function rulesPage(query) {
@@ -1551,6 +1684,143 @@ function rulesPage(query) {
       </nav>
     </div>
   </section>`;
+}
+
+function comparePath(left, right) {
+  const params = new URLSearchParams();
+  for (const [side, selection] of Object.entries({ left, right })) {
+    if (selection?.catalog && selection.id) params.set(side, `${selection.catalog}:${selection.id}`);
+  }
+  return '#/compare' + (params.size ? '?' + params : '');
+}
+
+function comparisonSelection(value) {
+  if (!value?.includes(':')) return;
+  const [catalog, ...parts] = value.split(':');
+  const id = parts.join(':');
+  const item = catalog === 'classes' ? classById(id) : guideEquipment(catalog, id);
+  if (item) return { catalog, id, item };
+}
+
+function comparisonGroups(selections) {
+  const orderedInputs = ['패시브', ...inputOrder];
+  const groups = new Map(orderedInputs.map(input => [normalizeCatalogQuery(input), { input, left: [], right: [] }]));
+  const aliases = new Map(inputOrder.flatMap((input, index) => [
+    [normalizeCatalogQuery(skillInputs.get(input).label), normalizeCatalogQuery(input)],
+    [['l', 'r', 'ss', 'sl', 'sr'][index], normalizeCatalogQuery(input)],
+  ]));
+  for (const [side, selection] of Object.entries(selections)) {
+    if (!selection) continue;
+    const { catalog, item } = selection;
+    const skills = catalog === 'classes' ? item.skills : equipmentSkillSet(item.skills);
+    for (const skill of skills) {
+      const input = skill.kind === 'passive' ? '패시브' : skill.input || skill.trigger || '기타 조작';
+      const normalized = normalizeCatalogQuery(input);
+      const key = aliases.get(normalized) || normalized;
+      if (!groups.has(key)) groups.set(key, { input, left: [], right: [] });
+      groups.get(key)[side].push(skill);
+    }
+  }
+  return [...groups.values()].filter(group => group.left.length || group.right.length);
+}
+
+function comparisonPage(query) {
+  const selections = { left: comparisonSelection(query.get('left')), right: comparisonSelection(query.get('right')) };
+  const { left, right } = selections;
+  const validSides = Object.keys(selections);
+  const sideLabels = { left: '첫 번째 대상', right: '두 번째 대상' };
+  const catalogs = ['classes', ...guideCatalogs()];
+  const groups = left && right ? comparisonGroups(selections) : [];
+  const selectionHint = left || right ? '함께 비교할 대상을 선택하세요.' : '비교할 직업이나 장비를 두 개 선택하세요.';
+  document.title = '직업·장비 비교 | 미니베르디아';
+
+  function describeSide(side) {
+    const selection = selections[side];
+    if (!selection) return '';
+    const { item, catalog } = selection;
+    const catalogType = equipmentCatalogs[catalog];
+    const route = (catalogType?.route || '#/classes') + '/' + idPath(item.id);
+    return `<div class="compare-slot-actions">
+      <span>${catalogType?.label || '직업'}</span>
+      <a class="section-link" href="${route}" aria-label="${escape(item.name)} 도감 보기">도감 보기</a>
+      <button type="button" class="button button-outline" data-compare-clear="${side}" aria-label="${sideLabels[side]} 비우기">비우기</button>
+    </div>`;
+  }
+
+  function groupMarkup(group) {
+    const [first, second] = [group.left[0], group.right[0]];
+    const comparable = group.input !== '패시브' && group.left.length === 1 && group.right.length === 1 &&
+      [first, second].every(skill => !skill.condition && !skill.variants?.length && Number.isFinite(skill.cooldown) && skill.cooldown > 0);
+    const shorter = comparable && (first.cooldown < second.cooldown ? 'left' : second.cooldown < first.cooldown ? 'right' : '');
+    const label = skillInputs.get(group.input)?.label || group.input;
+    return `<section class="compare-group">
+      <h2 class="compare-group-heading">${escape(label)}</h2>
+      <div class="compare-pair">${validSides.map(side => {
+        const { item } = selections[side];
+        const skills = group[side];
+        const faster = shorter === side;
+        return `<div class="compare-cell${faster ? ' compare-shorter' : ''}">
+          <div class="compare-cell-head">
+            <p class="compare-cell-name">${catalogName(item.name, item)}</p>
+            ${faster ? '<span class="compare-cooldown-note">짧은 쿨타임</span>' : ''}
+          </div>
+          ${skills.length ? skills.map(skill => skillRow({ ...skill, input: '', trigger: '' })).join('') : '<p class="compare-missing">해당 스킬이 없습니다.</p>'}
+        </div>`;
+      }).join('')}</div>
+    </section>`;
+  }
+
+  main.innerHTML = `<section class="page comparison-page">
+    ${titleBlock('직업·장비 비교', '두 대상을 골라 조작별 스킬 효과와 쿨타임을 나란히 확인하세요.')}
+    <div class="compare-slots">${validSides.map(side => `<div class="compare-slot" data-compare-slot="${side}">
+      <button type="button" class="compare-picker guide-picker-trigger" data-compare-pick="${side}" aria-haspopup="dialog"></button>
+      ${describeSide(side)}
+    </div>`).join('')}</div>
+    <div class="compare-tools">
+      <button type="button" class="button button-outline" data-compare-swap${left || right ? '' : ' disabled'}>좌우 바꾸기</button>
+      <button type="button" class="button button-outline" data-compare-share${left || right ? '' : ' disabled'}>${icon('link')} 비교 링크 복사</button>
+      <p class="compare-share-status" role="status"></p>
+      <textarea class="compare-share-fallback" readonly hidden rows="2" aria-label="비교 링크"></textarea>
+    </div>
+    ${groups.length ? `<div class="compare-groups skill-section">${groups.map(groupMarkup).join('')}</div>` :
+      empty(selectionHint, '')}
+  </section>`;
+
+  function changeSide(side, selection) {
+    const next = { ...selections, [side]: selection };
+    location.hash = comparePath(next.left, next.right);
+  }
+
+  for (const side of validSides) {
+    const selection = selections[side];
+    const trigger = main.querySelector(`[data-compare-pick="${side}"]`);
+    const gear = equipmentCatalogs[selection?.catalog];
+    const item = selection?.item;
+    const image = item && (gear ? equipmentImage(item, gear) : artworkSource(item));
+    updateGuidePicker(trigger, sideLabels[side], item?.name || '직업·장비 선택', image, item);
+    trigger.addEventListener('click', () => openGuidePicker({
+      selected: selection || {}, catalogs, includeClasses: true, emptyLabel: '선택 비우기',
+      choose(next) { changeSide(side, next); },
+    }));
+    main.querySelector(`[data-compare-clear="${side}"]`)?.addEventListener('click', () => changeSide(side));
+  }
+  main.querySelector('[data-compare-swap]').addEventListener('click', () => { location.hash = comparePath(right, left); });
+  main.querySelector('[data-compare-share]').addEventListener('click', async () => {
+    const status = main.querySelector('.compare-share-status');
+    const fallback = main.querySelector('.compare-share-fallback');
+    const link = new URL(comparePath(left, right), localSite ? publicSite + '/' : location.href).href;
+    try {
+      await navigator.clipboard.writeText(link);
+      fallback.hidden = true;
+      status.textContent = '비교 링크를 복사했어요.';
+    } catch {
+      fallback.value = link;
+      fallback.hidden = false;
+      fallback.focus();
+      fallback.select();
+      status.textContent = '선택된 링크를 복사해 주세요.';
+    }
+  });
 }
 
 function notFound() {
@@ -1644,10 +1914,58 @@ function render({ focus = false } = {}) {
   } else if (Object.hasOwn(equipmentCatalogs, key)) weaponsPage(key, id, params, sequence);
   else if (key === 'rules' && !id) rulesPage(params);
   else if (key === 'patches') patchPage(id, params, sequence);
+  else if (key === 'compare' && !id) comparisonPage(params);
   else notFound();
   window.scrollTo(0, 0);
   if (focus) main.focus({ preventScroll: true });
 }
+
+let codexTransition;
+main.addEventListener('click', event => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const card = event.target.closest('a[data-codex-transition]');
+  if (!card || reduceMotion.matches || typeof document.startViewTransition !== 'function') return;
+  const thumbnail = card.querySelector('.card-art img');
+  if (!thumbnail?.complete || !thumbnail.naturalWidth) return;
+  if (codexTransition) {
+    codexTransition.skipTransition();
+    return;
+  }
+
+  const root = document.documentElement;
+  const origin = location.href;
+  const destination = card.hash;
+  let artwork;
+  thumbnail.style.viewTransitionName = 'codex-weapon';
+  root.classList.add('codex-art-transition');
+  const clear = () => {
+    thumbnail.style.removeProperty('view-transition-name');
+    artwork?.style.removeProperty('view-transition-name');
+    root.classList.remove('codex-art-transition');
+    codexTransition = undefined;
+  };
+
+  try {
+    codexTransition = document.startViewTransition(async () => {
+      if (location.href !== origin || !card.isConnected) return;
+      location.hash = destination;
+      render({ focus: true });
+      const detail = main.querySelector('.codex-detail');
+      detail?.classList.add('codex-art-arrived');
+      artwork = detail?.querySelector('.detail-heading .card-art img');
+      if (artwork?.src !== thumbnail.src) return;
+      artwork.style.viewTransitionName = 'codex-weapon';
+      artwork.loading = 'eager';
+      await artwork.decode().catch(() => {});
+    });
+  } catch {
+    clear();
+    return;
+  }
+  event.preventDefault();
+  codexTransition.ready.catch(() => {});
+  codexTransition.finished.then(clear, clear);
+});
 
 document.querySelectorAll('[data-icon]').forEach(node => { node.innerHTML = icon(node.dataset.icon); });
 document.querySelector('.skip').addEventListener('click', event => {
@@ -1685,7 +2003,9 @@ document.addEventListener('keydown', event => {
 window.addEventListener('hashchange', () => render({ focus: true }));
 window.addEventListener('popstate', () => render({ focus: true }));
 reduceMotion.addEventListener('change', () => {
-  if (reduceMotion.matches) atmosphere?.querySelector('.atmosphere-scene-outgoing')?.remove();
+  if (!reduceMotion.matches) return;
+  atmosphere?.querySelector('.atmosphere-scene-outgoing')?.remove();
+  codexTransition?.skipTransition();
 });
 
 try {
@@ -1693,6 +2013,7 @@ try {
     equipmentData.set(section, await request('/' + section + '.json'));
   }));
   [gameData] = await Promise.all([request('/game-data.json'), catalogLoad]);
+  bindGlobalSearch();
   render();
 } catch (error) {
   console.error(error);
