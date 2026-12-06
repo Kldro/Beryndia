@@ -18,6 +18,7 @@
       "/rules", "/rules/*",
       "/patches", "/patches/*",
       "/compare", "/compare/*",
+      "/practice", "/practice/*",
       "/previews/compare"
     ],
     "not_found_handling": "single-page-application"

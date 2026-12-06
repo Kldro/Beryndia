@@ -22,6 +22,7 @@ const lists = {
   rifts: ['균열 무기 도감', '균열 무기의 스킬과 특징을 확인하세요.', 'rift'],
   rules: ['미니베르디아 룰북', '경기 진행부터 장비 성장, 보스와 전쟁까지 필요한 규칙을 확인하세요.', 'archive'],
   compare: ['직업·장비 비교', '직업과 장비의 조작별 스킬, 쿨타임을 비교하세요.', 'training'],
+  practice: ['스킬 연습장', '직업과 장비를 선택해 입력과 스킬 쿨타임을 익혀 보세요.', 'training'],
   patches: ['패치노트', '직업과 장비의 최신 밸런스 변경 사항을 확인하세요.', 'observatory'],
 };
 const ruleArtwork = {
@@ -43,6 +44,11 @@ function catalogItem(section, id) {
   const entries = section === 'classes' ? gameData.classes : Object.hasOwn(equipmentArt, section) ? equipmentArt[section].items : [];
   const item = entries.find(entry => entry.id === id);
   return item ? { section, item } : undefined;
+}
+
+function catalogSelection(value) {
+  const separator = value.indexOf(':');
+  if (separator >= 0) return catalogItem(value.slice(0, separator), value.slice(separator + 1));
 }
 
 function itemArt({ section, item }) {
@@ -167,8 +173,7 @@ function comparisonMetadata(query) {
   for (const key of ['left', 'right']) {
     const value = query.get(key);
     if (!value) continue;
-    const separator = value.indexOf(':');
-    const selection = separator < 0 ? undefined : catalogItem(value.slice(0, separator), value.slice(separator + 1));
+    const selection = catalogSelection(value);
     if (!selection) return;
     params.set(key, `${selection.section}:${selection.item.id}`);
     selections.push(selection);
@@ -190,6 +195,21 @@ function comparisonMetadata(query) {
     description: `${types.join(' · ')} · 조작별 스킬 효과, 발동 조건과 쿨타임`,
     url,
     ...art,
+  };
+}
+
+function practiceMetadata(query) {
+  const value = query.get('item');
+  if (!value) return listMetadata('practice', canonicalUrl('practice'));
+
+  const selection = catalogSelection(value);
+  if (!selection) return;
+  const { item, section } = selection;
+  return {
+    title: `${item.name} 스킬 연습장 | ${siteName}`,
+    description: `${item.name}의 조작과 스킬 쿨타임을 익혀 보세요.`,
+    url: canonicalUrl('practice', undefined, new URLSearchParams({ item: `${section}:${item.id}` })),
+    ...itemArt(selection),
   };
 }
 
@@ -240,6 +260,7 @@ async function guideMetadata(id, readGuide) {
 async function pageMetadata(section, id, query, readGuide) {
   if (section === 'home') return id ? undefined : listMetadata(section, canonicalUrl(section));
   if (section === 'compare') return id ? undefined : comparisonMetadata(query);
+  if (section === 'practice') return id ? undefined : practiceMetadata(query);
   if (section === 'patches') {
     const patch = id ? patchNotes.entries.find(item => item.id === id) : patchNotes.entries[0];
     return patch ? patchMetadata(patch) : id ? undefined : listMetadata(section, canonicalUrl(section));

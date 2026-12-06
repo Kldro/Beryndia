@@ -58,7 +58,7 @@ const hexColor = /^#[0-9a-f]{6}$/i;
 const localSite = globalThis.beryndiaOffline;
 const publicSite = 'https://beryndia.tierroom-bb8916c91d92.workers.dev';
 const siteTitle = '미니베르디아 | 시즌 5 연습 가이드';
-const sharePathPattern = /^(?:\/|\/(?:(?:classes|class-guides|weapons|relics|rifts|guides|patches)(?:\/[^/]+)?|rules|compare)\/?)$/;
+const sharePathPattern = /^(?:\/|\/(?:(?:classes|class-guides|weapons|relics|rifts|guides|patches)(?:\/[^/]+)?|rules|compare|practice)\/?)$/;
 const useSharePaths = !localSite && (location.origin === publicSite || ['localhost', '127.0.0.1'].includes(location.hostname));
 const sharedGuides = location.hostname === 'kldro.github.io' ? globalThis.beryndiaSharedGuides : undefined;
 const directGuides = location.protocol === 'https:' ? globalThis.beryndiaGuideStore : undefined;
@@ -70,7 +70,7 @@ const equipmentCatalogs = {
   relics: { route: '#/relics', label: '고대 유물', asset: 'relic-', featured: 'ercanis' },
   rifts: { route: '#/rifts', label: '균열 무기', asset: 'rift-', featured: 'steelline' },
 };
-const atmosphericPages = new Set(['home', 'guides', 'classes', 'class-guides', 'rules', 'patches', 'compare', ...Object.keys(equipmentCatalogs)]);
+const atmosphericPages = new Set(['home', 'guides', 'classes', 'class-guides', 'rules', 'patches', 'compare', 'practice', ...Object.keys(equipmentCatalogs)]);
 const equipmentData = new Map();
 let pageSequence = 0;
 let renderedUrl;
@@ -79,6 +79,7 @@ let renderedPage;
 let entrySequence = 0;
 const pagePositions = new Map();
 let skillObserver;
+let practiceCleanup;
 
 function icon(name) {
   return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (icons[name] || '') + '</svg>';
@@ -443,12 +444,12 @@ function updateGuidePicker(trigger, label, value, image, item) {
     ${icon('right')}`;
 }
 
-function openGuidePicker({ selected, emptyLabel, catalogs, allowCategory = false, includeClasses = false, choose }) {
+function openGuidePicker({ selected, emptyLabel, catalogs, allowCategory = false, includeClasses = false, subject = '비교 대상', choose }) {
   const equipment = Boolean(catalogs);
   const tabs = includeClasses ? ['all', ...catalogs] : catalogs || [];
   let catalog = includeClasses ? 'all' : selected.catalog || catalogs?.[0] || '';
   const categoryLabel = id => id === 'all' ? '전체' : equipmentCatalogs[id]?.label || '직업';
-  const title = includeClasses ? '비교 대상 선택' : equipment ? '장비 선택' : '직업 선택';
+  const title = includeClasses ? subject + ' 선택' : equipment ? '장비 선택' : '직업 선택';
   const focusSearch = includeClasses && matchMedia('(pointer: fine)').matches;
   const dialog = document.createElement('dialog');
   dialog.className = 'guide-picker';
@@ -460,7 +461,7 @@ function openGuidePicker({ selected, emptyLabel, catalogs, allowCategory = false
       <label class="directory-search guide-picker-search">${icon('search')}
         <input type="search" placeholder="${includeClasses ? '직업·장비 이름 검색' : equipment ? '장비 이름 검색' : '직업 이름 검색'}" aria-label="${includeClasses ? '직업·장비 이름 검색' : equipment ? '장비 이름 검색' : '직업 이름 검색'}"${focusSearch ? ' autofocus' : ''}>
       </label>
-      ${equipment ? `<div class="filters guide-picker-catalogs" role="group" aria-label="${includeClasses ? '비교 대상 분류' : '장비 종류'}">
+      ${equipment ? `<div class="filters guide-picker-catalogs" role="group" aria-label="${includeClasses ? subject + ' 분류' : '장비 종류'}">
         ${tabs.map(id => `<button type="button" class="filter" data-picker-catalog="${id}">${categoryLabel(id)}</button>`).join('')}
       </div>` : ''}
       <div class="guide-picker-actions">
@@ -556,6 +557,15 @@ function classGuidePath(id) {
 
 function compareAction(item) {
   return `<a class="button button-outline compare-action" href="${comparePath(item)}">${icon('sword')} 스킬 비교</a>`;
+}
+
+function practicePath(selection) {
+  return '#/practice' + (selection?.catalog && selection.id
+    ? '?' + new URLSearchParams({ item: `${selection.catalog}:${selection.id}` }) : '');
+}
+
+function practiceAction(selection) {
+  return `<a class="button button-outline practice-action" href="${practicePath(selection)}">${icon('history')} 스킬 연습</a>`;
 }
 
 function classCard(item, area) {
@@ -711,6 +721,7 @@ function bindGlobalSearch() {
   const quickLinks = [
     { title: '홈', path: '#/', image: '/assets/beryndia-vale.webp', aliases: ['미니베르디아'] },
     ...homeLibrary.map(link => ({ ...link, image: '/assets/' + link.image })),
+    { title: '스킬 연습장', path: practicePath(), image: '/assets/beryndia-training.webp', aliases: ['쿨타임 연습', '스킬 연계', '연습 타이머'] },
     { title: '스킬 비교', path: comparePath(), image: '/assets/silver-sword.png', aliases: ['직업 비교', '장비 비교', '쿨타임 비교'] },
     { title: '공략 작성', path: '#/guides/new', image: '/assets/pack-book-written.png' },
   ].map(link => ({ ...link, label: '바로가기' }));
@@ -834,6 +845,7 @@ function homePage(sequence) {
             <nav id="home-search-results" class="home-search-results" aria-label="빠른 검색 결과" hidden></nav>
             <div class="hero-links">
               <button type="button" class="button button-outline home-class-picker" aria-haspopup="dialog">${icon('sword')} 직업 고르기</button>
+              ${practiceAction()}
             </div>
           </div>
         </section>
@@ -1174,6 +1186,7 @@ function classPage(classId) {
     <div class="class-guide-actions">
       ${guideAction(item.id)}
       <a class="button button-outline" href="${classGuidePath(item.id)}">이 직업의 공략 보기 ${icon('right')}</a>
+      ${practiceAction({ catalog: 'classes', id: item.id })}
       ${compareAction({ catalog: 'classes', id: item.id })}
       ${shareControls()}
     </div>
@@ -1321,6 +1334,7 @@ function weaponDetail(weapon, catalog, section) {
     <div class="class-guide-actions guide-equipment-actions">
       ${guideAction('', equipment)}
       <a class="button button-outline" href="${equipmentGuidePath(equipment)}">이 장비 공략 보기 ${icon('right')}</a>
+      ${practiceAction(equipment)}
       ${compareAction(equipment)}
       ${shareControls({ linkOnly: true })}
     </div>
@@ -1587,9 +1601,10 @@ async function guidePage(id, sequence) {
   const catalog = equipmentCatalogs[guide.equipment?.catalog];
   const gear = guideEquipment(guide.equipment?.catalog, guide.equipment?.id);
   const shortcuts = [
-    job && { item: job, label: '직업', route: '#/classes', image: artworkSource(job) },
-    gear && { item: gear, label: catalog.label, route: catalog.route, image: equipmentImage(gear, catalog) },
+    job && { item: job, catalog: 'classes', label: '직업', route: '#/classes', image: artworkSource(job) },
+    gear && { item: gear, catalog: guide.equipment.catalog, label: catalog.label, route: catalog.route, image: equipmentImage(gear, catalog) },
   ].filter(Boolean);
+  const training = shortcuts[0];
   const date = dateLabel(guide.createdAt);
   const draft = guide.localDraft ? sharedGuides.createDraft(guide) : undefined;
   const shareable = !guide.localDraft && (bundled || (!localSite && !directGuides && !sharedGuides));
@@ -1620,7 +1635,10 @@ async function guidePage(id, sequence) {
     <div class="guide-reading-layout">
       ${hasContext ? `<aside class="guide-reading-context" aria-label="공략의 직업·장비 및 스탯">
         ${shortcuts.length ? `<section class="guide-reading-loadout">
-          <h2>관련 도감</h2>
+          <div class="guide-reading-loadout-head">
+            <h2>관련 도감</h2>
+            <a class="section-link" href="${practicePath({ catalog: training.catalog, id: training.item.id })}">${escape(training.item.name)} 연습 ${icon('right')}</a>
+          </div>
           <ul>${shortcuts.map(({ item, label, route, image }) => `<li>
             <a class="guide-reading-shortcut ${roleClass(item.roles[0])}" href="${appHref(route + '/' + idPath(item.id))}">
               <img src="${escape(assetUrl(image))}" alt="" width="42" height="42">
@@ -2205,6 +2223,231 @@ function comparisonPage(query) {
   });
 }
 
+function practicePage(query) {
+  const selection = comparisonSelection(query.get('item'));
+  const item = selection?.item;
+  const catalog = equipmentCatalogs[selection?.catalog];
+  const image = item && (catalog ? equipmentImage(item, catalog) : artworkSource(item));
+  const codexPath = item && (catalog?.route || '#/classes') + '/' + idPath(item.id);
+  const skills = !item ? [] : catalog ? equipmentSkillSet(item.skills) : item.skills;
+  const available = skill => skill.kind !== 'passive' && skillInputs.has(skill.input) &&
+    Number.isFinite(skill.cooldown) && skill.cooldown > 0 &&
+    !skill.condition && !skill.cooldownNote && !skill.cooldownAlternatives?.length;
+  const playable = skills.filter(available);
+  const references = skills.filter(skill => !available(skill));
+  const shortcutPreference = 'beryndia-practice-shortcuts';
+  let shortcutsEnabled = true;
+  try { shortcutsEnabled = sessionStorage.getItem(shortcutPreference) !== 'off'; } catch {}
+  document.title = (item ? `${item.name} 스킬 연습장` : '스킬 연습장') + ' | 미니베르디아';
+
+  main.innerHTML = `<section class="page practice-page" data-shortcuts="${shortcutsEnabled ? 'on' : 'off'}">
+    <header class="practice-hero">
+      <div class="practice-intro">
+        <h1>스킬 연습장</h1>
+        <p>도감의 고정 쿨타임을 기준으로 버튼이나 숫자 키로 스킬을 연습하세요.</p>
+      </div>
+      <div class="practice-selection">
+        <button type="button" class="guide-picker-trigger practice-picker" aria-haspopup="dialog"></button>
+        ${item ? `<div class="practice-selection-actions">
+          <a class="section-link" href="${appHref(codexPath)}">${escape(item.name)} 도감 보기 ${icon('right')}</a>
+          ${shareControls({ linkOnly: true })}
+        </div>` : ''}
+      </div>
+    </header>
+    ${item ? `<div class="practice-dashboard">
+      <section class="practice-training" aria-labelledby="practice-skill-title">
+        <div class="practice-controls">
+          <h2 id="practice-skill-title">스킬 사용</h2>
+          ${playable.length ? `<div class="practice-control-actions">
+            <button type="button" class="button button-outline practice-key-toggle" aria-label="숫자 키" aria-pressed="${shortcutsEnabled}">숫자 키 <span aria-hidden="true">${shortcutsEnabled ? '켜짐' : '꺼짐'}</span></button>
+            <button type="button" class="button button-outline practice-reset" disabled>연습 초기화</button>
+          </div>` : ''}
+        </div>
+        ${playable.length ? `<ul class="practice-grid">${playable.map((skill, index) => {
+          const key = index < 9 ? index + 1 : '';
+          const input = skillInputs.get(skill.input).label;
+          return `<li class="practice-skill" data-state="ready">
+            <button type="button" class="practice-cast" aria-disabled="false"${key && shortcutsEnabled ? ` aria-keyshortcuts="${key}"` : ''}
+              aria-label="${escape(`${input} ${skill.name}, 쿨타임 ${comparisonTime(skill.cooldown)}`)}">
+              <kbd class="practice-key" aria-hidden="true">${key}</kbd>
+              <span class="practice-input">${escape(input)}</span>
+              <strong class="practice-skill-name">${escape(skill.name)}</strong>
+              <span class="practice-timer" aria-hidden="true">준비 · ${comparisonTime(skill.cooldown)}</span>
+            </button>
+            <progress class="practice-meter" aria-label="${escape(skill.name)} 쿨타임 진행률" max="100" value="100"></progress>
+          </li>`;
+        }).join('')}</ul>` : '<p class="practice-empty">이 대상에는 연습할 고정 쿨타임 스킬이 없습니다.</p>'}
+        <p class="visually-hidden" role="status" data-practice-feedback></p>
+      </section>
+      ${playable.length ? `<section class="practice-history" aria-labelledby="practice-history-title">
+        <h2 id="practice-history-title">연습 기록</h2>
+        <dl class="practice-stats">
+          <div><dt>총 사용</dt><dd data-practice-count>0회</dd></div>
+          <div><dt>사용 가능</dt><dd data-practice-ready>${playable.length}개</dd></div>
+          <div><dt>연습 시간</dt><dd data-practice-elapsed>0:00</dd></div>
+        </dl>
+        <h3>최근 사용</h3>
+        <p class="practice-empty" data-practice-empty>아직 사용한 스킬이 없습니다.</p>
+        <ol class="practice-log" aria-label="최근에 사용한 스킬"></ol>
+      </section>` : ''}
+    </div>
+    ${references.length ? `<section class="practice-reference skill-section">
+      <h2>참고 스킬</h2>
+      <div class="skill-list">${references.map(skill => {
+        const notes = [
+          skill.kind === 'passive' && '패시브',
+          ...(skill.cooldownAlternatives || []).map(({ label, cooldown }) => label + ' · ' + comparisonTime(cooldown)),
+          skill.cooldownNote,
+          skill.kind !== 'passive' && !Number.isFinite(skill.cooldown) && !skill.cooldownAlternatives?.length && '쿨타임 미표기',
+        ].filter(Boolean);
+        return `<div>${skillRow(skill)}${notes.length ? `<div class="practice-reference-note">
+          ${notes.map(note => `<p>${escape(note)}</p>`).join('')}
+        </div>` : ''}</div>`;
+      }).join('')}</div>
+    </section>` : ''}` :
+      `<p class="practice-empty">${query.has('item') ? '연습 대상을 찾을 수 없습니다. 다른 직업이나 장비를 선택하세요.' : '연습할 직업이나 장비를 선택하세요.'}</p>`}
+  </section>`;
+
+  const page = main.querySelector('.practice-page');
+  const picker = page.querySelector('.practice-picker');
+  updateGuidePicker(picker, item ? catalog?.label || '직업' : '연습 대상', item?.name || '직업·장비 선택', image, item);
+  picker.addEventListener('click', () => openGuidePicker({
+    selected: selection || {}, catalogs: ['classes', ...guideCatalogs()], includeClasses: true,
+    subject: '연습 대상', emptyLabel: '선택 비우기',
+    choose(next) {
+      if (goToRoute(practicePath(next))) main.querySelector('.practice-picker')?.focus({ preventScroll: true });
+    },
+  }));
+  if (item) {
+    const path = practicePath(selection);
+    bindShareControls(path.slice(1));
+    bindLibraryPage({ path, title: item.name, label: '스킬 연습장', image });
+  }
+  if (!playable.length) return;
+
+  const rows = [...page.querySelectorAll('.practice-skill')].map((element, index) => ({
+    element, skill: playable[index], readyAt: 0,
+    button: element.querySelector('.practice-cast'), timer: element.querySelector('.practice-timer'),
+    meter: element.querySelector('.practice-meter'), duration: playable[index].cooldown * 1000,
+  }));
+  const reset = page.querySelector('.practice-reset');
+  const keyToggle = page.querySelector('.practice-key-toggle');
+  const status = page.querySelector('[data-practice-feedback]');
+  const countLabel = page.querySelector('[data-practice-count]');
+  const readyLabel = page.querySelector('[data-practice-ready]');
+  const elapsedLabel = page.querySelector('[data-practice-elapsed]');
+  const historyEmpty = page.querySelector('[data-practice-empty]');
+  const historyList = page.querySelector('.practice-log');
+  const recent = [];
+  let count = 0;
+  let startedAt = null;
+  let ticker;
+
+  function elapsedText(milliseconds, showTenths = false) {
+    const seconds = Math.floor(milliseconds / 1000);
+    const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    return showTenths ? clock + '.' + Math.floor(milliseconds / 100) % 10 : clock;
+  }
+
+  function paintTimers(now, announce = false) {
+    let ready = 0;
+    const completed = [];
+    for (const row of rows) {
+      const remaining = Math.max(0, row.readyAt - now);
+      const state = remaining > 0 ? 'counting' : 'ready';
+      if (row.element.dataset.state !== state) {
+        row.element.dataset.state = state;
+        row.button.setAttribute('aria-disabled', String(remaining > 0));
+        if (state === 'ready') completed.push(row.skill.name);
+      }
+      if (state === 'ready') ready++;
+      const text = remaining ? `${Math.ceil(remaining / 10) / 100}초` : '준비 · ' + comparisonTime(row.skill.cooldown);
+      if (row.timer.textContent !== text) row.timer.textContent = text;
+      const progress = (1 - remaining / row.duration) * 100;
+      if (row.meter.value !== progress) row.meter.value = progress;
+    }
+    const elapsed = elapsedText(startedAt === null ? 0 : now - startedAt);
+    if (readyLabel.textContent !== ready + '개') readyLabel.textContent = ready + '개';
+    if (elapsedLabel.textContent !== elapsed) elapsedLabel.textContent = elapsed;
+    if (announce && completed.length) status.textContent = completed.join(', ') + ' 사용 가능';
+  }
+
+  function paintHistory() {
+    countLabel.textContent = count + '회';
+    historyEmpty.hidden = recent.length > 0;
+    historyList.innerHTML = recent.map(({ name, elapsed }) =>
+      `<li><span>${escape(name)}</span><time datetime="PT${Math.floor(elapsed / 100) / 10}S">${elapsedText(elapsed, true)}</time></li>`).join('');
+  }
+
+  function cast(row) {
+    const now = performance.now();
+    if (row.readyAt > now) return;
+    startedAt ??= now;
+    row.readyAt = now + row.duration;
+    count++;
+    recent.unshift({ name: row.skill.name, elapsed: now - startedAt });
+    if (recent.length > 6) recent.pop();
+    paintHistory();
+    paintTimers(now);
+    status.textContent = `${row.skill.name} 사용. 쿨타임 ${comparisonTime(row.skill.cooldown)}`;
+    reset.disabled = false;
+    ticker ??= setInterval(() => paintTimers(performance.now(), true), 100);
+  }
+
+  function stopTicker() {
+    clearInterval(ticker);
+    ticker = undefined;
+  }
+
+  function onShortcut(event) {
+    if (!shortcutsEnabled || event.defaultPrevented || event.repeat || event.isComposing || event.ctrlKey || event.metaKey ||
+        event.altKey || event.shiftKey || event.target.isContentEditable ||
+        event.target.closest?.('input, textarea, select, [role="textbox"]') ||
+        document.querySelector('dialog[open]') || !/^[1-9]$/.test(event.key)) return;
+    const row = rows[Number(event.key) - 1];
+    if (row) {
+      event.preventDefault();
+      cast(row);
+    }
+  }
+
+  for (const row of rows) {
+    row.button.addEventListener('click', () => cast(row));
+    row.button.addEventListener('keydown', event => {
+      if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
+    });
+  }
+  keyToggle.addEventListener('click', () => {
+    shortcutsEnabled = !shortcutsEnabled;
+    const state = shortcutsEnabled ? 'on' : 'off';
+    page.dataset.shortcuts = state;
+    keyToggle.setAttribute('aria-pressed', String(shortcutsEnabled));
+    keyToggle.querySelector('span').textContent = shortcutsEnabled ? '켜짐' : '꺼짐';
+    rows.slice(0, 9).forEach(({ button }, index) => {
+      if (shortcutsEnabled) button.setAttribute('aria-keyshortcuts', String(index + 1));
+      else button.removeAttribute('aria-keyshortcuts');
+    });
+    try { sessionStorage.setItem(shortcutPreference, state); } catch {}
+  });
+  reset.addEventListener('click', () => {
+    stopTicker();
+    startedAt = null;
+    count = 0;
+    recent.length = 0;
+    for (const row of rows) row.readyAt = 0;
+    paintTimers(performance.now());
+    paintHistory();
+    status.textContent = '연습 기록을 초기화했습니다.';
+    if (document.activeElement === reset) rows[0].button.focus();
+    reset.disabled = true;
+  });
+  document.addEventListener('keydown', onShortcut);
+  return () => {
+    stopTicker();
+    document.removeEventListener('keydown', onShortcut);
+  };
+}
+
 function notFound() {
   setAtmosphereScene();
   main.innerHTML = `<section class="page">${titleBlock('페이지를 찾을 수 없습니다', '주소를 확인하거나 홈으로 돌아가세요.', '<a href="#/" class="button button-outline">홈으로</a>')}</section>`;
@@ -2256,6 +2499,8 @@ function render({ focus = false, restoreScroll = false } = {}) {
   const entry = historyEntry();
   if (focus && renderedUrl === location.href && renderedEntry === entry) return;
   rememberPosition();
+  practiceCleanup?.();
+  practiceCleanup = undefined;
   const sequence = ++pageSequence;
   const pathname = location.pathname.replace(/\/$/, '') || '/';
   const shareRoute = sharePathPattern.test(pathname) ? pathname + location.search : '';
@@ -2307,6 +2552,7 @@ function render({ focus = false, restoreScroll = false } = {}) {
   else if (key === 'rules' && !id) rulesPage(params);
   else if (key === 'patches') pending = patchPage(id, params, sequence);
   else if (key === 'compare' && !id) comparisonPage(params);
+  else if (key === 'practice' && !id) practiceCleanup = practicePage(params);
   else notFound();
   restorePagePosition(position, focus, pending, sequence);
 }
