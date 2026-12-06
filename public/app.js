@@ -10,6 +10,9 @@ const icons = {
   download: '<path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/>',
   pen: '<path d="m5 15-1 5 5-1L20 8l-4-4L5 15Zm8.6-8.6 4 4"/>',
   guide: '<path d="M6 3h9l4 4v14H6V3Zm8 0v5h5M9 12h7m-7 4h7"/>',
+  bookmark: '<path d="M6 4h12v16l-6-4-6 4z"/>',
+  'bookmark-remove': '<path d="M6 4h12v16l-6-4-6 4zM9.5 10h5"/>',
+  history: '<path d="M4 12a8 8 0 1 1 3 6.2M4 6v6h6m2-5v5l3 2"/>',
   spark: '<path d="M12 2.5 13.9 9l6.6 3-6.6 2.5L12 21l-2-6.5L3.5 12 10 9 12 2.5Z"/>',
   'mouse-left': '<rect x="6" y="2.5" width="12" height="19" rx="6"/><path d="M12 3v7M6 10h12"/><path d="M12 3a6 6 0 0 0-6 6v1h6Z" fill="currentColor" stroke="none"/>',
   'mouse-right': '<rect x="6" y="2.5" width="12" height="19" rx="6"/><path d="M12 3v7M6 10h12"/><path d="M12 3a6 6 0 0 1 6 6v1h-6Z" fill="currentColor" stroke="none"/>',
@@ -71,6 +74,10 @@ const atmosphericPages = new Set(['home', 'guides', 'classes', 'class-guides', '
 const equipmentData = new Map();
 let pageSequence = 0;
 let renderedUrl;
+let renderedEntry;
+let renderedPage;
+let entrySequence = 0;
+const pagePositions = new Map();
 let skillObserver;
 
 function icon(name) {
@@ -116,8 +123,37 @@ function goToRoute(path) {
 }
 
 function replaceRoute(path) {
-  history.replaceState(null, '', appHref(path));
+  history.replaceState(history.state, '', appHref(path));
   renderedUrl = location.href;
+}
+
+function historyEntry() {
+  if (history.state?.beryndiaEntry) return history.state.beryndiaEntry;
+  const entry = `${performance.timeOrigin}:${++entrySequence}`;
+  history.replaceState({ ...history.state, beryndiaEntry: entry }, '');
+  return entry;
+}
+
+function rememberPosition() {
+  if (!renderedEntry) return;
+  const focused = document.activeElement?.closest('main a[href]');
+  pagePositions.set(renderedEntry, { y: window.scrollY, href: focused?.getAttribute('href') });
+}
+
+function restorePagePosition(position, focus, pending, sequence) {
+  const locateLink = () => position?.href && [...main.querySelectorAll('a[href]')].find(link =>
+    appHref(link.getAttribute('href')) === appHref(position.href));
+  const link = locateLink();
+  if (focus) (link || main).focus({ preventScroll: true });
+  window.scrollTo({ top: position?.y || 0, behavior: 'instant' });
+  if (!position || !pending || (window.scrollY >= position.y - 1 && (!position.href || link))) return;
+
+  const initialY = window.scrollY;
+  pending.then(() => {
+    if (sequence !== pageSequence || Math.abs(window.scrollY - initialY) > 1) return;
+    if (document.activeElement === main) locateLink()?.focus({ preventScroll: true });
+    window.scrollTo({ top: position.y, behavior: 'instant' });
+  }).catch(() => {});
 }
 
 function enablePublicLinks() {
@@ -162,8 +198,145 @@ function assetUrl(path) {
   return localSite?.assets[path] || path;
 }
 
+const libraryKey = 'beryndia-library-v1';
+
+function readLibrary(value) {
+  const empty = { saved: [], recent: [] };
+  try {
+    const data = JSON.parse(value ?? localStorage.getItem(libraryKey));
+    if (!data) return empty;
+    const valid = entry => typeof entry?.path === 'string' && entry.path.startsWith('#/') &&
+      sharePathPattern.test(entry.path.slice(1).split('?')[0]) &&
+      typeof entry.title === 'string' && typeof entry.label === 'string' &&
+      typeof entry.image === 'string' && /^\/assets\/[\w.-]+\.(?:png|jpe?g|webp)$/i.test(entry.image);
+    for (const key of ['saved', 'recent']) {
+      if (Array.isArray(data[key])) empty[key] = data[key].filter(valid);
+    }
+  } catch {
+    return empty;
+  }
+  return empty;
+}
+
+let library = readLibrary();
+
+function saveLibrary() {
+  try {
+    localStorage.setItem(libraryKey, JSON.stringify(library));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function bookmarkButton() {
+  return `<button type="button" class="button button-outline bookmark-toggle" data-bookmark aria-label="보관" aria-pressed="false">${icon('bookmark')} <span>보관</span></button>`;
+}
+
+function syncBookmark(button, path) {
+  const saved = library.saved.some(page => page.path === path);
+  button.setAttribute('aria-pressed', String(saved));
+  button.querySelector('span').textContent = saved ? '보관됨' : '보관';
+}
+
+function bindLibraryPage(entry) {
+  const button = main.querySelector('[data-bookmark]');
+  if (!button) return;
+  button.dataset.bookmark = entry.path;
+  if (library.recent[0]?.path !== entry.path || library.recent[0]?.title !== entry.title) {
+    library.recent = [entry, ...library.recent.filter(page => page.path !== entry.path)].slice(0, 12);
+    saveLibrary();
+  }
+  syncBookmark(button, entry.path);
+  button.addEventListener('click', () => {
+    const removing = button.getAttribute('aria-pressed') === 'true';
+    library.saved = library.saved.filter(page => page.path !== entry.path);
+    if (!removing) library.saved.unshift(entry);
+    const stored = saveLibrary();
+    syncBookmark(button, entry.path);
+    document.querySelector('#library-status').textContent = removing ? '보관을 해제했어요.' :
+      stored ? '내 보관함에 추가했어요.' : '이 탭에서 보관했어요.';
+  });
+}
+
+function bindLibrary() {
+  const trigger = document.querySelector('[data-library-open]');
+  const dialog = document.createElement('dialog');
+  dialog.className = 'global-search personal-library';
+  dialog.setAttribute('aria-labelledby', 'library-title');
+  dialog.innerHTML = `<div class="global-search-head">
+    <h2 id="library-title"><img src="${escape(assetUrl('/assets/pack-book-written.png'))}" alt="">내 보관함</h2>
+    <button type="button" class="global-search-close" autofocus>닫기</button>
+  </div>
+  <div class="library-tabs" role="group" aria-label="보관함 보기">
+    <button type="button" class="button" data-library-view="saved" aria-pressed="true">${icon('bookmark')} 보관한 페이지</button>
+    <button type="button" class="button" data-library-view="recent" aria-pressed="false">${icon('history')} 최근 본 페이지</button>
+  </div>
+  <p class="visually-hidden" role="status"></p>
+  <div class="global-search-results library-results"></div>`;
+  const views = [...dialog.querySelectorAll('[data-library-view]')];
+  const results = dialog.querySelector('.library-results');
+  const status = dialog.querySelector('[role="status"]');
+  let view = 'saved';
+
+  function draw() {
+    const saved = view === 'saved';
+    views.forEach(button => button.setAttribute('aria-pressed', String(view === button.dataset.libraryView)));
+    results.innerHTML = library[view].map(({ path, title, label, image }, index) =>
+      `<div class="library-row"><a class="global-search-result" href="${escape(path)}">
+        <img class="global-search-art" src="${escape(assetUrl(image))}" alt="" loading="lazy">
+        <span><strong>${escape(title)}</strong><small>${escape(label)}</small></span>${icon('right')}
+      </a>${saved ? `<button type="button" class="library-remove" data-library-remove="${index}" aria-label="${escape(title)} 보관 해제" title="보관 해제">${icon('bookmark-remove')}</button>` : ''}</div>`
+    ).join('') || (saved ? empty('보관한 페이지가 없어요', '공략이나 도감에서 보관 버튼을 눌러 담아 보세요.') :
+      empty('최근 본 페이지가 없어요', '읽었던 공략과 도감을 여기에서 다시 열 수 있어요.'));
+  }
+
+  trigger.addEventListener('click', () => {
+    if (dialog.open) return;
+    status.textContent = '';
+    draw();
+    dialog.showModal();
+  });
+  dialog.querySelector('.global-search-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog) dialog.close();
+    const link = event.target.closest('a');
+    if (link && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) dialog.close();
+    const tab = event.target.closest('[data-library-view]');
+    if (tab && view !== tab.dataset.libraryView) {
+      view = tab.dataset.libraryView;
+      draw();
+      results.scrollTop = 0;
+    }
+    const remove = event.target.closest('[data-library-remove]');
+    if (!remove) return;
+    const index = Number(remove.dataset.libraryRemove);
+    const [removed] = library.saved.splice(index, 1);
+    saveLibrary();
+    draw();
+    const next = results.querySelectorAll('[data-library-remove]');
+    (next[Math.min(index, next.length - 1)] || views[0]).focus({ preventScroll: true });
+    status.textContent = `${removed.title} 보관을 해제했어요.`;
+    const bookmark = main.querySelector('[data-bookmark]');
+    if (bookmark) syncBookmark(bookmark, bookmark.dataset.bookmark);
+  });
+  window.addEventListener('storage', event => {
+    if (event.key !== libraryKey && event.key !== null) return;
+    library = readLibrary(event.newValue);
+    const bookmark = main.querySelector('[data-bookmark]');
+    if (bookmark) syncBookmark(bookmark, bookmark.dataset.bookmark);
+    if (dialog.open) {
+      const index = [...results.querySelectorAll('a, button')].indexOf(document.activeElement);
+      draw();
+      if (index > -1) (results.querySelectorAll('a, button')[index] || views.find(button => button.dataset.libraryView === view)).focus();
+    }
+  });
+  document.body.append(dialog);
+}
+
 function shareControls({ linkOnly = false } = {}) {
-  return `<div class="share-controls" role="group" aria-label="공유">
+  return `<div class="share-controls" role="group" aria-label="공유 및 보관">
+    ${bookmarkButton()}
     ${linkOnly ? '' : `<button type="button" class="button button-outline" data-share="message">${icon('copy')} 메시지 복사</button>`}
     <button type="button" class="button button-outline" data-share="link">${icon('link')} 링크 복사</button>
     <p class="share-status" role="status"></p>
@@ -636,6 +809,7 @@ function bindGlobalSearch() {
   trigger.addEventListener('click', open);
   document.addEventListener('keydown', event => {
     if (event.defaultPrevented || event.isComposing || event.shiftKey || event.altKey || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
+    if (!dialog.open && document.querySelector('dialog[open]')) return;
     event.preventDefault();
     open();
   });
@@ -1009,6 +1183,7 @@ function classPage(classId) {
   </section>`;
   presentCodex(item);
   bindCodexPicker({ id: item.id });
+  bindLibraryPage({ path: '#/classes/' + idPath(item.id), title: item.name, label: '직업 도감', image: artworkSource(item) });
   bindShareControls('/classes/' + idPath(item.id), classShareMessage(item));
 }
 
@@ -1154,6 +1329,7 @@ function weaponDetail(weapon, catalog, section) {
   </section>`;
   presentCodex(weapon);
   bindCodexPicker(equipment);
+  bindLibraryPage({ path: catalog.route + '/' + idPath(weapon.id), title: weapon.name, label: catalog.label, image: equipmentImage(weapon, catalog) });
   bindShareControls(catalog.route.slice(1) + '/' + idPath(weapon.id));
 }
 
@@ -1397,22 +1573,30 @@ async function guidePage(id, sequence) {
   }
   if (sequence !== pageSequence) return;
   if (!guide) return notFound();
-  const build = guideBuild(guide);
-  const metadata = [guide.author, dateLabel(guide.createdAt)].filter(Boolean);
+  const job = classById(guide.classId);
+  const catalog = equipmentCatalogs[guide.equipment?.catalog];
+  const gear = guideEquipment(guide.equipment?.catalog, guide.equipment?.id);
+  const shortcuts = [
+    job && { item: job, label: '직업', route: '#/classes', image: artworkSource(job) },
+    gear && { item: gear, label: catalog.label, route: catalog.route, image: equipmentImage(gear, catalog) },
+  ].filter(Boolean);
+  const date = dateLabel(guide.createdAt);
   const draft = guide.localDraft ? sharedGuides.createDraft(guide) : undefined;
   const shareable = !guide.localDraft && (bundled || (!localSite && !directGuides && !sharedGuides));
+  const guidePath = '/guides/' + idPath(guide.id);
   const stats = Object.entries(guideStats).filter(([key]) => Number.isSafeInteger(guide.stats?.[key]) && guide.stats[key] >= 0);
-  main.innerHTML = `<article class="page page-narrow">
-    ${build.gearName ? backLink(equipmentGuidePath(guide.equipment), '장비 공략으로') : guide.classId ? backLink(classGuidePath(guide.classId), '직업 공략으로') : backLink('#/guides', '공략 게시판으로')}
-    <div class="page-heading"><h1>${escape(guide.title)}</h1>${shareable ? shareControls({ linkOnly: true }) : ''}</div>
-    <p class="article-meta">${escape(metadata.join(' · '))}</p>
-    ${guide.classId || build.gearName ? `<section class="guide-build">
-      <h2>${guide.classId && build.gearName ? '사용 조합' : '사용 장비'}</h2>
-      <div class="guide-build-preview ${build.tone}">${build.images}${build.name}</div>
-    </section>` : ''}
-    ${stats.length ? `<section class="guide-build"><h2>스탯 배분</h2><dl class="stat-grid">
-      ${stats.map(([key, label]) => `<div class="stat-${key}"><dt>${label}</dt><dd>${guide.stats[key].toLocaleString('ko-KR')}</dd></div>`).join('')}
-    </dl></section>` : ''}
+  const hasContext = shortcuts.length || stats.length;
+  const paragraphs = escape(guide.body).replace(/\r\n?/g, '\n').replace(/\n(?:[ \t]*\n)+/g, '$&</p><p>');
+  document.title = guide.title + ' | 미니베르디아 공략';
+  main.innerHTML = `<article class="page page-narrow guide-reading${hasContext ? ' guide-reading-with-context' : ''}">
+    ${gear ? backLink(equipmentGuidePath(guide.equipment), '장비 공략으로') : job ? backLink(classGuidePath(job.id), '직업 공략으로') : backLink('#/guides', '공략 게시판으로')}
+    <header class="page-heading guide-reading-header">
+      <div>
+        <h1>${escape(guide.title)}</h1>
+        ${guide.author || date ? `<p class="article-meta">${escape(guide.author)}${guide.author && date ? ' · ' : ''}${date ? `<time datetime="${escape(guide.createdAt)}">${escape(date)}</time>` : ''}</p>` : ''}
+      </div>
+      ${shareable ? shareControls({ linkOnly: true }) : bookmarkButton()}
+    </header>
     ${guide.url ? `<p class="info-line"><a class="section-link" href="${escape(guide.url)}" target="_blank" rel="noopener noreferrer">공개 게시물 보기</a></p>` : ''}
     ${draft ? `<section class="panel guide-publish">
       <h2>다른 사람에게 공개하기</h2>
@@ -1423,9 +1607,32 @@ async function guidePage(id, sequence) {
       <a class="button button-accent" href="${escape(draft.url)}" target="_blank" rel="noopener noreferrer">공개로 등록</a>
       <p class="publish-feedback" role="status"></p>
     </section>` : ''}
-    <p class="panel article-body">${escape(guide.body)}</p>
+    <div class="guide-reading-layout">
+      ${hasContext ? `<aside class="guide-reading-context" aria-label="공략의 직업·장비 및 스탯">
+        ${shortcuts.length ? `<section class="guide-reading-loadout">
+          <h2>관련 도감</h2>
+          <ul>${shortcuts.map(({ item, label, route, image }) => `<li>
+            <a class="guide-reading-shortcut ${roleClass(item.roles[0])}" href="${appHref(route + '/' + idPath(item.id))}">
+              <img src="${escape(assetUrl(image))}" alt="" width="42" height="42">
+              <span><small>${label}</small>${catalogName(item.name, item, 'guide-reading-shortcut-name')}</span>
+              ${icon('right')}
+            </a>
+          </li>`).join('')}</ul>
+        </section>` : ''}
+        ${stats.length ? `<section class="guide-reading-stats"><h2>스탯 배분</h2><dl class="stat-grid">
+          ${stats.map(([key, label]) => `<div class="stat-${key}"><dt>${label}</dt><dd>${guide.stats[key].toLocaleString('ko-KR')}</dd></div>`).join('')}
+        </dl></section>` : ''}
+      </aside>` : ''}
+      <div class="panel article-body guide-reading-body"><p>${paragraphs}</p></div>
+    </div>
   </article>`;
-  if (shareable) bindShareControls('/guides/' + idPath(guide.id));
+  if (shareable) bindShareControls(guidePath);
+  bindLibraryPage({
+    path: '#' + guidePath,
+    title: guide.title,
+    label: draft || (localSite && !bundled) ? '내 공략' : '공개 공략',
+    image: shortcuts[0]?.image || '/assets/pack-book-written.png',
+  });
   main.querySelector('.copy-guide')?.addEventListener('click', async () => {
     const output = main.querySelector('.publish-feedback');
     try {
@@ -1680,6 +1887,10 @@ async function patchPage(id, query, sequence) {
     ${sections || empty('표시할 변경 사항이 없습니다.', '다른 변경 유형을 선택해 주세요.')}
   </section>`;
   const sharePath = '/patches/' + idPath(patch.id) + (patch.previewImage ? '?preview=card' : '');
+  bindLibraryPage({
+    path: patchPath(patch.id), title: patch.version + ' 업데이트', label: '패치노트',
+    image: patch.previewImage || '/assets/beryndia-observatory.webp',
+  });
   bindShareControls(sharePath, patchShareMessage(patch));
 }
 
@@ -1753,7 +1964,9 @@ function rulesPage(query) {
       </nav>
     </div>
   </section>`;
-  bindShareControls(ruleChapterPath(selected.id).slice(1));
+  const rulePath = ruleChapterPath(selected.id);
+  bindLibraryPage({ path: rulePath, title: selected.title, label: '룰북', image: ruleChapterArtwork(selected) });
+  bindShareControls(rulePath.slice(1));
 }
 
 function comparePath(left, right) {
@@ -1893,6 +2106,7 @@ function comparisonPage(query) {
       ${describeSide(side)}
     </div>`).join(swapControl)}</div>
     ${left || right ? `<div class="compare-tools">
+      ${left && right ? bookmarkButton() : ''}
       <button type="button" class="button button-outline" data-compare-share>${icon('link')} 비교 링크 복사</button>
       <p class="compare-share-status" role="status"></p>
       <textarea class="compare-share-fallback" readonly hidden rows="2" aria-label="비교 링크"></textarea>
@@ -1940,6 +2154,9 @@ function comparisonPage(query) {
   }
   main.querySelector('[data-compare-swap]').addEventListener('click', () => {
     if (goToRoute(comparePath(right, left))) main.querySelector('[data-compare-swap]').focus({ preventScroll: true });
+  });
+  if (left && right) bindLibraryPage({
+    path: comparePath(left, right), title: selectedNames.join(' vs '), label: '스킬 비교', image: '/assets/silver-sword.png',
   });
   main.querySelector('[data-compare-share]')?.addEventListener('click', async () => {
     const status = main.querySelector('.compare-share-status');
@@ -2024,20 +2241,28 @@ function setAtmosphereScene(next) {
   }
 }
 
-function render({ focus = false } = {}) {
-  if (!gameData || (focus && renderedUrl === location.href)) return;
+function render({ focus = false, restoreScroll = false } = {}) {
+  if (!gameData) return;
+  const entry = historyEntry();
+  if (focus && renderedUrl === location.href && renderedEntry === entry) return;
+  rememberPosition();
   const sequence = ++pageSequence;
   const pathname = location.pathname.replace(/\/$/, '') || '/';
   const shareRoute = sharePathPattern.test(pathname) ? pathname + location.search : '';
   const fragment = location.hash.startsWith('#/') ? location.hash.slice(1) : '';
   const [path, search] = (fragment || shareRoute || '/').split('?');
   if (useSharePaths && fragment && sharePathPattern.test(path)) {
-    history.replaceState(null, '', path + (search ? '?' + search : ''));
+    history.replaceState(history.state, '', path + (search ? '?' + search : ''));
   }
   renderedUrl = location.href;
+  renderedEntry = entry;
   const [, section = '', detail = '', ...extra] = path.split('/');
   const params = new URLSearchParams(search);
   const key = section || 'home';
+  const page = key === 'rules' ? path + (params.get('chapter') || '') : path;
+  const position = restoreScroll ? pagePositions.get(entry) : undefined;
+  main.classList.toggle('page-entering', renderedPage !== page && !position?.y && !codexTransition);
+  renderedPage = page;
   skillObserver?.disconnect();
   skillObserver = undefined;
   setAtmosphereScene(atmosphericPages.has(key) ? key : undefined);
@@ -2051,27 +2276,29 @@ function render({ focus = false } = {}) {
   try {
     id = decodeURIComponent(detail);
   } catch {
-    return notFound();
+    notFound();
+    restorePagePosition(position, focus);
+    return;
   }
+  let pending;
   if (extra.length || !path.startsWith('/')) notFound();
   else if (key === 'home' && !id) homePage(sequence);
   else if (key === 'classes') id ? classPage(id) : classesPage(params);
   else if (key === 'class-guides') {
     const job = classById(id);
     if (!id) classesPage(params, { guides: true });
-    else if (job) guidesPage(params, sequence, job);
+    else if (job) pending = guidesPage(params, sequence, job);
     else notFound();
   } else if (key === 'guides') {
     if (id === 'new') newGuidePage(params);
-    else if (id) guidePage(id, sequence);
-    else guidesPage(params, sequence);
-  } else if (Object.hasOwn(equipmentCatalogs, key)) weaponsPage(key, id, params, sequence);
+    else if (id) pending = guidePage(id, sequence);
+    else pending = guidesPage(params, sequence);
+  } else if (Object.hasOwn(equipmentCatalogs, key)) pending = weaponsPage(key, id, params, sequence);
   else if (key === 'rules' && !id) rulesPage(params);
-  else if (key === 'patches') patchPage(id, params, sequence);
+  else if (key === 'patches') pending = patchPage(id, params, sequence);
   else if (key === 'compare' && !id) comparisonPage(params);
   else notFound();
-  window.scrollTo(0, 0);
-  if (focus) main.focus({ preventScroll: true });
+  restorePagePosition(position, focus, pending, sequence);
 }
 
 let codexTransition;
@@ -2183,8 +2410,9 @@ document.addEventListener('keydown', event => {
     input.focus();
   }
 });
-window.addEventListener('hashchange', () => render({ focus: true }));
-window.addEventListener('popstate', () => render({ focus: true }));
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+window.addEventListener('hashchange', () => render({ focus: true, restoreScroll: true }));
+window.addEventListener('popstate', () => render({ focus: true, restoreScroll: true }));
 reduceMotion.addEventListener('change', () => {
   if (!reduceMotion.matches) return;
   atmosphere?.querySelector('.atmosphere-scene-outgoing')?.remove();
@@ -2198,6 +2426,7 @@ try {
   [gameData] = await Promise.all([request('/game-data.json'), catalogLoad]);
   enablePublicLinks();
   bindGlobalSearch();
+  bindLibrary();
   render();
 } catch (error) {
   console.error(error);

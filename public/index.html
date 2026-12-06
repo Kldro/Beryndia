@@ -34,8 +34,11 @@
         <a href="#/patches" data-nav="patches">패치노트</a>
       </nav>
       <div class="header-actions">
-        <button type="button" class="button header-search" data-global-search aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">
+        <button type="button" class="button header-search" data-global-search aria-label="통합 검색" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">
           <span data-icon="search" aria-hidden="true"></span><span>통합 검색</span><kbd aria-hidden="true">Ctrl+K</kbd>
+        </button>
+        <button type="button" class="button button-outline header-library" data-library-open aria-label="내 보관함" aria-haspopup="dialog" title="내 보관함">
+          <span data-icon="bookmark" aria-hidden="true"></span><span>내 보관함</span>
         </button>
         <a href="#/guides/new" class="button button-accent header-action"><span data-icon="pen"></span><span>공략 작성</span></a>
       </div>
@@ -44,6 +47,7 @@
   <main id="main" class="shell" tabindex="-1">
     <p class="loading" role="status">전투 도감을 불러오는 중입니다.</p>
   </main>
+  <p class="visually-hidden" id="library-status" role="status"></p>
   <footer class="footer">
     <div class="shell footer-inner">
       <a class="brand footer-brand" href="#/">
