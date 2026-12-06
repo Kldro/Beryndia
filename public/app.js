@@ -1460,8 +1460,18 @@ async function guidesPage(query, sequence, job) {
     info.textContent = (current ? current.name + ' · ' : '') + filtered.length + '개 공략 · 최신순' +
       (loadFailed ? ' · 사용자 공략을 불러오지 못했습니다.' : '');
     clear.hidden = !(term || catalog || selectedScope !== 'all' || current && !job);
+    const previousLink = results.contains(document.activeElement) && document.activeElement.closest('a[href]');
+    const previousTop = previousLink && previousLink.getBoundingClientRect().top;
     results.innerHTML = filtered.length || !term ? guideList(filtered, { showCategory: true }) :
       empty('검색 결과가 없습니다.', '다른 검색어로 찾아보거나 필터를 초기화해 보세요.');
+    if (previousLink) {
+      const href = appHref(previousLink.getAttribute('href'));
+      const nextLink = [...results.querySelectorAll('a[href]')].find(link => appHref(link.getAttribute('href')) === href);
+      if (nextLink) {
+        nextLink.focus({ preventScroll: true });
+        window.scrollBy({ top: nextLink.getBoundingClientRect().top - previousTop, behavior: 'instant' });
+      }
+    }
   }
 
   function saveFilters() {
