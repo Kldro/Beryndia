@@ -2,6 +2,7 @@ import weapons from '../public/weapons.json' with { type: 'json' };
 import relics from '../public/relics.json' with { type: 'json' };
 import rifts from '../public/rifts.json' with { type: 'json' };
 import { renderSharePreview, sharePage } from '../share-preview.mjs';
+import { renderComparisonPreview } from '../share-comparison-image.mjs';
 
 const maxRequestBytes = 48 * 1024;
 const statFields = { strength: '힘', agility: '민첩', adventure: '모험' };
@@ -147,16 +148,46 @@ async function readGuides(db) {
   });
 }
 
+async function readPublicGuide(db, id) {
+  const guide = await db.prepare(`
+    SELECT title, author, class_id AS classId,
+      equipment_catalog AS catalog, equipment_id AS equipmentId
+    FROM beryndia_guides
+    WHERE id = ?
+    LIMIT 1
+  `).bind(id).first();
+
+  if (!guide) return;
+  const { catalog, equipmentId, ...metadata } = guide;
+  if (catalog && equipmentId) metadata.equipment = { catalog, id: equipmentId };
+  return metadata;
+}
+
 export default {
   async fetch(request, env) {
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    const { pathname } = url;
     if (pathname !== '/api/guides') {
       if (pathname === '/api' || pathname.startsWith('/api/')) {
         return json(request, { error: '페이지를 찾을 수 없습니다.' }, 404);
       }
-      const preview = sharePage(pathname);
-      if (preview && (request.method === 'GET' || request.method === 'HEAD')) {
-        const index = await env.ASSETS.fetch(new URL('/', request.url).href);
+      const readRequest = request.method === 'GET' || request.method === 'HEAD';
+      if (pathname === '/previews/compare') {
+        if (!readRequest) return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
+        const image = await renderComparisonPreview(url.searchParams,
+          path => env.ASSETS.fetch(new URL(path, url).href));
+        return request.method === 'HEAD' ? new Response(null, { status: image.status, headers: image.headers }) : image;
+      }
+      if (!readRequest) return env.ASSETS.fetch(request);
+
+      let preview;
+      try {
+        preview = await sharePage(url, id => readPublicGuide(env.DB, id));
+      } catch (error) {
+        console.error(error);
+      }
+      if (preview) {
+        const index = await env.ASSETS.fetch(new URL('/', url).href, { method: request.method });
         if (!index.ok) return index;
         const body = request.method === 'HEAD' ? null : renderSharePreview(await index.text(), preview.metadata);
         return new Response(body, {

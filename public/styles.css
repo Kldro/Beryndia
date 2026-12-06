@@ -79,7 +79,19 @@ main.shell:focus { outline: none; }
 .featured-cards, .class-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .class-card { display: flex; flex-direction: column; min-width: 0; background: linear-gradient(165deg, #2b2a25, var(--panel) 74%); border: 1px solid var(--edge); border-radius: 12px; overflow: hidden; transition: background .2s, border-color .2s, transform .2s; }
 .class-card:hover { border-color: rgba(var(--role-rgb, 201, 159, 99), .7); background: var(--panel-hover); transform: translateY(-2px); }
-.card-art { position: relative; display: grid; place-items: center; min-height: 103px; background: radial-gradient(ellipse at 50% 86%, rgba(var(--role-rgb, 201, 159, 99), .28), transparent 76%), repeating-linear-gradient(135deg, transparent 0 9px, #e6d7b408 9px 10px), #212320; border-bottom: 1px solid #594b37; overflow: hidden; }
+.card-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 103px;
+  background:
+    radial-gradient(ellipse 132px 104px at var(--spotlight-x, 55%) var(--spotlight-y, 35%),
+      rgba(var(--role-rgb, 222, 190, 139), var(--card-art-light, 0)), transparent 90%),
+    radial-gradient(ellipse at 50% 86%, rgba(var(--role-rgb, 201, 159, 99), .28), transparent 76%),
+    repeating-linear-gradient(135deg, transparent 0 9px, #e6d7b408 9px 10px), #212320;
+  border-bottom: 1px solid #594b37;
+  overflow: hidden;
+}
 .card-art::before, .card-art::after { content: ""; position: absolute; width: 74px; height: 74px; background: url("/assets/pack-slot.png") center / contain no-repeat; image-rendering: pixelated; opacity: .78; }
 .card-art::after { width: 84px; height: 84px; background: none; border: 1px solid rgba(var(--role-rgb, 201, 159, 99), .38); border-radius: 3px; }
 .card-art img { position: relative; z-index: 1; width: 58px; height: 58px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 4px 8px #060910b0); }
@@ -1585,34 +1597,46 @@ body { position: relative; isolation: isolate; }
   .codex-detail .skill-entered { animation: codex-skill-in 360ms cubic-bezier(.18, .77, .31, 1); }
   .catalog-page .card-art::after { transition: transform 260ms ease, border-color 260ms ease, box-shadow 260ms ease; }
   .catalog-page .class-card:is(:hover, :focus-visible) .card-art::after {
-    transform: rotate(-5deg) scale(1.09);
-    border-color: rgba(var(--role-rgb, 237, 197, 129), .82);
-    box-shadow: inset 0 0 21px rgba(var(--role-rgb, 237, 197, 129), .24);
+    transform: translateY(-1px) scale(1.035);
+    border-color: rgba(var(--role-rgb, 237, 197, 129), .53);
+    box-shadow: inset 0 0 12px rgba(var(--role-rgb, 237, 197, 129), .12);
   }
 }
 .atmosphere-scene-outgoing::before { animation: none; transform: var(--scene-pan, none); }
 
+@property --card-art-light {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  :is(.class-card, .catalog-category, .guide-row, .guide-picker-option, .home-library-card, .rulebook-card, .patch-change-link) {
+  .spotlight-ready {
     position: relative;
     isolation: isolate;
   }
-  :is(.class-card, .catalog-category, .guide-row, .guide-picker-option, .home-library-card, .rulebook-card, .patch-change-link)::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    border-radius: inherit;
-    pointer-events: none;
-    background: radial-gradient(ellipse 210px 145px at var(--spotlight-x, 70%) var(--spotlight-y, 25%),
-      rgba(var(--role-rgb, 237, 197, 129), .25), transparent 100%);
-    box-shadow: inset 0 0 0 1px rgba(var(--role-rgb, 237, 197, 129), .3);
-    mix-blend-mode: screen;
-    opacity: 0;
-    transition: opacity 190ms ease;
-  }
-  :is(.class-card, .catalog-category, .guide-row, .guide-picker-option, .home-library-card, .rulebook-card, .patch-change-link):is(:hover, :focus-visible)::after {
-    opacity: 1;
+  .spotlight-ready > .card-art { transition: --card-art-light 200ms ease-out; }
+  .spotlight-ready:hover > .card-art { --card-art-light: .11; }
+
+  @supports (mask-composite: exclude) {
+    .spotlight-ready:hover:not(:focus-visible, [aria-current="page"], [aria-pressed="true"]) {
+      border-color: color-mix(in srgb, var(--edge) 68%, rgb(var(--role-rgb, 222, 190, 139)));
+    }
+    .spotlight-ready::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      padding: 1px;
+      border-radius: inherit;
+      pointer-events: none;
+      background: radial-gradient(circle 145px at var(--spotlight-x) var(--spotlight-y),
+        rgba(var(--role-rgb, 222, 190, 139), .56), rgba(var(--role-rgb, 222, 190, 139), .17) 49%, transparent 100%);
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask-composite: exclude;
+      opacity: 0;
+      transition: opacity 200ms ease-out;
+    }
+    .spotlight-ready:hover::after { opacity: 1; }
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -1811,7 +1835,24 @@ body { position: relative; isolation: isolate; }
 .comparison-page { max-width: 1120px; margin-inline: auto; }
 .comparison-page .page-heading { margin-bottom: 14px; }
 .comparison-page .page-heading p { margin-top: 5px; font-size: 15px; }
-.compare-slots, .compare-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.compare-slots, .compare-pair { display: grid; gap: 10px; }
+.compare-slots { grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); }
+.compare-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.compare-swap {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #a48455;
+  border-radius: 50%;
+  background: #33291f;
+  color: var(--gold-bright);
+  font: 750 24px/1 system-ui, sans-serif;
+}
+.compare-swap:enabled:is(:hover, :focus-visible) { border-color: var(--gold-bright); background: #49392a; }
+.compare-swap:disabled { border-color: #6e624e; color: var(--muted); cursor: default; }
 .compare-slot {
   --compare-edge: #7297bb;
   --compare-glow: #477bab42;
@@ -1994,4 +2035,8 @@ body { position: relative; isolation: isolate; }
   .compare-table tbody button { padding-inline: 4px; font-size: 13px; }
   .compare-table tbody td { padding-inline: 7px; }
   .compare-time { font-size: 14px; }
+}
+@media (max-width: 380px) {
+  .compare-slots { gap: 4px; }
+  .compare-picker .icon { display: none; }
 }

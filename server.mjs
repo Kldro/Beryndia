@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import weapons from './public/weapons.json' with { type: 'json' };
 import relics from './public/relics.json' with { type: 'json' };
 import rifts from './public/rifts.json' with { type: 'json' };
+import { renderComparisonPreview } from './share-comparison-image.mjs';
 import { renderSharePreview, sharePage } from './share-preview.mjs';
 
 const projectDir = fileURLToPath(new URL('.', import.meta.url));
@@ -111,6 +112,19 @@ async function listGuides() {
   return guides.sort((first, second) => second.createdAt.localeCompare(first.createdAt));
 }
 
+async function readPublicGuide(id) {
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) return;
+  try {
+    const expected = join(await realpath(dataDir), 'guides', `${id}.json`);
+    const file = await realpath(expected);
+    if (file !== expected) return;
+    const guide = await readJson(file);
+    if (guide?.id === id) return guide;
+  } catch (error) {
+    if (!(error instanceof SyntaxError) && !['ENOENT', 'ENOTDIR', 'EISDIR'].includes(error.code)) throw error;
+  }
+}
+
 function checkedGuideStats(input) {
   if (input === undefined) return;
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -209,9 +223,7 @@ async function importStats(inputPath) {
   console.log(`전적을 가져왔습니다. 플레이어 ${stats.players.length}명, 직업 ${stats.classes.length}개`);
 }
 
-async function serveStatic(request, response, pathname, preview) {
-  const isPage = Boolean(preview) || !extname(pathname);
-  const relativePath = isPage ? 'index.html' : pathname.slice(1);
+async function readPublicFile(relativePath) {
   if (relativePath.split('/').some((segment) => segment.startsWith('.'))) {
     throw new RequestError(404, '페이지를 찾을 수 없습니다.');
   }
@@ -221,18 +233,35 @@ async function serveStatic(request, response, pathname, preview) {
     const file = await realpath(join(root, relativePath));
     if (!file.startsWith(`${root}${sep}`)) throw new RequestError(404, '페이지를 찾을 수 없습니다.');
 
-    const content = await readFile(file);
-    const body = preview?.metadata ? Buffer.from(renderSharePreview(content.toString('utf8'), preview.metadata)) : content;
-    response.writeHead(preview?.status ?? 200, {
-      'Content-Type': contentTypes[extname(file).toLowerCase()] || 'application/octet-stream',
-      'Content-Length': body.byteLength,
-      'Cache-Control': isPage ? 'no-cache' : 'public, max-age=300',
-    });
-    response.end(request.method === 'HEAD' ? undefined : body);
+    return { file, content: await readFile(file) };
   } catch (error) {
     if (['ENOENT', 'ENOTDIR', 'EISDIR'].includes(error.code)) {
       throw new RequestError(404, '페이지를 찾을 수 없습니다.');
     }
+    throw error;
+  }
+}
+
+async function serveStatic(request, response, pathname, preview) {
+  const isPage = Boolean(preview) || !extname(pathname);
+  const { file, content } = await readPublicFile(isPage ? 'index.html' : pathname.slice(1));
+  const body = preview?.metadata ? Buffer.from(renderSharePreview(content.toString('utf8'), preview.metadata)) : content;
+  response.writeHead(preview?.status ?? 200, {
+    'Content-Type': contentTypes[extname(file).toLowerCase()] || 'application/octet-stream',
+    'Content-Length': body.byteLength,
+    'Cache-Control': isPage ? 'no-cache' : 'public, max-age=300',
+  });
+  response.end(request.method === 'HEAD' ? undefined : body);
+}
+
+async function fetchComparisonAsset(path) {
+  const decoded = decodeURIComponent(path);
+  if (!/^\/assets\/previews\/[^/\\]+\.png$/.test(decoded)) return new Response(null, { status: 404 });
+  try {
+    const { content } = await readPublicFile(decoded.slice(1));
+    return new Response(content, { headers: { 'Content-Type': 'image/png' } });
+  } catch (error) {
+    if (error instanceof RequestError && error.statusCode === 404) return new Response(null, { status: 404 });
     throw error;
   }
 }
@@ -245,11 +274,11 @@ function allowMethods(request, response, methods) {
 
 async function route(request, response) {
   response.setHeader('X-Content-Type-Options', 'nosniff');
-  let encodedPathname;
+  let url;
   let pathname;
   try {
-    encodedPathname = new URL(request.url, 'http://localhost').pathname;
-    pathname = decodeURIComponent(encodedPathname);
+    url = new URL(request.url, 'http://localhost');
+    pathname = decodeURIComponent(url.pathname);
   } catch {
     throw new RequestError(400, '올바르지 않은 주소입니다.');
   }
@@ -271,7 +300,14 @@ async function route(request, response) {
     throw new RequestError(404, '페이지를 찾을 수 없습니다.');
   }
   allowMethods(request, response, ['GET', 'HEAD']);
-  await serveStatic(request, response, pathname, sharePage(encodedPathname));
+  if (pathname === '/previews/compare') {
+    const preview = await renderComparisonPreview(url.searchParams, fetchComparisonAsset);
+    const body = Buffer.from(await preview.arrayBuffer());
+    response.writeHead(preview.status, { ...Object.fromEntries(preview.headers), 'Content-Length': body.byteLength });
+    response.end(request.method === 'HEAD' ? undefined : body);
+    return;
+  }
+  await serveStatic(request, response, pathname, await sharePage(url, readPublicGuide));
 }
 
 if (dataDir === publicDir || dataDir.startsWith(`${publicDir}${sep}`)) {

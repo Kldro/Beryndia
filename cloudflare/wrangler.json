@@ -6,7 +6,20 @@
   "assets": {
     "directory": "../public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/patches", "/patches/*", "/classes/*"],
+    "run_worker_first": [
+      "/",
+      "/api", "/api/*",
+      "/classes", "/classes/*",
+      "/class-guides", "/class-guides/*",
+      "/guides", "/guides/*",
+      "/weapons", "/weapons/*",
+      "/relics", "/relics/*",
+      "/rifts", "/rifts/*",
+      "/rules", "/rules/*",
+      "/patches", "/patches/*",
+      "/compare", "/compare/*",
+      "/previews/compare"
+    ],
     "not_found_handling": "single-page-application"
   },
   "d1_databases": [
