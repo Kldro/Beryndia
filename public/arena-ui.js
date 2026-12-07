@@ -2,7 +2,7 @@ const number = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
 const display = value => number.format(value);
 const controlLabels = { l: '좌클릭', r: '우클릭', ss: '쉬쉬', sl: '쉬좌', sr: '쉬우' };
 
-export function openTrainingArena({ name, color, model, slots, meleeProfile, createArenaWorld, createArenaRenderer, bindArenaControls, hasArenaDamage, onClose, escape }) {
+export function openTrainingArena({ name, color, model, slots, meleeProfile, createArenaWorld, createArenaRenderer, bindArenaControls, hasArenaDamage, createArenaAudio, onClose, escape }) {
   const dialog = document.createElement('dialog');
   dialog.className = 'arena-dialog';
   dialog.setAttribute('aria-labelledby', 'arena-title');
@@ -11,6 +11,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
       <div class="arena-header-title"><h2 id="arena-title">베르디아 수련장</h2><strong>${escape(name)}</strong></div>
       <div class="arena-header-actions">
         <button type="button" data-arena-input="view" data-arena-view aria-label="시점 변경" aria-pressed="false" title="F5 또는 V로 시점 변경">1인칭</button>
+        <button type="button" data-arena-sound aria-label="수련장 소리" aria-pressed="true">소리 켬</button>
         <button type="button" data-arena-input="pause" data-arena-pause hidden>멈춤</button>
         <button type="button" data-arena-reset title="T로도 초기화할 수 있어요">초기화</button>
         <button type="button" data-arena-fullscreen aria-pressed="false">전체화면</button>
@@ -75,7 +76,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     <div class="arena-skill-strip" aria-label="스킬 쿨타임">${slots.map(slot => `<div class="arena-slot" data-arena-slot="${slot.input}">
       <span>${controlLabels[slot.input]}</span><strong>${escape(slot.name)}</strong><small></small>
     </div>`).join('')}</div>
-    <p class="arena-basis">3블록 안의 허수아비를 맞춰 좌클릭하면 일반 평타가 나가요. 내려오는 중 충전된 평타는 1.5배 크리티컬이 돼요. 모든 피해에는 10틱 피격 보호가 적용돼요.</p>
+    <p class="arena-basis">3블록 안의 허수아비에 좌클릭하면 1 피해의 평타가 나가요. 내려오는 중 충전된 평타는 더 빠르게 적중해요. 모든 피해에는 10틱 피격 보호가 적용돼요.</p>
     <p class="visually-hidden" role="status" data-arena-status></p>`;
 
   const canvas = dialog.querySelector('canvas');
@@ -96,6 +97,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
   const meleeLabel = dialog.querySelector('[data-arena-melee-state]');
   const meleeCharge = dialog.querySelector('[data-arena-melee-charge]');
   const viewButton = dialog.querySelector('[data-arena-view]');
+  const soundButton = dialog.querySelector('[data-arena-sound]');
   const hit = dialog.querySelector('[data-arena-hit]');
   const skillRows = slots.map(slot => {
     const element = dialog.querySelector(`[data-arena-slot="${slot.input}"]`);
@@ -115,6 +117,17 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const viewPlayer = {};
   const presentedPlayer = {};
+  const audio = createArenaAudio();
+  const soundPreference = 'beryndia-arena-audio';
+  let soundEnabled = true;
+  try { soundEnabled = sessionStorage.getItem(soundPreference) !== 'off'; } catch {}
+
+  function updateSound() {
+    audio.setEnabled(soundEnabled);
+    soundButton.textContent = soundEnabled ? '소리 켬' : '소리 끔';
+    soundButton.setAttribute('aria-pressed', String(soundEnabled));
+  }
+  updateSound();
 
   function setText(element, text) {
     if (element.textContent !== text) element.textContent = text;
@@ -126,7 +139,9 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
   }
 
   const world = createArenaWorld(slots, event => {
-    if (event.type === 'hit') {
+    if (event.type === 'sound') {
+      audio.play(event.cue);
+    } else if (event.type === 'hit') {
       hit.textContent = (event.critical ? '크리티컬 +' : '+') + display(event.amount);
       hit.toggleAttribute('data-critical', Boolean(event.critical));
       hit.hidden = false;
@@ -232,6 +247,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
   }
 
   function resetWorld() {
+    audio.stop();
     world.reset();
     hitUntil = 0;
     warp = undefined;
@@ -256,6 +272,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     } else if (!playing && active) {
       active = false;
       cancelAnimationFrame(raf);
+      audio.stop();
       start.textContent = '연습 계속';
       start.focus({ preventScroll: true });
     }
@@ -269,6 +286,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     events.abort();
     controls?.dispose();
     renderer?.dispose();
+    audio.dispose();
     if (document.fullscreenElement === dialog) document.exitFullscreen?.().catch(() => {});
     dialog.close();
     dialog.remove();
@@ -295,7 +313,18 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     throw error;
   }
 
-  start.addEventListener('click', () => controls.start(), { signal });
+  start.addEventListener('click', () => {
+    if (soundEnabled) void audio.unlock();
+    controls.start();
+  }, { signal });
+  canvas.addEventListener('pointerdown', () => { if (soundEnabled) void audio.unlock(); }, { signal });
+  soundButton.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    updateSound();
+    if (soundEnabled) void audio.unlock();
+    else audio.stop();
+    try { sessionStorage.setItem(soundPreference, soundEnabled ? 'on' : 'off'); } catch {}
+  }, { signal });
   reset.addEventListener('click', resetWorld, { signal });
   dialog.querySelector('[data-arena-close]').addEventListener('click', close, { signal });
   dialog.addEventListener('close', close, { signal });

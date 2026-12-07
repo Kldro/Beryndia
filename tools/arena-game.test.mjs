@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createArenaWorld } from '../public/arena-game.js';
 import spells from '../public/arena-spells.json' with { type: 'json' };
+import soundBank from '../public/arena-sounds.json' with { type: 'json' };
 
 const idle = { forward: 0, strafe: 0, crouch: false, jump: false, yaw: 0, pitch: 0 };
 
@@ -88,47 +89,104 @@ test('three-block eye ray chooses melee even while the left skill is cooling dow
   world.advance(.6, idle);
   world.frame.player.z = world.frame.dummy.z - .32 - 3;
   world.use('l');
+  assert.equal(world.frame.melee.hits, 0);
+  world.advance(.052, idle);
   assert.equal(world.frame.melee.hits, 1);
-  assert.equal(world.frame.totalDamage, 104);
+  assert.equal(world.frame.totalDamage, 101);
   assert.ok(world.cooldown('l') > 3);
   world.advance(.6, idle);
   world.frame.player.z -= .02;
   world.use('l');
   assert.equal(world.frame.melee.hits, 1);
-  assert.equal(world.frame.totalDamage, 104);
+  assert.equal(world.frame.totalDamage, 101);
 });
 
-test('a falling charged melee crit deals 1.5x while ascent and sprinting use ordinary damage', () => {
+test('a falling charged critical lands immediately and every melee impact deals 1 damage', () => {
   function hitAfterJump(elapsed, sprint = false) {
-    const world = createArenaWorld([], () => {}, { damage: 4, speed: 1.6 });
+    const events = [];
+    const world = createArenaWorld([], event => events.push(event), { damage: 4, speed: 1.6 });
     world.frame.player.z = world.frame.dummy.z - 1.6;
     world.advance(.01, { ...idle, jump: true });
     world.advance(elapsed, idle);
     if (sprint) world.advance(.01, { ...idle, forward: 1, sprint: true });
     world.look(0, -.55);
     world.use('l');
-    return world.frame.totalDamage;
+    const immediate = world.frame.totalDamage;
+    world.advance(.06, idle);
+    return [immediate, world.frame.totalDamage, events.find(event => event.type === 'hit')?.critical];
   }
-  assert.equal(hitAfterJump(.48), 6);
-  assert.equal(hitAfterJump(.18), 4);
-  assert.equal(hitAfterJump(.48, true), 4);
+  assert.deepEqual(hitAfterJump(.48), [1, 1, true]);
+  assert.deepEqual(hitAfterJump(.18), [0, 1, false]);
+  assert.deepEqual(hitAfterJump(.48, true), [0, 1, false]);
 });
 
-test('an aerial sword smash damages the dummy on ground contact', () => {
+test('the sword applies the Leap velocities at 0 and 10 ticks and damages on the scripted twentieth tick', () => {
   const spell = spells['weapons:beryndia-sword'].ss;
   const world = createArenaWorld([{ input: 'ss', name: '베르디아의 검', cooldown: 3, spell }]);
   world.use('ss');
   world.advance(.5, idle);
-  assert.ok(world.frame.player.groundY > 3);
+  assert.ok(world.frame.player.groundY > 10);
+  assert.ok(world.frame.plunging);
   assert.equal(world.frame.totalDamage, 0);
   const height = world.frame.player.groundY;
-  world.advance(.4, idle);
-  assert.ok(world.frame.player.groundY < height && world.frame.player.groundY > 0);
+  world.advance(.05, idle);
+  assert.ok(Math.abs(height - world.frame.player.groundY - 1) < .001);
+  world.advance(.42, idle);
+  assert.equal(world.frame.player.groundY, 0);
   assert.equal(world.frame.totalDamage, 0);
-  world.advance(.12, idle);
+  assert.ok(world.frame.effects.some(effect => effect.style === 'slam'));
+  world.advance(.05, idle);
   assert.equal(world.frame.player.groundY, 0);
   assert.equal(world.frame.totalDamage, 15000);
   assert.ok(world.frame.effects.some(effect => effect.style === 'slam'));
+});
+
+test('sound cues play at their own scheduled time and a connected phase fires once per cast', () => {
+  const sequence = [
+    { delay: 50, damage: 1, shape: 'area', range: 6 },
+    { delay: 100, damage: 1, shape: 'area', range: 6 },
+  ];
+  const sounds = [
+    { phase: 'cast', delay: 0, sound: 'cast', pitch: 1, volume: 1 },
+    { phase: 'cast', delay: 150, sound: 'late', pitch: .7, volume: 2 },
+    { phase: 'impact', delay: 0, sound: 'hit', pitch: 1, volume: 1 },
+  ];
+  const played = [];
+  const world = createArenaWorld([{ input: 'r', name: '연습 주문', spell: { hits: sequence }, sounds }], event => {
+    if (event.type === 'sound') played.push(event.cue.sound);
+  });
+  world.use('r');
+  assert.deepEqual(played, ['cast']);
+  world.advance(.12, idle);
+  assert.deepEqual(played, ['cast', 'hit']);
+  world.advance(.08, idle);
+  assert.deepEqual(played, ['cast', 'hit', 'late']);
+});
+
+test('sound-only geometry plays the matching cue without recording damage', () => {
+  function soundWorld(key, input, events) {
+    return createArenaWorld([{ input, spell: spells[key][input], sounds: soundBank[key][input] }], event => events.push(event));
+  }
+  const targetEvents = [];
+  const targeted = soundWorld('classes:세리스', 'ss', targetEvents);
+  targeted.look(Math.PI, 0);
+  targeted.use('ss');
+  assert.deepEqual(targetEvents.map(event => event.type), ['aim-needed']);
+  targeted.look(Math.PI, 0);
+  targeted.use('ss');
+  assert.ok(targetEvents.some(event => event.cue?.sound === 'entity.wither.spawn'));
+  assert.equal(targeted.frame.totalDamage, 0);
+
+  for (const yaw of [0, Math.PI / 2]) {
+    const projectileEvents = [];
+    const projectile = soundWorld('classes:에티델', 'l', projectileEvents);
+    projectile.look(yaw, 0);
+    projectile.use('l');
+    assert.ok(!projectileEvents.some(event => event.cue?.sound === 'entity.firework.blast_far'));
+    projectile.advance(.5, idle);
+    assert.equal(projectileEvents.filter(event => event.cue?.sound === 'entity.firework.blast_far').length, 1);
+    assert.equal(projectile.frame.totalDamage, 0);
+  }
 });
 
 test('presentation interpolates fractional movement without stepping the combat clock', () => {

@@ -233,7 +233,18 @@
   },
   "classes:에티델": {
     "l": {
-      "hits": [],
+      "hits": [
+        {
+          "shape": "projectile",
+          "range": 15,
+          "radius": 4,
+          "speed": 40,
+          "originHeight": 1,
+          "delay": 0,
+          "soundOnly": true,
+          "landing": { "hits": [] }
+        }
+      ],
       "notes": "전방으로 적과 충돌하는 마법 투사체를 발사합니다."
     },
     "r": {
@@ -333,13 +344,12 @@
       "notes": "좌클릭으로 창격을 6단계까지 이어갑니다. 4타에 주변 적을 띄우고 5타에 아래로 내리꽂습니다. 6타가 끝나면 첫 타로 돌아갑니다."
     },
     "r": {
-      "hits": [],
-      "onLandingHits": [
+      "hits": [
         {
           "shape": "area",
           "damage": 2000,
           "range": 7,
-          "delay": 0,
+          "delay": 1050,
           "radius": 7,
           "verticalRadius": 4,
           "status": {
@@ -363,11 +373,13 @@
           "delay": 800,
           "forwardVelocity": 0.5,
           "upwardVelocity": -10.0,
-          "drop": true,
-          "dropMs": 250
+          "drop": true
         }
       ],
-      "notes": "전방으로 돌진한 뒤 0.3초에 올라가고 0.8초에 내려꽂힙니다. 서버의 공격은 시전 1.05초 뒤, 수련장에서는 착지 순간에 발생하며 반경 7블록 안 적에게 1.25초 기절을 적용합니다."
+      "notes": "전방으로 돌진한 뒤 0.3초에 올라가고 0.8초에 내려꽂힙니다. 시전 1.05초 뒤 반경 7블록 공격과 1.25초 기절이 발동합니다.",
+      "groundImpact": {
+        "radius": 7
+      }
     },
     "ss": {
       "hits": [],
@@ -802,8 +814,17 @@
       "notes": "최대 30블록에서 조준한 지점에 마도서를 전개합니다. 1.5초 뒤 그 지점으로 순간이동하며 주변에 피해와 2초 침묵을 부여합니다."
     },
     "sl": {
-      "hits": [],
-      "notes": "최대 20블록의 적 플레이어와 위치를 바꾸며 시전 지점 근처 적을 반복해서 끌어당깁니다. 잠시 뒤 범위 피해를 두 번 주고, 맞은 대상에게 5초 동안 둔화를 부여합니다."
+      "hits": [
+        {
+          "shape": "target",
+          "range": 20,
+          "delay": 0,
+          "soundOnly": true
+        }
+      ],
+      "notes": "최대 20블록의 적 플레이어와 위치를 바꾸며 시전 지점 근처 적을 반복해서 끌어당깁니다. 잠시 뒤 범위 피해를 두 번 주고, 맞은 대상에게 5초 동안 둔화를 부여합니다.",
+      "requireTarget": true,
+      "targetRange": 20
     },
     "sr": {
       "hits": [],
@@ -1062,9 +1083,17 @@
           "delay": 750,
           "radius": 7,
           "verticalRadius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 20000,
+          "range": 8,
+          "delay": 2000,
+          "radius": 8,
+          "verticalRadius": 5
         }
       ],
-      "notes": "두 차례 도끼 공격 뒤 0.9초에 도약하고 1.65초에 내려찍습니다. 서버의 마지막 타격은 시전 2초 뒤, 수련장에서는 착지 순간에 발생합니다.",
+      "notes": "두 차례 공격 뒤 0.9초에 도약하고 1.65초에 내려찍습니다. 마지막 공격은 시전 2초 뒤에 발동합니다.",
       "motion": [
         {
           "delay": 900,
@@ -1075,20 +1104,12 @@
           "delay": 1650,
           "forwardVelocity": 0.0,
           "upwardVelocity": -4.0,
-          "drop": true,
-          "dropMs": 350
+          "drop": true
         }
       ],
-      "onLandingHits": [
-        {
-          "shape": "area",
-          "damage": 20000,
-          "range": 8,
-          "delay": 0,
-          "radius": 8,
-          "verticalRadius": 5
-        }
-      ]
+      "groundImpact": {
+        "radius": 8
+      }
     }
   },
   "classes:브류나크": {
@@ -1342,8 +1363,17 @@
       "notes": "최대 30블록 거리의 조준 지점에 단검 마법을 전개합니다."
     },
     "ss": {
-      "hits": [],
-      "notes": "공격 모드에서는 조준한 적에게 저주를 걸고, 치유 모드에서는 자신을 회복합니다."
+      "hits": [
+        {
+          "shape": "target",
+          "range": 30,
+          "delay": 0,
+          "soundOnly": true
+        }
+      ],
+      "notes": "공격 모드에서는 조준한 적에게 저주를 걸고, 치유 모드에서는 자신을 회복합니다.",
+      "requireTarget": true,
+      "targetRange": 30
     },
     "sl": {
       "hits": [],
@@ -2109,13 +2139,12 @@
       "notes": "돌진을 시작하고 0.25초 뒤, 시전자 주변 반경 7.5블록을 공격합니다. 명중한 적을 0.2초 뒤 끌어당깁니다."
     },
     "ss": {
-      "hits": [],
-      "onLandingHits": [
+      "hits": [
         {
           "shape": "area",
           "damage": 15000,
           "range": 10,
-          "delay": 0,
+          "delay": 1000,
           "radius": 10,
           "verticalRadius": 5
         }
@@ -2130,11 +2159,13 @@
           "delay": 500,
           "forwardVelocity": 0.0,
           "upwardVelocity": -1.0,
-          "drop": true,
-          "dropMs": 500
+          "drop": true
         }
       ],
-      "notes": "서버에서는 도약과 함께 주변 적을 0.15초 간격으로 네 차례 끌어당기고, 0.5초에 내려찍은 뒤 시전 1초에 공격합니다. 수련장에서는 착지 순간에 반경 10블록 공격을 적용합니다."
+      "notes": "주변 적을 0.15초 간격으로 네 차례 끌어당기며 상승합니다. 10틱 뒤 아래로 내려찍고 시전 20틱에 반경 10블록의 공격을 발동합니다.",
+      "groundImpact": {
+        "radius": 10
+      }
     },
     "sl": {
       "hits": [
@@ -2334,18 +2365,17 @@
       "notes": "최대 35블록 거리에서 조준한 적을 밀고 등 뒤로 이동합니다. 도착 후 주변에 검격을 가해 기절시킵니다."
     },
     "sr": {
-      "hits": [],
-      "notes": "연속 검격으로 전진한 뒤 0.5초에 도약하고 1.2초에 내려깁니다. 서버의 반경 16블록 타격은 시전 1.45초 뒤, 수련장에서는 착지 순간에 발생합니다.",
-      "onLandingHits": [
+      "hits": [
         {
           "shape": "area",
           "damage": 300000,
           "range": 16,
-          "delay": 0,
+          "delay": 1450,
           "radius": 16,
           "verticalRadius": 8
         }
       ],
+      "notes": "연속 검격을 하며 전진하고 0.5초에 올라갔다가 1.2초에 내려갑니다. 반경 16블록 타격은 시전 1.45초 뒤에 발동합니다.",
       "motion": [
         {
           "delay": 0,
@@ -2401,10 +2431,12 @@
           "delay": 1200,
           "forwardVelocity": 2.5,
           "upwardVelocity": -3.5,
-          "drop": true,
-          "dropMs": 250
+          "drop": true
         }
-      ]
+      ],
+      "groundImpact": {
+        "radius": 16
+      }
     }
   },
   "weapons:bellamos": {
@@ -2883,7 +2915,15 @@
       "notes": "주변 적을 1초 동안 둔화시키고 전방으로 도약해 넓은 범위를 공격합니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
     },
     "ss": {
-      "hits": [],
+      "hits": [
+        {
+          "shape": "area",
+          "range": 6,
+          "delay": 0,
+          "verticalRadius": 4,
+          "soundOnly": true
+        }
+      ],
       "notes": "주변 적을 밀어내고 최대 체력의 20%를 1초 간격으로 다섯 번 회복합니다. 발동 즉시 첫 회복이 적용됩니다."
     },
     "sl": {
@@ -3132,7 +3172,15 @@
       "notes": "주변 적에게 차례로 다섯 번 범위 검격을 가합니다."
     },
     "ss": {
-      "hits": [],
+      "hits": [
+        {
+          "shape": "area",
+          "range": 10,
+          "delay": 0,
+          "verticalRadius": 2,
+          "soundOnly": true
+        }
+      ],
       "notes": "자신이 5초간 무적과 기절 상태가 됩니다. 주변 적에게 방어구를 무시하는 유도 공격을 반복하고, 이어 대상 지정 회복이 발동합니다."
     },
     "sl": {
@@ -3332,7 +3380,15 @@
       "notes": "가까운 적을 베고 창을 던진 뒤 전방의 적을 찌릅니다. 마지막에는 주변에 범위 공격이 남습니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
     },
     "ss": {
-      "hits": [],
+      "hits": [
+        {
+          "shape": "area",
+          "range": 100,
+          "delay": 0,
+          "verticalRadius": 100,
+          "soundOnly": true
+        }
+      ],
       "notes": "수평·수직 100블록 반경 안의 적에게 5초간 침묵과 실명을 부여합니다. 아군은 효과를 받지 않습니다."
     },
     "sl": {
@@ -3423,7 +3479,16 @@
       "notes": "돌진 후 여섯 차례 공격합니다. 기절은 세 번째 타격에 연결됩니다."
     },
     "ss": {
-      "hits": [],
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 7000,
+          "range": 8,
+          "delay": 1250,
+          "radius": 8,
+          "verticalRadius": 2
+        }
+      ],
       "motion": [
         {
           "delay": 0,
@@ -3464,8 +3529,7 @@
           "delay": 800,
           "forwardVelocity": 1.5,
           "upwardVelocity": -3.0,
-          "drop": true,
-          "dropMs": 450
+          "drop": true
         }
       ],
       "status": {
@@ -3474,17 +3538,10 @@
         "target": "self",
         "delay": 800
       },
-      "notes": "0.1초 간격으로 일곱 번 상승한 뒤 0.8초에 전방 아래로 이동하고 신속이 붙습니다. 서버의 지진 공격은 그 0.45초 뒤, 수련장에서는 착지 순간에 발생합니다.",
-      "onLandingHits": [
-        {
-          "shape": "area",
-          "damage": 7000,
-          "range": 8,
-          "delay": 0,
-          "radius": 8,
-          "verticalRadius": 2
-        }
-      ]
+      "notes": "0.1초 간격으로 일곱 번 상승한 뒤 0.8초에 전방 아래로 이동하고 신속을 얻습니다. 지진 공격은 시전 1.25초에 발동합니다.",
+      "groundImpact": {
+        "radius": 8
+      }
     },
     "sl": {
       "hits": [

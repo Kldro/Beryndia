@@ -956,6 +956,8 @@ export function createArenaRenderer(canvas, weapon, accent) {
   let lastFighter;
   let stepPhase = 0;
   let stepWeight = 0;
+  let plungePose = 0;
+  let poseTime = 0;
 
   gl.clearDepth(1);
   gl.depthFunc(gl.LEQUAL);
@@ -1145,12 +1147,13 @@ export function createArenaRenderer(canvas, weapon, accent) {
     gl.disable(gl.BLEND);
   }
 
-  function weaponPose(arc) {
-    const reach = .98 + .28 * arc;
-    const side = reach * aspect / FOV_SCALE * (.68 - .91 * arc);
-    const bottom = reach / FOV_SCALE * (-.74 - .13 * arc);
+  function weaponPose(arc, plunge = 0) {
+    const reach = .98 + .28 * arc + .29 * plunge;
+    const side = reach * aspect / FOV_SCALE * (.68 - .91 * arc - .22 * plunge);
+    const bottom = reach / FOV_SCALE * (-.74 - .13 * arc - .04 * plunge);
     const scale = clamp(.56 + .13 * aspect, .65, .82);
-    return multiply(gunProjection, transform(side, bottom, reach, .27 + arc * .94, .34 + arc * .43, scale));
+    return multiply(gunProjection, transform(side, bottom, reach, .27 + arc * .94 - .28 * plunge,
+      .34 + arc * .43 + 1.05 * plunge, scale));
   }
 
   function cameraPose(frame, time, gentle) {
@@ -1187,19 +1190,20 @@ export function createArenaRenderer(canvas, weapon, accent) {
     return Math.sin(stepPhase) * stepWeight * (player.sprinting ? .72 : .51);
   }
 
-  function drawFighter(player, worldCamera, pace, arc) {
+  function drawFighter(player, worldCamera, pace, arc, plunge) {
     const y = Number.isFinite(player.groundY) ? player.groundY : Math.max(0, player.y - (player.crouch ? 1.28 : 1.62));
     const anchored = multiply(worldCamera, worldPose(player.x, y, player.z, player.yaw || 0, player.crouch ? .83 : 1));
     drawMesh(fighterMeshes.body, anchored);
     drawMesh(fighterMeshes.leg, multiply(anchored, transform(-.112, .746, .01, 0, pace)));
     drawMesh(fighterMeshes.leg, multiply(anchored, transform(.112, .746, .01, 0, -pace)));
     drawMesh(fighterMeshes.arm, multiply(anchored, transform(-.285, 1.24, .016, -.076, -pace * .78)));
-    const pitch = -.45 - arc * 1.67 + pace * .20;
+    const pitch = -.45 - arc * 1.67 - plunge * .9 + pace * .20;
     drawMesh(fighterMeshes.arm, multiply(anchored, transform(.29, 1.24, .027, 0, pitch)));
     if (gear.gearCount) {
       const gripY = 1.24 - .435 * Math.cos(pitch);
       const gripZ = .027 - .435 * Math.sin(pitch);
-      const weaponWorld = multiply(anchored, transform(.30, gripY, gripZ, -.52 + arc * 1.58, .21 + arc * .71, .91));
+      const weaponWorld = multiply(anchored, transform(.30, gripY, gripZ, -.52 + arc * 1.58,
+        .21 + arc * .71 - plunge * 1.15, .91));
       drawMesh(weaponMesh, weaponWorld, clearTint, gear.gearCount);
     }
   }
@@ -1210,11 +1214,16 @@ export function createArenaRenderer(canvas, weapon, accent) {
     const { player, dummy, swing, effects } = frame;
     const gentle = Boolean(reducedMotion?.matches);
     const time = performance.now();
+    const delta = poseTime ? Math.min((time - poseTime) / 1000, .06) : .016;
+    poseTime = time;
+    const goal = frame.plunging ? gentle ? .35 : 1 : 0;
+    plungePose += (goal - plungePose) * (1 - Math.exp(-delta * 32));
+    if (Math.abs(plungePose - goal) < .002) plungePose = goal;
     const shot = cameraPose(frame, time, gentle);
     const stride = shot.showFighter ? fighterStride(player, time, gentle) : 0;
     if (!swing && !dummy.hit && !effects?.length) {
       const pose = [player.x, player.y, player.z, player.yaw, player.pitch, dummy.x, dummy.y, dummy.z, chaseLength, stride,
-        player.groundY, player.crouch, frame.aimPoint?.x, frame.aimPoint?.y, frame.aimPoint?.z];
+        player.groundY, player.crouch, plungePose, frame.aimPoint?.x, frame.aimPoint?.y, frame.aimPoint?.z];
       if (restingPose && pose.every((value, index) => value === restingPose[index])) {
         lastDraw = 0;
         return;
@@ -1236,7 +1245,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     hitTint[3] = recoil * (gentle ? .23 : .48);
     drawMesh(dummyMesh, multiply(worldCamera, dummyModel), hitTint);
     const arc = swing > 0 ? Math.sin((1 - clamp(swing, 0, 1)) * Math.PI) * (gentle ? .27 : 1) : 0;
-    if (shot.showFighter) drawFighter(player, worldCamera, stride, arc);
+    if (shot.showFighter) drawFighter(player, worldCamera, stride, arc, plungePose);
     drawSky(cameraBasis);
     drawSceneEffects(frame, worldCamera, gentle, shot.showFighter);
 
@@ -1245,7 +1254,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
       gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.useProgram(world);
       gl.uniform2f(fog, 16, 40);
-      drawMesh(weaponMesh, arc ? weaponPose(arc) : restingWeapon);
+      drawMesh(weaponMesh, arc || plungePose ? weaponPose(arc, plungePose) : restingWeapon);
     }
   }
 

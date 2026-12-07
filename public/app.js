@@ -2224,7 +2224,7 @@ function comparisonPage(query) {
 }
 
 const arenaCommands = ['l', 'r', 'ss', 'sl', 'sr'];
-const arenaModules = ['game', 'renderer', 'controls', 'ui'];
+const arenaModules = ['game', 'renderer', 'controls', 'ui', 'sound'];
 let arenaResources;
 
 function loadArena() {
@@ -2232,10 +2232,10 @@ function loadArena() {
   const modules = arenaModules.map(name => localSite
     ? import('data:text/javascript;charset=utf-8,' + encodeURIComponent(localSite.arenaModules[name]))
     : import(`./arena-${name}.js`));
-  const data = ['models', 'spells', 'effects', 'melee'].map(name => request(`/arena-${name}.json`));
+  const data = ['models', 'spells', 'effects', 'melee', 'sounds'].map(name => request(`/arena-${name}.json`));
   arenaResources = Promise.all([...modules, ...data])
-    .then(([game, renderer, controls, view, models, spells, effects, melee]) => ({
-      ...game, ...renderer, ...controls, ...view, models, spells, effects, melee,
+    .then(([game, renderer, controls, view, sound, models, spells, effects, melee, sounds]) => ({
+      ...game, ...renderer, ...controls, ...view, ...sound, models, spells, effects, melee, sounds,
     })).catch(error => {
       arenaResources = undefined;
       throw error;
@@ -2243,14 +2243,14 @@ function loadArena() {
   return arenaResources;
 }
 
-function arenaSlots(skills, spells, effects, color) {
+function arenaSlots(skills, spells, effects, sounds, color) {
   return inputOrder.flatMap((command, index) => {
     const choices = skills.filter(skill => skill.kind !== 'passive' && (skill.input || skill.trigger) === command);
     const skill = choices.find(candidate => !candidate.condition) || choices[0];
     if (!skill) return [];
     const input = arenaCommands[index];
     return [{ input, name: skill.name, cooldown: Number.isFinite(skill.cooldown) ? skill.cooldown : 0,
-      color, spell: spells?.[input], effect: effects?.[input] }];
+      color, spell: spells?.[input], effect: effects?.[input], sounds: sounds?.[input] }];
   });
 }
 
@@ -2321,7 +2321,7 @@ function practicePage(query) {
       if (!arena.models[key]?.length) throw new Error('무기 모델을 찾을 수 없어요.');
       const color = hexColor.test(item.nameColor) ? item.nameColor : '#91d7c4';
       closeArena = arena.openTrainingArena({
-        name: item.name, color, model: arena.models[key], slots: arenaSlots(skills, arena.spells[key], arena.effects[key], color),
+        name: item.name, color, model: arena.models[key], slots: arenaSlots(skills, arena.spells[key], arena.effects[key], arena.sounds[key], color),
         escape, ...arena, meleeProfile: arena.melee[key], onClose() {
           closeArena = undefined;
           if (page.isConnected) launch.focus({ preventScroll: true });
