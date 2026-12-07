@@ -9,6 +9,15 @@ const AMBER = '#f4c174';
 const FOG = '#837b77';
 const SHADE = '#1b1b27';
 const colors = new Map();
+const weaponMeshes = new WeakMap();
+let courtyardMesh;
+let targetMesh;
+
+const boxFaces = [
+  [0, 1, 2, 3, [0, -1, 0]], [4, 7, 6, 5, [0, 1, 0]],
+  [0, 4, 5, 1, [0, 0, -1]], [3, 2, 6, 7, [0, 0, 1]],
+  [0, 3, 7, 4, [-1, 0, 0]], [1, 5, 6, 2, [1, 0, 0]],
+];
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -51,17 +60,13 @@ function quad(mesh, a, b, c, d, color, alpha = 1) {
   triangle(mesh, a, c, d, color, alpha);
 }
 
-function box(mesh, x0, y0, z0, x1, y1, z1, color, alpha = 1, emissive = false) {
+function box(mesh, x0, y0, z0, x1, y1, z1, color, alpha = 1, emissive = false, hiddenFaces = 0) {
   const points = [
     [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1],
     [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1],
   ];
-  const faces = [
-    [0, 1, 2, 3, [0, -1, 0]], [4, 7, 6, 5, [0, 1, 0]],
-    [0, 4, 5, 1, [0, 0, -1]], [3, 2, 6, 7, [0, 0, 1]],
-    [0, 3, 7, 4, [-1, 0, 0]], [1, 5, 6, 2, [1, 0, 0]],
-  ];
-  for (const [a, b, c, d, normal] of faces) {
+  for (const [index, [a, b, c, d, normal]] of boxFaces.entries()) {
+    if (hiddenFaces & (1 << index)) continue;
     quad(mesh, points[a], points[b], points[c], points[d], emissive ? color : lit(color, normal), alpha);
   }
 }
@@ -368,6 +373,7 @@ function trainingDummy() {
 }
 
 function heldGear(weapon) {
+  if (weaponMeshes.has(weapon)) return weaponMeshes.get(weapon);
   const mesh = [];
   const boxes = (Array.isArray(weapon) ? weapon : []).filter(parts => Array.isArray(parts) && parts.length >= 7 &&
     parts.slice(0, 6).every(Number.isFinite) && parts[3] > parts[0] && parts[4] > parts[1] && parts[5] > parts[2]);
@@ -393,8 +399,29 @@ function heldGear(weapon) {
     }
     x /= weight;
     z /= weight;
-    for (const [x0, y0, z0, x1, y1, z1, color] of boxes) {
-      box(mesh, x0 - x, y0 - y, z0 - z, x1 - x, y1 - y, z1 - z, color);
+    // Matching opposite faces between adjacent cuboids are fully enclosed.
+    const seams = new Map();
+    const hiddenFaces = new Uint8Array(boxes.length);
+    for (const [index, [x0, y0, z0, x1, y1, z1]] of boxes.entries()) {
+      const faces = [
+        ['y', y0, x0, x1, z0, z1], ['y', y1, x0, x1, z0, z1],
+        ['z', z0, x0, x1, y0, y1], ['z', z1, x0, x1, y0, y1],
+        ['x', x0, z0, z1, y0, y1], ['x', x1, z0, z1, y0, y1],
+      ];
+      for (const [side, face] of faces.entries()) {
+        const key = face.join(',');
+        const opposite = seams.get(key);
+        if (opposite && (opposite.side ^ 1) === side) {
+          hiddenFaces[index] |= 1 << side;
+          hiddenFaces[opposite.index] |= 1 << opposite.side;
+          seams.delete(key);
+        } else {
+          seams.set(key, { index, side });
+        }
+      }
+    }
+    for (const [index, [x0, y0, z0, x1, y1, z1, color]] of boxes.entries()) {
+      box(mesh, x0 - x, y0 - y, z0 - z, x1 - x, y1 - y, z1 - z, color, 1, false, hiddenFaces[index]);
     }
   }
   // The layered glove is drawn around the model's grip point.
@@ -408,57 +435,108 @@ function heldGear(weapon) {
   box(mesh, .070, -.35, -.085, .234, -.191, .083, '#2e4145');
   box(mesh, .092, -.51, -.096, .267, -.318, .095, '#344e50');
   box(mesh, .065, -.329, -.09, .236, -.291, .095, '#b39968');
-  return mesh;
+  const data = new Float32Array(mesh);
+  if (Array.isArray(weapon)) weaponMeshes.set(weapon, data);
+  return data;
 }
 
-function trajectory(effect, x, y, z, a) {
-  const c = Math.cos(effect.yaw || 0);
-  const s = Math.sin(effect.yaw || 0);
-  return [effect.x + x * c + z * s, effect.y + y, effect.z - x * s + z * c, a];
-}
+const effectStyles = ['arc', 'halo', 'spiral', 'pillar', 'burst', 'orb', 'bolt'];
+const effectMeshes = new Map();
+const tint = intensity => [intensity, intensity, intensity];
 
-function projectile(mesh, effect, color, life) {
-  const radius = clamp(effect.radius || .22, .075, .55);
-  const point = (x, y, z) => trajectory(effect, x * radius, y * radius, z * radius);
-  const front = point(0, 0, 1.3);
-  const behind = point(0, 0, -4.6);
-  const arcs = [point(0, .82, 0), point(.82, 0, 0), point(0, -.82, 0), point(-.82, 0, 0)];
-  for (let side = 0; side < arcs.length; side++) {
-    const next = arcs[(side + 1) % arcs.length];
-    triangle(mesh, front, arcs[side], next, mix(color, '#ffffff', .40), life * .95);
-    triangle(mesh, behind, next, arcs[side], color, life * .63);
+function makeEffectMesh(style) {
+  const mesh = [];
+  const edge = tint(.77);
+  const rest = tint(.27);
+  const core = tint(1);
+
+  if (style === 'arc') {
+    const point = (progress, inset) => {
+      const angle = .87 - progress * 3.42;
+      const bulge = Math.sin(progress * Math.PI);
+      const reach = 1 - inset * (.30 + .58 * bulge);
+      return [Math.cos(angle) * reach, Math.sin(angle) * reach * .42, (bulge * .42 + .15)];
+    };
+    for (let segment = 0; segment < 20; segment++) {
+      const a = segment / 20;
+      const b = (segment + 1) / 20;
+      const alpha = .28 + .70 * Math.sin((a + b) / 2 * Math.PI);
+      quad(mesh, point(a, 0), point(a, .12), point(b, .12), point(b, 0), edge, alpha);
+      quad(mesh, point(a, .12), point(a, .36), point(b, .36), point(b, .12), rest, alpha * .57);
+      if (segment % 3 === 1) {
+        triangle(mesh, point(a, .4), point(b, .34), point(a + .07, .7), core, .54);
+      }
+    }
+  } else if (style === 'halo' || style === 'pillar') {
+    flatRing(mesh, 0, .012, 0, 1, .96, edge, .95, 36);
+    flatRing(mesh, 0, .008, 0, .92, .88, rest, .56, 32);
+    flatRing(mesh, 0, .01, 0, .69, .68, edge, .58, 32);
+    for (let index = 0; index < 12; index++) {
+      const angle = TAU * index / 12;
+      const point = (offset, radius, y = .021) =>
+        [Math.cos(angle + offset) * radius, y, Math.sin(angle + offset) * radius];
+      triangle(mesh, point(-.05, .91), point(.05, .91), point(0, .73), core, .72);
+      if (style === 'pillar' && index % 2 === 0) {
+        const base = point(-.032, .85);
+        const tip = point(0, .70, .97);
+        const other = point(.032, .85);
+        const center = point(0, .84, .48);
+        vertex(mesh, base, rest, .78);
+        vertex(mesh, other, rest, .78);
+        vertex(mesh, tip, edge, .08);
+        triangle(mesh, point(-.012, .84), center, point(.012, .84), core, .68);
+      }
+    }
+  } else if (style === 'spiral') {
+    flatRing(mesh, 0, .015, 0, .87, .83, rest, .62, 32);
+    const spiral = (progress, turn, edgeOffset) => {
+      const theta = progress * TAU * 1.45 + turn * Math.PI;
+      const radius = 1 - .40 * progress;
+      return [Math.cos(theta) * radius, .018 + progress * .92 + edgeOffset, Math.sin(theta) * radius];
+    };
+    for (let turn = 0; turn < 2; turn++) {
+      for (let index = 0; index < 20; index++) {
+        const a = index / 20;
+        const b = (index + 1) / 20;
+        quad(mesh, spiral(a, turn, 0), spiral(a, turn, .048), spiral(b, turn, .048), spiral(b, turn, 0),
+          edge, .26 + .61 * Math.sin(((a + b) / 2) * Math.PI));
+      }
+    }
+  } else if (style === 'burst') {
+    flatRing(mesh, 0, .024, 0, .83, .76, edge, .63, 28);
+    for (let index = 0; index < 16; index++) {
+      const theta = TAU * index / 16;
+      const variance = seed(index, 71);
+      const point = (offset, radius, y) => [Math.cos(theta + offset) * radius, y, Math.sin(theta + offset) * radius];
+      const end = point(.042, .58 + variance * .38, .16 + variance * .61);
+      triangle(mesh, point(-.08, .20, .10), point(.08, .20, .18), end, rest, .74);
+      triangle(mesh, end, point(.058, .31, .24), point(.014, .37, .27), edge, .90);
+    }
+  } else {
+    const front = [0, 0, 1.3];
+    const back = [0, 0, style === 'bolt' ? -4.5 : -1.12];
+    const corners = [[0, .8, 0], [.8, 0, 0], [0, -.8, 0], [-.8, 0, 0]];
+    for (const [index, corner] of corners.entries()) {
+      const next = corners[(index + 1) % corners.length];
+      triangle(mesh, front, corner, next, edge, .93);
+      triangle(mesh, back, next, corner, rest, .67);
+    }
+    box(mesh, -.27, -.27, -.27, .27, .27, .27, core, 1, true);
+    if (style === 'orb') {
+      flatRing(mesh, 0, 0, 0, 1.26, 1.16, edge, .72, 26);
+      for (let index = 0; index < 14; index++) {
+        const theta = TAU * index / 14;
+        const tip = [Math.cos(theta) * 1.24, Math.sin(theta) * 1.24, 0];
+        triangle(mesh, tip, [tip[0] * .9, tip[1] * .9, -.09], [tip[0] * .9, tip[1] * .9, .09], rest, .76);
+      }
+    }
   }
-  box(mesh, effect.x - radius * .27, effect.y - radius * .27, effect.z - radius * .27,
-    effect.x + radius * .27, effect.y + radius * .27, effect.z + radius * .27, '#fff6ce', life, true);
+  return new Float32Array(mesh);
 }
 
-function slash(mesh, effect, color, life) {
-  const radius = clamp(effect.radius || 1, .28, 6);
-  const point = (progress, inset) => {
-    const angle = .88 - progress * 3.45;
-    const length = radius * (1 - inset * (.36 + .55 * Math.sin(progress * Math.PI)));
-    return trajectory(effect, Math.cos(angle) * length, Math.sin(angle) * length * .46,
-      (Math.sin(progress * Math.PI) * .39 + .13) * radius);
-  };
-  for (let section = 0; section < 22; section++) {
-    const a = section / 22;
-    const b = (section + 1) / 22;
-    const glow = life * (.2 + .73 * Math.sin((a + b) / 2 * Math.PI));
-    quad(mesh, point(a, 0), point(a, .11), point(b, .11), point(b, 0), mix(color, '#fff6e2', .48), glow);
-    quad(mesh, point(a, .11), point(a, .32), point(b, .32), point(b, .11), color, glow * .52);
-  }
-}
-
-function shockRing(mesh, effect, color, life) {
-  const radius = clamp(effect.radius || .8, .12, 8);
-  const y = Math.max(.022, effect.y);
-  flatRing(mesh, effect.x, y, effect.z, radius, radius * .93, mix(color, '#fff4da', .39), .84 * life, 38);
-  flatRing(mesh, effect.x, y + .008, effect.z, radius * .91, radius * .73, color, .23 * life, 38);
-  for (let index = 0; index < 8; index++) {
-    const angle = index * TAU / 8;
-    const point = (dist, high, offset = 0) => [effect.x + Math.cos(angle + offset) * radius * dist, y + high, effect.z + Math.sin(angle + offset) * radius * dist];
-    triangle(mesh, point(.99, .01, -.025), point(.99, .01, .025), point(.77, .14 * radius), color, .68 * life);
-  }
+function effectMesh(style) {
+  if (!effectMeshes.has(style)) effectMeshes.set(style, makeEffectMesh(style));
+  return effectMeshes.get(style);
 }
 
 function createProgram(gl, vertexCode, fragmentCode) {
@@ -523,8 +601,32 @@ const skyVertex = `
   attribute vec2 aCorner;
   varying vec2 vCorner;
   void main() {
-    gl_Position = vec4(aCorner, 0., 1.);
+    gl_Position = vec4(aCorner, 1., 1.);
     vCorner = aCorner;
+  }
+`;
+
+const effectVertex = `
+  attribute vec3 aPosition;
+  attribute vec4 aShade;
+  attribute vec4 aPose;
+  attribute vec4 aSize;
+  attribute vec4 aPalette;
+  uniform mat4 uMatrix;
+  varying vec4 vColor;
+  varying float vDepth;
+  void main() {
+    vec3 local = aPosition * vec3(aSize.x, aSize.y, aSize.x);
+    float c = cos(aPose.w);
+    float s = sin(aPose.w);
+    float pitchC = cos(aSize.w);
+    float pitchS = sin(aSize.w);
+    float z = local.z * pitchC - local.y * pitchS;
+    vec3 rotated = vec3(local.x * c + z * s,
+      local.y * pitchC + local.z * pitchS, z * c - local.x * s);
+    gl_Position = uMatrix * vec4(rotated + aPose.xyz, 1.0);
+    vColor = vec4(mix(aPalette.rgb, vec3(1., .97, .89), aShade.r * .69), aShade.a * aSize.z);
+    vDepth = gl_Position.w;
   }
 `;
 
@@ -608,7 +710,7 @@ function transform(x, y, z, lean, pitch, scale = 1) {
 function meshBuffer(gl, vertices, usage = gl.STATIC_DRAW) {
   const buffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), usage);
+  gl.bufferData(gl.ARRAY_BUFFER, vertices instanceof Float32Array ? vertices : new Float32Array(vertices), usage);
   return { buffer, count: vertices.length / 7 };
 }
 
@@ -618,16 +720,20 @@ export function createArenaRenderer(canvas, weapon, accent) {
   if (!gl) throw new Error('WebGL is unavailable for the training arena.');
   const world = createProgram(gl, vertexShader, fragmentShader);
   let sky;
+  let effectsProgram;
   try {
     sky = createProgram(gl, skyVertex, skyFragment);
+    effectsProgram = createProgram(gl, effectVertex, fragmentShader);
   } catch (error) {
     gl.deleteProgram(world);
+    if (sky) gl.deleteProgram(sky);
     throw error;
   }
+
   const position = gl.getAttribLocation(world, 'aPosition');
   const color = gl.getAttribLocation(world, 'aColor');
   const matrix = gl.getUniformLocation(world, 'uMatrix');
-  const tint = gl.getUniformLocation(world, 'uTint');
+  const tintUniform = gl.getUniformLocation(world, 'uTint');
   const fog = gl.getUniformLocation(world, 'uFogRange');
   const fogColor = gl.getUniformLocation(world, 'uFogColor');
   const skyCorner = gl.getAttribLocation(sky, 'aCorner');
@@ -635,54 +741,128 @@ export function createArenaRenderer(canvas, weapon, accent) {
   const skyRight = gl.getUniformLocation(sky, 'uRight');
   const skyUp = gl.getUniformLocation(sky, 'uUp');
   const skySpread = gl.getUniformLocation(sky, 'uSpread');
-  const terrain = meshBuffer(gl, courtyard());
-  const dummyMesh = meshBuffer(gl, trainingDummy());
+  const effectPosition = gl.getAttribLocation(effectsProgram, 'aPosition');
+  const effectShade = gl.getAttribLocation(effectsProgram, 'aShade');
+  const effectInstance = ['aPose', 'aSize', 'aPalette'].map(name => gl.getAttribLocation(effectsProgram, name));
+  const effectsMatrix = gl.getUniformLocation(effectsProgram, 'uMatrix');
+  const effectsFog = gl.getUniformLocation(effectsProgram, 'uFogRange');
+  const effectsFogColor = gl.getUniformLocation(effectsProgram, 'uFogColor');
+  const instancing = gl.getExtension('ANGLE_instanced_arrays');
+  const maxEffects = 64;
+  const stride = 12;
+  const pools = new Map(effectStyles.map(style => [style, {
+    values: new Float32Array(maxEffects * stride), count: 0, mesh: meshBuffer(gl, effectMesh(style)),
+  }]));
+  const instances = instancing && gl.createBuffer();
+  if (instances) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, instances);
+    gl.bufferData(gl.ARRAY_BUFFER, maxEffects * stride * 4, gl.DYNAMIC_DRAW);
+  }
+  const terrain = meshBuffer(gl, courtyardMesh ||= new Float32Array(courtyard()));
+  const dummyMesh = meshBuffer(gl, targetMesh ||= new Float32Array(trainingDummy()));
   const weaponMesh = meshBuffer(gl, heldGear(weapon));
-  const sparkBuffer = meshBuffer(gl, [], gl.DYNAMIC_DRAW);
+  const shadow = [];
+  flatRing(shadow, 0, .013, 0, .46, .21, SHADE, .18, 24);
+  flatRing(shadow, 0, .014, 0, .39, 0, SHADE, .27, 24);
+  const shadowBuffer = meshBuffer(gl, shadow);
   const skyBuffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, skyBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+
   const hit = mix(accent, '#ffe9c2', .48);
+  const haze = rgb(FOG);
   const eyeSpace = camera({ x: 0, y: 0, z: 0 }).matrix;
   const clearTint = [0, 0, 0, 0];
-  const scratch = [];
-  let projection;
+  const hitTint = [...hit, 0];
+  const resolutionLevels = [.62, .73, .86, 1];
+  const view = canvas.ownerDocument.defaultView;
+  const reducedMotion = view?.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let sizeDirty = true;
+  let latestFrame;
+  const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+    sizeDirty = true;
+    if (latestFrame) {
+      lastDraw = 0;
+      draw(latestFrame);
+    }
+  }) : null;
+  observer?.observe(canvas);
+
   let disposed = false;
-  let width = 0;
-  let height = 0;
-  let aspect = 1;
-  let viewWidth = 0;
-  let viewHeight = 0;
+  let projection;
+  let gunProjection;
+  let restingWeapon;
   let restingPose;
+  let cssWidth = 0;
+  let cssHeight = 0;
+  let effectiveWidth = 0;
+  let effectiveHeight = 0;
+  let aspect = 1;
+  let resolution = resolutionLevels.length - 1;
+  let lastDraw = 0;
+  let slowFrames = 0;
+  let fastFrames = 0;
 
   gl.clearDepth(1);
   gl.depthFunc(gl.LEQUAL);
+  gl.enable(gl.DEPTH_TEST);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
   function resize() {
-    const cssWidth = canvas.clientWidth;
-    const cssHeight = canvas.clientHeight;
-    if (!cssWidth || !cssHeight) return false;
-    const dpr = clamp(globalThis.devicePixelRatio || 1, 1, 2);
-    const factor = Math.min(dpr, 2048 / cssWidth, 1536 / cssHeight);
-    if (cssWidth === viewWidth && cssHeight === viewHeight && width === Math.round(cssWidth * factor)) return true;
-    viewWidth = cssWidth;
-    viewHeight = cssHeight;
-    width = Math.max(1, Math.round(cssWidth * factor));
-    height = Math.max(1, Math.round(cssHeight * factor));
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
+    if (!observer || sizeDirty) {
+      cssWidth = canvas.clientWidth;
+      cssHeight = canvas.clientHeight;
+      sizeDirty = false;
     }
-    aspect = cssWidth / cssHeight;
+    if (!cssWidth || !cssHeight) return false;
+    const pixelRatio = clamp(view?.devicePixelRatio || 1, 1, 1.75);
+    // One pixel budget keeps high-DPR windows from multiplying fragment work.
+    const budget = Math.sqrt(1200000 / (cssWidth * cssHeight));
+    const factor = Math.min(pixelRatio, budget, 2048 / cssWidth, 1536 / cssHeight) * resolutionLevels[resolution];
+    const width = Math.max(1, Math.round(cssWidth * factor));
+    const height = Math.max(1, Math.round(cssHeight * factor));
+    const nextAspect = cssWidth / cssHeight;
+    if (width === effectiveWidth && height === effectiveHeight && aspect === nextAspect) return true;
+    effectiveWidth = width;
+    effectiveHeight = height;
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    aspect = nextAspect;
     projection = perspective(aspect);
+    gunProjection = multiply(projection, eyeSpace);
+    restingWeapon = weaponPose(0);
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     restingPose = undefined;
     return true;
   }
 
+  function sampleRenderTime(time) {
+    const elapsed = time - lastDraw;
+    const prevDraw = lastDraw;
+    lastDraw = time;
+    if (!prevDraw || elapsed > 600) {
+      slowFrames = fastFrames = 0;
+      return;
+    }
+    slowFrames = elapsed > 31 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
+    fastFrames = elapsed < 19 ? fastFrames + 1 : 0;
+    if (slowFrames >= 10 && resolution > 0) {
+      resolution -= 1;
+      slowFrames = fastFrames = 0;
+    } else if (fastFrames >= 150 && resolution < resolutionLevels.length - 1) {
+      resolution += 1;
+      slowFrames = fastFrames = 0;
+    }
+  }
+
+  function beginWorld() {
+    gl.useProgram(world);
+    gl.uniform3fv(fogColor, haze);
+    gl.uniform2f(fog, 12, 47);
+  }
+
   function drawSky(cameraBasis) {
-    gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(false);
     gl.useProgram(sky);
     if (position !== skyCorner) gl.disableVertexAttribArray(position);
     if (color !== skyCorner) gl.disableVertexAttribArray(color);
@@ -695,10 +875,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     gl.uniform2f(skySpread, aspect / FOV_SCALE, 1 / FOV_SCALE);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (skyCorner !== position && skyCorner !== color) gl.disableVertexAttribArray(skyCorner);
-    gl.enable(gl.DEPTH_TEST);
-    gl.useProgram(world);
-    gl.uniform3fv(fogColor, rgb(FOG));
-    gl.uniform2f(fog, 12, 47);
+    gl.depthMask(true);
   }
 
   function drawMesh(mesh, transformMatrix, overlay = clearTint) {
@@ -708,80 +885,166 @@ export function createArenaRenderer(canvas, weapon, accent) {
     gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 28, 0);
     gl.vertexAttribPointer(color, 4, gl.FLOAT, false, 28, 12);
     gl.uniformMatrix4fv(matrix, false, transformMatrix);
-    gl.uniform4fv(tint, overlay);
+    gl.uniform4fv(tintUniform, overlay);
     gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
   }
 
-  function drawSceneEffects(frame, worldCamera) {
-    const dummy = frame.dummy;
-    flatRing(scratch, dummy.x, dummy.y + .013, dummy.z, .46, .21, SHADE, .18, 24);
-    flatRing(scratch, dummy.x, dummy.y + .014, dummy.z, .39, 0, SHADE, .27, 24);
+  function queueEffect(effect, gentle) {
+    const life = clamp(effect.life, 0, 1);
+    if (!(life > 0)) return false;
+    const projectile = effect.kind === 'projectile';
+    const style = pools.has(effect.style) ? effect.style :
+      projectile ? 'bolt' : effect.kind === 'slash' ? 'arc' : 'halo';
+    const pool = pools.get(style);
+    if (pool.count >= maxEffects) return false;
+    const progress = 1 - life;
+    const radial = style === 'halo' || style === 'pillar' || style === 'spiral' || style === 'burst';
+    const radius = clamp(effect.radius || (projectile ? .22 : .8), .075, projectile ? .62 : 8);
+    const grow = gentle || projectile ? 1 : radial ? .79 + progress * .23 : .95 + progress * .05;
+    const height = style === 'pillar' || style === 'spiral' ? Math.min(3.1, .8 + radius * .43) : radius;
+    const yaw = (effect.yaw || 0) + (!gentle && style === 'spiral' ? progress * 1.45 : 0);
+    const pitch = projectile && effect.vector ? Math.asin(clamp(effect.vector[1], -1, 1)) : 0;
+    const palette = rgb(effect.color || accent);
+    const edge = effect.secondary ? rgb(effect.secondary) : palette;
+    const travel = projectile && effect.hitspec?.range > 0 ? 1 - clamp(effect.remaining / effect.hitspec.range, 0, 1) : progress;
+    const blend = .08 + travel * .64;
+    let offset = pool.count++ * stride;
+    const values = pool.values;
+    values[offset++] = effect.x;
+    values[offset++] = radial && !projectile ? Math.max(.022, effect.y) : effect.y;
+    values[offset++] = effect.z;
+    values[offset++] = yaw;
+    values[offset++] = radius * grow;
+    values[offset++] = height * grow;
+    values[offset++] = life * (gentle ? .7 : 1);
+    values[offset++] = pitch;
+    for (let channel = 0; channel < 3; channel++) {
+      values[offset + channel] = palette[channel] + (edge[channel] - palette[channel]) * blend;
+    }
+    return true;
+  }
+
+  function drawSceneEffects(frame, worldCamera, gentle) {
+    for (const pool of pools.values()) pool.count = 0;
+    const { dummy, effects = [] } = frame;
+    let queued = 0;
     const strength = clamp(dummy.hit || 0, 0, 1);
-    if (strength > 0) {
-      flatRing(scratch, dummy.x, dummy.y + .027, dummy.z, .42 + (1 - strength) * .49,
-        .37 + (1 - strength) * .49, hit, strength * .78, 32);
+    if (strength > 0 && queueEffect({
+      style: 'halo', x: dummy.x, y: dummy.y + .027, z: dummy.z, yaw: 0,
+      radius: .42 + (1 - strength) * .49, life: strength, color: hit,
+    }, gentle)) queued++;
+    for (let index = effects.length - 1; index >= 0 && queued < maxEffects; index--) {
+      if (queueEffect(effects[index], gentle)) queued++;
     }
-    for (const effect of frame.effects || []) {
-      const life = clamp(effect.life, 0, 1);
-      if (life <= 0) continue;
-      const shade = rgb(effect.color || accent);
-      if (effect.kind === 'projectile') projectile(scratch, effect, shade, life);
-      else if (effect.kind === 'slash') slash(scratch, effect, shade, life);
-      else if (effect.kind === 'ring') shockRing(scratch, effect, shade, life);
-    }
-    gl.bindBuffer(gl.ARRAY_BUFFER, sparkBuffer.buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(scratch), gl.DYNAMIC_DRAW);
-    sparkBuffer.count = scratch.length / 7;
-    scratch.length = 0;
+
     gl.enable(gl.BLEND);
     gl.depthMask(false);
-    drawMesh(sparkBuffer, worldCamera);
+    beginWorld();
+    drawMesh(shadowBuffer, multiply(worldCamera, transform(dummy.x, dummy.y, dummy.z, 0, 0)));
+    if (queued) {
+      gl.useProgram(effectsProgram);
+      gl.uniformMatrix4fv(effectsMatrix, false, worldCamera);
+      gl.uniform3fv(effectsFogColor, haze);
+      gl.uniform2f(effectsFog, 12, 47);
+      for (const { mesh, values, count } of pools.values()) {
+        if (!count) continue;
+        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
+        gl.enableVertexAttribArray(effectPosition);
+        gl.enableVertexAttribArray(effectShade);
+        gl.vertexAttribPointer(effectPosition, 3, gl.FLOAT, false, 28, 0);
+        gl.vertexAttribPointer(effectShade, 4, gl.FLOAT, false, 28, 12);
+        if (instances) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, instances);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, values.subarray(0, count * stride));
+          for (const [offset, location] of effectInstance.entries()) {
+            gl.enableVertexAttribArray(location);
+            gl.vertexAttribPointer(location, 4, gl.FLOAT, false, stride * 4, offset * 16);
+            instancing.vertexAttribDivisorANGLE(location, 1);
+          }
+          instancing.drawArraysInstancedANGLE(gl.TRIANGLES, 0, mesh.count, count);
+        } else {
+          for (let index = 0; index < count; index++) {
+            for (const [offset, location] of effectInstance.entries()) {
+              const start = index * stride + offset * 4;
+              gl.disableVertexAttribArray(location);
+              gl.vertexAttrib4f(location, values[start], values[start + 1], values[start + 2], values[start + 3]);
+            }
+            gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+          }
+        }
+      }
+      if (instances) {
+        for (const location of effectInstance) {
+          instancing.vertexAttribDivisorANGLE(location, 0);
+          gl.disableVertexAttribArray(location);
+        }
+      }
+      gl.disableVertexAttribArray(effectPosition);
+      gl.disableVertexAttribArray(effectShade);
+    }
     gl.depthMask(true);
     gl.disable(gl.BLEND);
   }
 
-  function draw(frame) {
-    if (disposed || gl.isContextLost() || !resize()) return;
-    const { player, dummy, swing, effects } = frame;
-    if (!swing && !dummy.hit && !effects?.length) {
-      const pose = [player.x, player.y, player.z, player.yaw, player.pitch, dummy.x, dummy.y, dummy.z];
-      if (restingPose && pose.every((value, index) => value === restingPose[index])) return;
-      restingPose = pose;
-    } else {
-      restingPose = undefined;
-    }
-    const view = camera(frame.player);
-    const worldCamera = multiply(projection, view.matrix);
-    drawSky(view);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
-    drawMesh(terrain, worldCamera);
-
-    const recoil = clamp(dummy.hit || 0, 0, 1);
-    const wave = Math.sin((frame.now || 0) * .03);
-    const dummyModel = transform(dummy.x, dummy.y, dummy.z + recoil * .045, recoil * .052 * wave, recoil * .077);
-    drawMesh(dummyMesh, multiply(worldCamera, dummyModel), [...hit, recoil * .50]);
-    drawSceneEffects(frame, worldCamera);
-
-    // Render in camera space so the held model stays clear of walls and the ground plane.
-    gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.uniform2f(fog, 16, 40);
-    const active = frame.swing > 0;
-    const arc = active ? Math.sin((1 - clamp(frame.swing, 0, 1)) * Math.PI) : 0;
+  function weaponPose(arc) {
     const reach = .98 + .28 * arc;
     const side = reach * aspect / FOV_SCALE * (.68 - .91 * arc);
     const bottom = reach / FOV_SCALE * (-.74 - .13 * arc);
     const scale = clamp(.56 + .13 * aspect, .65, .82);
-    const held = transform(side, bottom, reach, .27 + arc * .94, .34 + arc * .43, scale);
-    drawMesh(weaponMesh, multiply(multiply(projection, eyeSpace), held));
+    return multiply(gunProjection, transform(side, bottom, reach, .27 + arc * .94, .34 + arc * .43, scale));
+  }
+
+  function draw(frame) {
+    latestFrame = frame;
+    if (disposed || gl.isContextLost() || !resize()) return;
+    const { player, dummy, swing, effects } = frame;
+    const gentle = Boolean(reducedMotion?.matches);
+    if (!swing && !dummy.hit && !effects?.length) {
+      const pose = [player.x, player.y, player.z, player.yaw, player.pitch, dummy.x, dummy.y, dummy.z];
+      if (restingPose && pose.every((value, index) => value === restingPose[index])) {
+        lastDraw = 0;
+        return;
+      }
+      restingPose = pose;
+    } else {
+      restingPose = undefined;
+    }
+    sampleRenderTime(performance.now());
+    const cameraBasis = camera(player);
+    const worldCamera = multiply(projection, cameraBasis.matrix);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    beginWorld();
+    drawMesh(terrain, worldCamera);
+
+    const recoil = clamp(dummy.hit || 0, 0, 1);
+    const wave = !gentle && recoil ? Math.sin((frame.now || 0) * 19) : 0;
+    const dummyModel = transform(dummy.x, dummy.y, dummy.z + recoil * .035, recoil * .045 * wave, gentle ? 0 : recoil * .065);
+    hitTint[3] = recoil * (gentle ? .23 : .48);
+    drawMesh(dummyMesh, multiply(worldCamera, dummyModel), hitTint);
+    drawSky(cameraBasis);
+    drawSceneEffects(frame, worldCamera, gentle);
+
+    // Render the held model in camera space, clear of world clipping.
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(world);
+    gl.uniform2f(fog, 16, 40);
+    const arc = swing > 0 ? Math.sin((1 - clamp(swing, 0, 1)) * Math.PI) * (gentle ? .27 : 1) : 0;
+    drawMesh(weaponMesh, arc ? weaponPose(arc) : restingWeapon);
   }
 
   function dispose() {
     if (disposed) return;
     disposed = true;
-    for (const mesh of [terrain, dummyMesh, weaponMesh, sparkBuffer]) gl.deleteBuffer(mesh.buffer);
+    observer?.disconnect();
+    latestFrame = undefined;
+    for (const mesh of [terrain, dummyMesh, weaponMesh, shadowBuffer]) gl.deleteBuffer(mesh.buffer);
+    for (const { mesh } of pools.values()) gl.deleteBuffer(mesh.buffer);
+    if (instances) gl.deleteBuffer(instances);
     gl.deleteBuffer(skyBuffer);
     gl.deleteProgram(world);
     gl.deleteProgram(sky);
+    gl.deleteProgram(effectsProgram);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
 
   return { draw, dispose };

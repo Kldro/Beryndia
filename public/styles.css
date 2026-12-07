@@ -2378,6 +2378,13 @@ body:has(.arena-dialog[open]) { overflow: hidden; }
 }
 .arena-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 .arena-canvas:focus { outline: none; }
+.arena-warp-shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 22%, #23373a 88%);
+  opacity: 0;
+  pointer-events: none;
+}
 .arena-hud {
   position: absolute;
   inset: 12px 13px auto;
@@ -2404,6 +2411,7 @@ body:has(.arena-dialog[open]) { overflow: hidden; }
 .arena-target strong { font-size: clamp(13px, 1.65vw, 18px); line-height: 1.2; }
 .arena-score strong { font-size: clamp(17px, 2.3vw, 24px); line-height: 1.1; color: var(--gold-bright); }
 .arena-target .arena-target-status { color: #ffe9be; }
+.arena-target .arena-protection { color: #bde3ff; font-weight: 750; }
 .arena-target progress { width: 100%; height: 6px; accent-color: #bfe5ae; }
 .arena-crosshair {
   position: absolute;
@@ -2485,7 +2493,7 @@ body:has(.arena-dialog[open]) { overflow: hidden; }
   gap: 5px;
   pointer-events: none;
 }
-.arena-dialog[data-control="drag"] .arena-notice { bottom: 111px; }
+.arena-dialog[data-control="drag"] .arena-notice { bottom: 152px; }
 .arena-touch-move { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
 .arena-touch-move [data-arena-input="forward"] { grid-column: 2; }
 .arena-touch-move [data-arena-input="left"] { grid-column: 1; }
@@ -2539,7 +2547,6 @@ body:has(.arena-dialog[open]) { overflow: hidden; }
   .arena-slot strong { grid-row: auto; font-size: 11px; line-height: 1.15; }
   .arena-slot span, .arena-slot small { font-size: 10px; }
   .arena-notice { font-size: 12px; }
-  .arena-dialog[data-control="drag"] .arena-notice { top: 85px; bottom: auto; }
 }
 @media (max-width: 350px) {
   .arena-header-actions button { padding-inline: 4px; font-size: 11px; }

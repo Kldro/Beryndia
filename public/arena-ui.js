@@ -18,10 +18,12 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
     </header>
     <div class="arena-viewport">
       <canvas class="arena-canvas" tabindex="0" aria-label="1인칭 수련장"></canvas>
+      <div class="arena-warp-shade" aria-hidden="true"></div>
       <div class="arena-hud" aria-hidden="true">
         <div class="arena-target">
           <span>훈련 허수아비</span><strong data-arena-hp></strong>
           <progress aria-label="허수아비 체력" data-arena-health></progress>
+          <span class="arena-protection" data-arena-protection hidden></span>
           <span class="arena-target-status" data-arena-state hidden></span>
         </div>
         <div class="arena-score">
@@ -65,10 +67,11 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
     <div class="arena-skill-strip" aria-label="스킬 쿨타임">${slots.map(slot => `<div class="arena-slot" data-arena-slot="${slot.input}">
       <span>${controlLabels[slot.input]}</span><strong>${escape(slot.name)}</strong><small></small>
     </div>`).join('')}</div>
-    <p class="arena-basis">허수아비는 확인된 기본 주문 피해를 받아요. 스탯·방어·치명타와 조건부 발동은 서버에서 달라질 수 있어요.</p>
+    <p class="arena-basis">허수아비는 기본 주문 피해와 10틱(0.5초) 피격 보호를 적용해요. 보호 중 더 강한 타격은 피해 차이만 들어가요.</p>
     <p class="visually-hidden" role="status" data-arena-status></p>`;
 
   const canvas = dialog.querySelector('canvas');
+  const shade = dialog.querySelector('.arena-warp-shade');
   const overlay = dialog.querySelector('.arena-overlay');
   const start = dialog.querySelector('[data-arena-start]');
   const fullscreen = dialog.querySelector('[data-arena-fullscreen]');
@@ -81,6 +84,7 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
   const hpLabel = dialog.querySelector('[data-arena-hp]');
   const health = dialog.querySelector('[data-arena-health]');
   const targetState = dialog.querySelector('[data-arena-state]');
+  const protectionLabel = dialog.querySelector('[data-arena-protection]');
   const hit = dialog.querySelector('[data-arena-hit]');
   const skillRows = slots.map(slot => {
     const element = dialog.querySelector(`[data-arena-slot="${slot.input}"]`);
@@ -96,10 +100,17 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
   let hitUntil = 0;
   let renderer;
   let controls;
+  let warp;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const viewPlayer = {};
+
+  function setText(element, text) {
+    if (element.textContent !== text) element.textContent = text;
+  }
 
   function say(message) {
-    notice.textContent = message;
-    status.textContent = message;
+    setText(notice, message);
+    setText(status, message);
   }
 
   const world = createArenaWorld(slots, event => {
@@ -107,7 +118,9 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
       hit.textContent = '+' + display(event.amount);
       hit.hidden = false;
       hitUntil = world.frame.now + .66;
-      say(`${event.name} · ${display(event.amount)} 피해`);
+      say(`${event.name} · ${display(event.amount)} 피해${event.partial ? ' · 차이 적용' : ''}`);
+    } else if (event.type === 'blocked') {
+      say(`${event.name} · 피격 보호로 차단`);
     } else if (event.type === 'cast') {
       say(event.recorded ? event.name : `${event.name} · 동작 연습`);
     } else if (event.type === 'miss') {
@@ -120,36 +133,67 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
       say(`${event.name} · ${display(Math.ceil(event.remaining * 100) / 100)}초 뒤 사용 가능`);
     } else if (event.type === 'restored') {
       say('허수아비가 다시 준비됐어요.');
+    } else if (event.type === 'warp' && !reduceMotion.matches) {
+      const from = warp && Number.isFinite(viewPlayer.x) ? { ...viewPlayer } : event.from;
+      warp = { from, at: performance.now() };
     }
   });
 
   function drawHud() {
-    const { dummy, totalDamage, strikes, now, status: targetStatus, playerStatus, marks } = world.frame;
-    hpLabel.textContent = `${display(dummy.hp)} / ${display(dummy.maxHp)}`;
-    health.max = dummy.maxHp;
-    health.value = dummy.hp;
-    damageLabel.textContent = display(totalDamage);
-    strikesLabel.textContent = `${strikes}회 적중`;
-    targetState.textContent = [dummy.hp ? targetStatus : '재정비 중', marks && `영혼 표식 ${marks}/5`,
+    const { dummy, totalDamage, strikes, blocked, protection, now, status: targetStatus, playerStatus, marks } = world.frame;
+    setText(hpLabel, `${display(dummy.hp)} / ${display(dummy.maxHp)}`);
+    if (health.max !== dummy.maxHp) health.max = dummy.maxHp;
+    if (health.value !== dummy.hp) health.value = dummy.hp;
+    setText(damageLabel, display(totalDamage));
+    setText(strikesLabel, `${strikes}회 적중${blocked ? ` · ${blocked}회 차단` : ''}`);
+    const protectedNow = dummy.hp > 0 && protection > 0;
+    setText(protectionLabel, protectedNow ? `피격 보호 ${protection}틱` : '');
+    protectionLabel.toggleAttribute('hidden', !protectedNow);
+    const summary = [dummy.hp ? targetStatus : '재정비 중', marks && `영혼 표식 ${marks}/5`,
       playerStatus && `내 상태 ${playerStatus}`].filter(Boolean).join(' · ');
-    targetState.hidden = !targetState.textContent;
-    hit.hidden = now >= hitUntil;
+    setText(targetState, summary);
+    targetState.toggleAttribute('hidden', !summary);
+    hit.toggleAttribute('hidden', now >= hitUntil);
     for (const { slot, element, state, damage } of skillRows) {
       const remaining = world.cooldown(slot.input);
       const next = remaining > 0 ? `${display(Math.ceil(remaining * 100) / 100)}초` : damage ? '준비' : '동작';
       element.toggleAttribute('data-cooling', remaining > 0);
-      if (state.textContent !== next) state.textContent = next;
+      setText(state, next);
     }
+  }
+
+  function advanceTo(time) {
+    const { input } = controls;
+    const elapsed = previous ? Math.min(Math.max(0, time - previous) / 1000, .25) : .016;
+    world.advance(elapsed, input);
+    previous = Math.max(previous, time);
+    input.yaw = input.pitch = 0;
+    if (elapsed > 0) input.jump = false;
+  }
+
+  function drawScene(time) {
+    const { player } = world.frame;
+    const progress = warp ? Math.min(1, Math.max(0, time - warp.at) / 140) : 1;
+    if (!warp || progress === 1 || reduceMotion.matches) {
+      if (warp) shade.style.opacity = '';
+      warp = undefined;
+      Object.assign(viewPlayer, player);
+      renderer.draw(world.frame);
+      return;
+    }
+    const amount = progress * progress * (3 - 2 * progress);
+    const { from } = warp;
+    for (const axis of ['x', 'y', 'z', 'pitch']) viewPlayer[axis] = from[axis] + (player[axis] - from[axis]) * amount;
+    const angle = player.yaw - from.yaw;
+    viewPlayer.yaw = from.yaw + Math.atan2(Math.sin(angle), Math.cos(angle)) * amount;
+    shade.style.opacity = String(Math.sin(Math.PI * progress) * .36);
+    renderer.draw({ ...world.frame, player: viewPlayer });
   }
 
   function draw(time) {
     if (!active || closed) return;
-    const { input } = controls;
-    world.advance(previous ? Math.min((time - previous) / 1000, .25) : .016, input);
-    previous = time;
-    input.yaw = input.pitch = 0;
-    input.jump = false;
-    renderer.draw(world.frame);
+    advanceTo(time);
+    drawScene(time);
     if (time - lastHud >= 65) {
       drawHud();
       lastHud = time;
@@ -160,6 +204,8 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
   function resetWorld() {
     world.reset();
     hitUntil = 0;
+    warp = undefined;
+    shade.style.opacity = '';
     drawHud();
     renderer.draw(world.frame);
     say('수련장과 허수아비를 초기화했어요.');
@@ -205,8 +251,7 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
     controls = bindArenaControls({
       canvas, onCast: input => {
         if (!active) return;
-        world.look(controls.input.yaw, controls.input.pitch);
-        controls.input.yaw = controls.input.pitch = 0;
+        advanceTo(performance.now());
         world.use(input);
       },
       onPause: () => setControl('paused'), onReset: resetWorld, onStatus: setControl,

@@ -4,6 +4,7 @@ const shifts = new Set(['ShiftLeft', 'ShiftRight']);
 const heldActions = new Set(['forward', 'back', 'left', 'right', 'crouch']);
 const spellActions = new Set(['l', 'r', 'ss', 'sl', 'sr']);
 const mouseSensitivity = 0.0024;
+const pointerWarpWindow = 80;
 const shiftTapTime = 260;
 const shiftGapTime = 300;
 
@@ -25,6 +26,7 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus }
   let mode;
   let lockPending = false;
   let drag;
+  let ignoreWarpUntil = 0;
   let arrowFrame = 0;
   let arrowTime;
   let lastShiftTap = -Infinity;
@@ -93,6 +95,15 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus }
     input.pitch = 0;
   }
 
+  function resyncAim() {
+    input.yaw = input.pitch = 0;
+    ignoreWarpUntil = view.performance.now() + pointerWarpWindow;
+    if (drag) {
+      drag.moved = true;
+      drag.rebase = true;
+    }
+  }
+
   function pause(reason) {
     if (!active) return;
     active = false;
@@ -154,12 +165,19 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus }
     if (locked()) {
       lockPending = false;
       if (!active) doc.exitPointerLock?.();
-      else report('locked');
+      else {
+        drag = undefined;
+        resyncAim();
+        report('locked');
+      }
     } else if (mode === 'locked') {
       pause('unlock');
     }
   });
   listen(doc, 'pointerlockerror', lockFailed);
+  listen(doc, 'fullscreenchange', resyncAim);
+  listen(view, 'resize', resyncAim);
+  listen(view.visualViewport, 'resize', resyncAim);
   listen(view, 'blur', () => pause('blur'));
   listen(doc, 'visibilitychange', () => { if (doc.hidden) pause('hidden'); });
   listen(canvas, 'blur', () => {
@@ -243,12 +261,23 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus }
 
   listen(doc, 'mousemove', event => {
     if (!active || !locked() || !ownsFocus()) return;
-    input.yaw += event.movementX * mouseSensitivity;
-    input.pitch -= event.movementY * mouseSensitivity;
+    const { movementX: x, movementY: y } = event;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    if (ignoreWarpUntil && view.performance.now() >= ignoreWarpUntil) ignoreWarpUntil = 0;
+    // Pointer locks and viewport changes can emit a cursor recenter as a single large movement.
+    if (ignoreWarpUntil && Math.hypot(x, y) > Math.max(220, Math.min(view.innerWidth, view.innerHeight) * .42)) return;
+    input.yaw += x * mouseSensitivity;
+    input.pitch -= y * mouseSensitivity;
   });
 
   listen(canvas, 'pointermove', event => {
     if (!active || locked() || !drag || drag.id !== event.pointerId) return;
+    if (drag.rebase) {
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+      drag.rebase = false;
+      return;
+    }
     const x = event.clientX - drag.x;
     const y = event.clientY - drag.y;
     if (!drag.moved && Math.hypot(x, y) < 4) return;

@@ -1,6 +1,10 @@
 const dummyHealth = 100000;
 const dummyRadius = 0.56;
 const eyeHeight = 1.62;
+const ticksPerSecond = 20;
+const protectionTicks = 10;
+const maximumStep = .01;
+const timeTolerance = 1e-7;
 const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
 
 function direction(yaw, pitch = 0) {
@@ -25,7 +29,8 @@ export function createArenaWorld(slots, onEvent = () => {}) {
   const readyAt = new Map();
   const player = { x: 0, y: eyeHeight, z: -1.5, yaw: 0, pitch: 0 };
   const dummy = { x: 0, y: 0, z: 3.1, hp: dummyHealth, maxHp: dummyHealth, hit: 0 };
-  const frame = { player, dummy, effects: [], swing: 0, now: 0, totalDamage: 0, strikes: 0, status: '', playerStatus: '', marks: 0 };
+  const frame = { player, dummy, effects: [], swing: 0, now: 0, totalDamage: 0, strikes: 0, blocked: 0, protection: 0,
+    status: '', playerStatus: '', marks: 0 };
   const hits = [];
   const motions = [];
   const selfStatuses = [];
@@ -40,14 +45,17 @@ export function createArenaWorld(slots, onEvent = () => {}) {
   let statusUntil = 0;
   let personalStatus;
   let recall;
+  let protectedUntil = 0;
+  let lastDamage = 0;
 
   function reset() {
     Object.assign(player, { x: 0, y: eyeHeight, z: -1.5, yaw: 0, pitch: 0 });
     Object.assign(dummy, { hp: dummyHealth, hit: 0 });
-    Object.assign(frame, { now: 0, swing: 0, totalDamage: 0, strikes: 0, effects: [], status: '', playerStatus: '', marks: 0 });
+    Object.assign(frame, { now: 0, swing: 0, totalDamage: 0, strikes: 0, blocked: 0, protection: 0, status: '', playerStatus: '', marks: 0 });
+    frame.effects.length = 0;
     readyAt.clear();
     hits.length = motions.length = selfStatuses.length = projectiles.length = effects.length = 0;
-    height = jumpSpeed = targetReturnsAt = statusUntil = 0;
+    height = jumpSpeed = targetReturnsAt = statusUntil = protectedUntil = lastDamage = 0;
     swingAt = -1;
     dash = landing = personalStatus = recall = undefined;
   }
@@ -55,17 +63,28 @@ export function createArenaWorld(slots, onEvent = () => {}) {
   function move(x, z) {
     x = clamp(x, -10.65, 10.65);
     z = clamp(z, -4.65, 20.65);
-    const dx = x - dummy.x;
-    const dz = z - dummy.z;
+    let dx = x - dummy.x;
+    let dz = z - dummy.z;
     const distance = Math.hypot(dx, dz);
     const clearance = dummy.hp > 0 && height < 1.55 ? 0.68 : 0;
     if (distance < clearance) {
-      const normal = Math.max(distance, 0.001);
+      if (distance < .001) {
+        dx = player.x - dummy.x;
+        dz = player.z - dummy.z;
+        if (!dx && !dz) dz = -1;
+      }
+      const normal = Math.hypot(dx, dz);
       x = dummy.x + dx / normal * clearance;
-      z = dummy.z + (distance ? dz / normal : -1) * clearance;
+      z = dummy.z + dz / normal * clearance;
     }
     player.x = x;
     player.z = z;
+  }
+
+  function relocate(x, z) {
+    const from = { ...player };
+    move(x, z);
+    if (Math.hypot(player.x - from.x, player.z - from.z) > .45) onEvent({ type: 'warp', from });
   }
 
   function targetPoint() {
@@ -76,17 +95,29 @@ export function createArenaWorld(slots, onEvent = () => {}) {
     return [.48, 1.04, 1.56].some(y => inAim(origin, { x: dummy.x, y: dummy.y + y, z: dummy.z }, radius, range, vector));
   }
 
-  function fx(kind, position, radius, color, duration, yaw = player.yaw) {
-    if (effects.length >= 72) effects.shift();
-    effects.push({ kind, ...position, yaw, radius, color, duration, expires: frame.now + duration });
+  function fx(kind, position, radius, color, duration, yaw = player.yaw, theme) {
+    if (effects.length >= 30) effects.shift();
+    const lifetime = theme?.duration ? clamp(theme.duration, duration, 1.45) : duration;
+    effects.push({ kind, ...position, yaw, radius: theme?.radius ?? radius, color: theme?.color || color,
+      secondary: theme?.secondary, style: theme?.style, duration: lifetime, expires: frame.now + lifetime, life: 1 });
   }
 
-  function damage(hitspec, slot) {
+  function tickAt(time) {
+    return Math.floor((time + timeTolerance) * ticksPerSecond);
+  }
+
+  function damage(hitspec, slot, time = frame.now) {
     if (dummy.hp <= 0) return;
-    const amount = hitspec.damage;
+    const incoming = hitspec.damage;
+    const tick = tickAt(time);
+    const protectedHit = tick < protectedUntil;
+    // The first half of the usual 20-tick hurt timer only accepts an increase.
+    const amount = protectedHit ? Math.max(0, incoming - lastDamage) : incoming;
     if (amount > 0) {
+      if (!protectedHit) protectedUntil = tick + protectionTicks;
+      lastDamage = incoming;
       dummy.hp = Math.max(0, dummy.hp - amount);
-      dummy.hit = 1;
+      if (!protectedHit) dummy.hit = 1;
       frame.totalDamage += amount;
       frame.strikes += 1;
       if (personalStatus?.endsOnDamageDealt) {
@@ -102,7 +133,10 @@ export function createArenaWorld(slots, onEvent = () => {}) {
         targetReturnsAt = frame.now + 2.5;
         frame.marks = 0;
       }
-      onEvent({ type: 'hit', name: slot.name, amount, hp: dummy.hp });
+      onEvent({ type: 'hit', name: slot.name, amount, hp: dummy.hp, partial: protectedHit });
+    } else if (incoming > 0) {
+      frame.blocked += 1;
+      onEvent({ type: 'blocked', name: slot.name, remainingTicks: protectedUntil - tick });
     }
     const status = hitspec.status || slot.spell?.status;
     if (status?.label && status.ms > 0 && status.target !== 'self') {
@@ -111,12 +145,12 @@ export function createArenaWorld(slots, onEvent = () => {}) {
     }
   }
 
-  function fire(hitspec, slot, cast, index) {
+  function fire(hitspec, slot, cast, index, time = frame.now) {
     const { shape, range, radius, arc, speed, center, offset, verticalRadius, targetFromHit } = hitspec;
     if (Number.isInteger(targetFromHit)) {
       if (cast.connected.has(targetFromHit) && dummy.hp > 0) {
         cast.connected.add(index);
-        damage(hitspec, slot);
+        damage(hitspec, slot, time);
       }
       return;
     }
@@ -126,12 +160,14 @@ export function createArenaWorld(slots, onEvent = () => {}) {
       origin.x += Math.sin(cast.yaw) * offset;
       origin.z += Math.cos(cast.yaw) * offset;
     }
-    const tint = slot.color || '#98e2d4';
+    const theme = cast.effect || slot.effect;
+    const tint = theme?.color || slot.color || '#98e2d4';
     if (shape === 'projectile') {
-      if (projectiles.length >= 48) projectiles.shift();
+      if (projectiles.length >= 24) projectiles.shift();
       projectiles.push({
         ...origin, vector, speed: speed > 0 ? speed : 22, remaining: range,
-        radius: radius || .27, kind: 'projectile', yaw: cast.yaw, color: tint, life: 1, hitspec, slot, cast, index,
+        radius: radius || .27, kind: 'projectile', yaw: cast.yaw, color: tint, secondary: theme?.secondary,
+        style: theme?.style, life: 1, hitspec, slot, cast, index,
       });
       return;
     }
@@ -140,15 +176,18 @@ export function createArenaWorld(slots, onEvent = () => {}) {
     const offsetX = target.x - origin.x;
     const offsetZ = target.z - origin.z;
     const horizontal = Math.hypot(offsetX, offsetZ);
+    // Give the first visible strike its complete pattern and keep closely spaced pulses short.
+    const visualTheme = cast.visualAt === undefined || frame.now - cast.visualAt >= .48 ? theme : undefined;
+    cast.visualAt = frame.now;
     let connected;
     if (shape === 'area') {
-      fx('ring', { x: origin.x, y: Math.max(.08, origin.y - 1.42), z: origin.z }, radius || range, tint, .38);
+      fx('ring', { x: origin.x, y: Math.max(.08, origin.y - 1.42), z: origin.z }, radius || range, tint, .38, cast.yaw, visualTheme);
       connected = horizontal <= (radius || range) + dummyRadius && Math.abs(target.y - origin.y) <= (verticalRadius ?? 2);
     } else if (shape === 'target') {
       connected = aimAtDummy(origin, dummyRadius + (radius || 0), range, vector);
-      fx('ring', { x: connected ? target.x : origin.x, y: .08, z: connected ? target.z : origin.z }, .95, tint, .34);
+      fx('ring', { x: connected ? target.x : origin.x, y: .08, z: connected ? target.z : origin.z }, .95, tint, .34, cast.yaw, visualTheme);
     } else {
-      fx('slash', { x: origin.x, y: height + 1.05, z: origin.z }, Math.min(range * .58, 3.4), tint, .29, cast.yaw);
+      fx('slash', { x: origin.x, y: height + 1.05, z: origin.z }, Math.min(range * .58, 3.4), tint, .29, cast.yaw, visualTheme);
       const spread = (arc || 90) * Math.PI / 360;
       const alignment = (offsetX * Math.sin(cast.yaw) + offsetZ * Math.cos(cast.yaw)) / (horizontal || 1);
       const targetPitch = Math.atan2(target.y - origin.y, horizontal);
@@ -157,7 +196,7 @@ export function createArenaWorld(slots, onEvent = () => {}) {
     }
     if (connected && dummy.hp > 0) {
       cast.connected.add(index);
-      damage(hitspec, slot);
+      damage(hitspec, slot, time);
     }
     else onEvent({ type: 'miss', name: slot.name });
   }
@@ -199,10 +238,13 @@ export function createArenaWorld(slots, onEvent = () => {}) {
       recorded: hasArenaDamage(spell),
     });
     if (!spell) return;
+    if (slot.effect && !spell.hits?.length) {
+      fx('ring', { x: player.x, y: .08, z: player.z }, 1.5, slot.color, .42, cast.yaw, slot.effect);
+    }
     if (aimed) {
       const side = spell.teleportMode === 'to-target' ? -1 : 1;
       const distance = (spell.teleportOffset || 1.13) * side;
-      move(dummy.x + Math.sin(cast.yaw) * distance, dummy.z + Math.cos(cast.yaw) * distance);
+      relocate(dummy.x + Math.sin(cast.yaw) * distance, dummy.z + Math.cos(cast.yaw) * distance);
       cast.yaw = Math.atan2(dummy.x - player.x, dummy.z - player.z);
       player.yaw = cast.yaw;
     }
@@ -240,11 +282,14 @@ export function createArenaWorld(slots, onEvent = () => {}) {
     }
     if (hitspec.landing && (connected || !hitspec.landing.contactOnly)) {
       const { blink, impact, hits: landingHits } = hitspec.landing;
-      if (blink) move(projectile.x, projectile.z);
+      if (blink) relocate(projectile.x, projectile.z);
       const origin = impact ? { x: projectile.x, y: projectile.y, z: projectile.z } : attackOrigin();
+      const effect = slot.effect?.style === 'orb' ? {
+        style: 'halo', color: slot.effect.color, secondary: slot.effect.secondary, duration: .42,
+      } : slot.effect;
       scheduleHits(landingHits, slot, {
         yaw: projectile.yaw, pitch: player.pitch,
-        origin, start: origin, connected: new Set(),
+        origin, start: origin, effect, connected: new Set(),
       });
     } else if (!connected) {
       onEvent({ type: 'miss', name: slot.name });
@@ -281,33 +326,33 @@ export function createArenaWorld(slots, onEvent = () => {}) {
     player.pitch = clamp(player.pitch + pitch, -1.42, 1.42);
   }
 
-  function advance(delta, input) {
+  function step(delta, input, jump) {
     frame.now += delta;
-    look(input.yaw, input.pitch);
-    const movementStep = Math.min(.05, delta);
     const length = Math.max(1, Math.hypot(input.forward, input.strafe));
-    const speed = (input.crouch ? 2.0 : 4.7) * (recall ? 1.4 : 1) * movementStep / length;
+    const speed = (input.crouch ? 2.0 : 4.7) * (recall ? 1.4 : 1) * delta / length;
     let dx = speed * (Math.sin(player.yaw) * input.forward + Math.cos(player.yaw) * input.strafe);
     let dz = speed * (Math.cos(player.yaw) * input.forward - Math.sin(player.yaw) * input.strafe);
     if (dash?.remaining > 0) {
-      const distance = dash.speed * Math.min(dash.remaining, movementStep);
-      dash.remaining -= movementStep;
+      const distance = dash.speed * Math.min(dash.remaining, delta);
+      dash.remaining -= delta;
       dx += distance * Math.sin(dash.yaw);
       dz += distance * Math.cos(dash.yaw);
     }
-    if (input.jump && height === 0) jumpSpeed = 5.35;
+    if (jump && height === 0) jumpSpeed = 5.35;
     if (height > 0 || jumpSpeed > 0) {
-      height = Math.max(0, height + jumpSpeed * movementStep);
-      jumpSpeed -= 15.5 * movementStep;
+      height = Math.max(0, height + jumpSpeed * delta);
+      jumpSpeed -= 15.5 * delta;
       if (!height) jumpSpeed = 0;
     }
     const stance = input.crouch ? eyeHeight - .34 : eyeHeight;
-    player.y += (stance + height - player.y) * Math.min(1, movementStep * 19);
+    player.y += (stance + height - player.y) * Math.min(1, delta * 19);
+    if (Math.abs(player.y - stance - height) < timeTolerance) player.y = stance + height;
     move(player.x + dx, player.z + dz);
 
     if (targetReturnsAt && frame.now >= targetReturnsAt) {
       targetReturnsAt = 0;
       dummy.hp = dummyHealth;
+      protectedUntil = lastDamage = 0;
       onEvent({ type: 'restored' });
     }
     if (frame.status && frame.now >= statusUntil) frame.status = '';
@@ -318,12 +363,12 @@ export function createArenaWorld(slots, onEvent = () => {}) {
     for (let index = selfStatuses.length - 1; index >= 0; index--) {
       if (selfStatuses[index].at <= frame.now) setPersonalStatus(selfStatuses.splice(index, 1)[0].status);
     }
-    if (recall && frame.now >= recall.at) {
+    if (recall && frame.now + timeTolerance >= recall.at) {
       const { saved, rule, slot } = recall;
       const markedDamage = rule.damageByStack[frame.marks - 1];
       recall = undefined;
       frame.marks = 0;
-      move(saved.x, saved.z);
+      relocate(saved.x, saved.z);
       fx('ring', { x: player.x, y: .08, z: player.z }, 1.25, slot.color, .55);
       if (markedDamage) {
         scheduleHits([{ damage: markedDamage, delay: rule.delay, targetFromHit: 0 }], slot, {
@@ -337,9 +382,9 @@ export function createArenaWorld(slots, onEvent = () => {}) {
       landing = undefined;
       scheduleHits(slot.spell.onLandingHits, slot, cast);
     }
-    while (hits[0]?.at <= frame.now) {
-      const { hit, slot, cast, index } = hits.shift();
-      fire(hit, slot, cast, index);
+    while (hits[0]?.at <= frame.now + timeTolerance) {
+      const { hit, slot, cast, index, at } = hits.shift();
+      fire(hit, slot, cast, index, at);
     }
     while (motions[0]?.at <= frame.now) {
       const { motion, slot, cast } = motions.shift();
@@ -347,16 +392,32 @@ export function createArenaWorld(slots, onEvent = () => {}) {
     }
     advanceProjectiles(delta);
     dummy.hit = Math.max(0, dummy.hit - delta * 4);
+  }
+
+  function advance(delta, input) {
+    look(input.yaw, input.pitch);
+    if (delta > 0) {
+      const steps = Math.ceil(delta / maximumStep - timeTolerance) || 1;
+      const part = delta / steps;
+      for (let index = 0; index < steps; index++) step(part, input, index === 0 && input.jump);
+    }
     frame.swing = Math.max(0, 1 - (frame.now - swingAt) / .23);
-    while (effects.length && effects[0].expires <= frame.now) effects.shift();
-    const visible = effects.filter(effect => effect.expires > frame.now).map(effect => ({
-      ...effect, life: (effect.expires - frame.now) / effect.duration,
-    }));
-    frame.effects = [...visible, ...projectiles];
+    frame.protection = Math.max(0, protectedUntil - tickAt(frame.now));
+    frame.effects.length = 0;
+    let live = 0;
+    for (const effect of effects) {
+      if (effect.expires <= frame.now) continue;
+      effect.life = (effect.expires - frame.now) / effect.duration;
+      frame.effects.push(effect);
+      effects[live++] = effect;
+    }
+    effects.length = live;
+    frame.effects.push(...projectiles);
   }
 
   function cooldown(input) {
-    return Math.max(0, (readyAt.get(input) || 0) - frame.now);
+    const remaining = (readyAt.get(input) || 0) - frame.now;
+    return remaining > timeTolerance ? remaining : 0;
   }
 
   return { frame, advance, look, use, reset, cooldown };

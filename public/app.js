@@ -2232,9 +2232,9 @@ function loadArena() {
   const modules = arenaModules.map(name => localSite
     ? import('data:text/javascript;charset=utf-8,' + encodeURIComponent(localSite.arenaModules[name]))
     : import(`./arena-${name}.js`));
-  arenaResources = Promise.all([...modules, request('/arena-models.json'), request('/arena-spells.json')])
-    .then(([game, renderer, controls, view, models, spells]) => ({
-      ...game, ...renderer, ...controls, ...view, models, spells,
+  arenaResources = Promise.all([...modules, request('/arena-models.json'), request('/arena-spells.json'), request('/arena-effects.json')])
+    .then(([game, renderer, controls, view, models, spells, effects]) => ({
+      ...game, ...renderer, ...controls, ...view, models, spells, effects,
     })).catch(error => {
       arenaResources = undefined;
       throw error;
@@ -2242,13 +2242,14 @@ function loadArena() {
   return arenaResources;
 }
 
-function arenaSlots(skills, spells, color) {
+function arenaSlots(skills, spells, effects, color) {
   return inputOrder.flatMap((command, index) => {
     const choices = skills.filter(skill => skill.kind !== 'passive' && (skill.input || skill.trigger) === command);
     const skill = choices.find(candidate => !candidate.condition) || choices[0];
     if (!skill) return [];
     const input = arenaCommands[index];
-    return [{ input, name: skill.name, cooldown: Number.isFinite(skill.cooldown) ? skill.cooldown : 0, color, spell: spells?.[input] }];
+    return [{ input, name: skill.name, cooldown: Number.isFinite(skill.cooldown) ? skill.cooldown : 0,
+      color, spell: spells?.[input], effect: effects?.[input] }];
   });
 }
 
@@ -2319,7 +2320,7 @@ function practicePage(query) {
       if (!arena.models[key]?.length) throw new Error('무기 모델을 찾을 수 없어요.');
       const color = hexColor.test(item.nameColor) ? item.nameColor : '#91d7c4';
       closeArena = arena.openTrainingArena({
-        name: item.name, color, model: arena.models[key], slots: arenaSlots(skills, arena.spells[key], color),
+        name: item.name, color, model: arena.models[key], slots: arenaSlots(skills, arena.spells[key], arena.effects[key], color),
         escape, ...arena, onClose() {
           closeArena = undefined;
           if (page.isConnected) launch.focus({ preventScroll: true });

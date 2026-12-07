@@ -1,0 +1,981 @@
+{
+  "classes:알타이르": {
+    "l": {
+      "style": "arc",
+      "color": "#266fff",
+      "secondary": "#1c50b6",
+      "duration": 0.1
+    },
+    "r": {
+      "style": "arc",
+      "color": "#266fff",
+      "secondary": "#1c50b6",
+      "duration": 0.2
+    },
+    "ss": {
+      "style": "halo",
+      "color": "#0100ff",
+      "radius": 7
+    },
+    "sl": {
+      "style": "arc",
+      "color": "#266fff",
+      "secondary": "#1c50b6",
+      "duration": 0.1
+    },
+    "sr": {
+      "style": "halo",
+      "color": "#266fff",
+      "secondary": "#000000",
+      "radius": 7.5,
+      "duration": 0.3
+    }
+  },
+  "classes:에티델": {
+    "l": {
+      "style": "burst",
+      "color": "#fc5f5f",
+      "secondary": "#f58181"
+    },
+    "r": {
+      "style": "burst",
+      "color": "#fc5f5f",
+      "secondary": "#f58181",
+      "duration": 0.1
+    },
+    "ss": {
+      "style": "halo",
+      "color": "#f58181"
+    },
+    "sl": {
+      "style": "burst",
+      "color": "#f58181",
+      "secondary": "#fc5f5f",
+      "duration": 0.6
+    },
+    "sr": {
+      "style": "burst",
+      "color": "#f58181",
+      "secondary": "#fc5f5f",
+      "duration": 0.4
+    }
+  },
+  "classes:클레릭": {
+    "r": {
+      "style": "orb",
+      "color": "#1ddb16",
+      "radius": 1.0,
+      "duration": 0.1
+    },
+    "ss": {
+      "style": "halo",
+      "color": "#1ddb16"
+    },
+    "sl": {
+      "style": "burst",
+      "color": "#1ddb16",
+      "duration": 0.2
+    },
+    "sr": {
+      "style": "orb",
+      "color": "#1ddb16",
+      "secondary": "#ffffff",
+      "radius": 1.0,
+      "duration": 0.9
+    }
+  },
+  "classes:네르시아": {
+    "r": {
+      "style": "arc",
+      "color": "#ffaa00",
+      "secondary": "#cda31a",
+      "duration": 0.15
+    },
+    "ss": {
+      "style": "burst",
+      "color": "#c7cd1a",
+      "secondary": "#cda31a",
+      "duration": 0.1
+    },
+    "sl": {
+      "style": "burst",
+      "color": "#cda31a",
+      "secondary": "#c7cd1a",
+      "duration": 0.25
+    },
+    "sr": {
+      "style": "arc",
+      "color": "#c7cd1a",
+      "secondary": "#ffffff",
+      "duration": 0.6
+    }
+  },
+  "classes:네일링": {
+    "r": {
+      "style": "burst",
+      "color": "#2cf2ff"
+    },
+    "ss": {
+      "style": "halo",
+      "color": "#5cd1e5",
+      "secondary": "#00d8ff"
+    },
+    "sl": {
+      "style": "arc",
+      "color": "#0091ff",
+      "secondary": "#4ab1ff",
+      "duration": 0.5
+    },
+    "sr": {
+      "style": "burst",
+      "color": "#2cf2ff",
+      "secondary": "#93edf3",
+      "duration": 0.25
+    }
+  },
+  "classes:데비드": {
+    "l": {
+      "style": "arc",
+      "color": "#81de4b",
+      "duration": 0.1
+    },
+    "sl": {
+      "style": "halo",
+      "color": "#d6ffd9",
+      "secondary": "#6bff74",
+      "duration": 1.0
+    },
+    "sr": {
+      "style": "arc",
+      "color": "#abf200",
+      "secondary": "#cefbc9"
+    }
+  },
+  "classes:드라이어드": {
+    "r": {
+      "style": "arc",
+      "color": "#e0ffe8",
+      "secondary": "#2f9d27"
+    },
+    "ss": {
+      "style": "halo",
+      "color": "#2f9d27",
+      "duration": 0.75
+    },
+    "sl": {
+      "style": "burst",
+      "color": "#e0ffe8",
+      "secondary": "#1ddb16",
+      "duration": 0.16
+    },
+    "sr": {
+      "style": "orb",
+      "color": "#0bcb65",
+      "secondary": "#27d76e",
+      "duration": 0.6
+    }
+  },
+  "classes:드레파논": {
+    "r": {
+      "style": "arc",
+      "color": "#c70900",
+      "secondary": "#ad0800",
+      "duration": 0.13
+    },
+    "ss": {
+      "style": "halo",
+      "color": "#cc3d3d"
+    },
+    "sl": {
+      "style": "arc",
+      "color": "#ad0800",
+      "secondary": "#610400",
+      "duration": 0.15
+    },
+    "sr": {
+      "style": "burst",
+      "color": "#ad0800",
+      "secondary": "#610400",
+      "duration": 0.15
+    }
+  },
+  "classes:라베스": {
+    "l": {
+      "style": "halo",
+      "color": "#651ad5",
+      "secondary": "#e467fd",
+      "duration": 0.3
+    },
+    "r": {
+      "style": "burst",
+      "color": "#a566ff",
+      "secondary": "#5f00ff",
+      "duration": 0.1
+    },
+    "ss": {
+      "style": "halo",
+      "color": "#b916b9",
+      "secondary": "#b81414"
+    },
+    "sl": {
+      "style": "orb",
+      "color": "#b916b9",
+      "secondary": "#a566ff",
+      "radius": 0.35,
+      "duration": 0.6
+    },
+    "sr": {
+      "style": "halo",
+      "color": "#ba55d3",
+      "secondary": "#a721ff",
+      "duration": 0.5
+    }
+  },
+  "classes:룬로스": {
+    "l": {
+      "style": "burst",
+      "color": "#bdbdbd",
+      "secondary": "#5d5d5d",
+      "duration": 0.15
+    },
+    "r": {
+      "style": "halo",
+      "color": "#5d5d5d",
+      "duration": 0.4
+    },
+    "ss": {
+      "style": "halo",
+      "color": "#4c4c4c",
+      "secondary": "#bdbdbd"
+    },
+    "sl": {
+      "style": "burst",
+      "color": "#bdbdbd",
+      "secondary": "#5d5d5d",
+      "duration": 0.15
+    },
+    "sr": {
+      "style": "arc",
+      "color": "#acb711",
+      "secondary": "#fdfd18",
+      "duration": 0.6
+    }
+  },
+  "classes:베르데린": {
+    "r": {
+      "style": "burst",
+      "color": "#9b0000",
+      "secondary": "#bc0000",
+      "duration": 0.1
+    },
+    "ss": {
+      "style": "halo",
+      "color": "#bc0000"
+    },
+    "sl": {
+      "style": "burst",
+      "color": "#bc0000",
+      "secondary": "#890000",
+      "duration": 0.3
+    },
+    "sr": {
+      "style": "orb",
+      "color": "#007a00",
+      "secondary": "#bc0000",
+      "duration": 0.1
+    }
+  },
+  "classes:브류나크": {
+    "r": {
+      "style": "orb",
+      "color": "#55ffff",
+      "secondary": "#cc3d3d"
+    },
+    "ss": {
+      "style": "halo",
+      "color": "#55ffff",
+      "secondary": "#cc3d3d"
+    },
+    "sl": {
+      "style": "orb",
+      "color": "#cc3d3d",
+      "secondary": "#00aaaa"
+    },
+    "sr": {
+      "style": "halo",
+      "color": "#007a00",
+      "secondary": "#505aeb",
+      "duration": 0.1
+    }
+  },
+  "classes:세리스": {
+    "l": {
+      "style": "orb",
+      "color": "#000000",
+      "radius": 1.0
+    },
+    "r": {
+      "style": "halo",
+      "color": "#8041d9",
+      "secondary": "#000000",
+      "duration": 1.0
+    },
+    "ss": {
+      "style": "halo",
+      "color": "#8041d9",
+      "secondary": "#993800"
+    },
+    "sl": {
+      "style": "orb",
+      "color": "#000000",
+      "radius": 1.0
+    },
+    "sr": {
+      "style": "halo",
+      "color": "#8041d9",
+      "secondary": "#ba55d3",
+      "duration": 0.5
+    }
+  },
+  "classes:세피르": {
+    "l": {
+      "style": "burst",
+      "color": "#000000",
+      "duration": 0.15
+    },
+    "r": {
+      "style": "burst",
+      "color": "#000000",
+      "duration": 0.5
+    },
+    "ss": {
+      "style": "halo",
+      "color": "#5d5d5d",
+      "duration": 0.4
+    },
+    "sl": {
+      "style": "burst",
+      "color": "#000000",
+      "duration": 0.2
+    },
+    "sr": {
+      "style": "arc",
+      "color": "#000000",
+      "secondary": "#1f0329",
+      "duration": 0.7
+    }
+  },
+  "classes:카엘릭": {
+    "r": {
+      "style": "burst",
+      "color": "#cefbc9"
+    },
+    "ss": {
+      "style": "arc",
+      "color": "#cefbc9",
+      "secondary": "#d4f4fa"
+    },
+    "sl": {
+      "style": "burst",
+      "color": "#b81414",
+      "secondary": "#cefbc9",
+      "duration": 0.2
+    },
+    "sr": {
+      "style": "arc",
+      "color": "#7dff8a",
+      "secondary": "#cefbc9",
+      "duration": 0.7
+    }
+  },
+  "classes:플로렌": {
+    "r": {
+      "style": "arc",
+      "color": "#ffc4d8",
+      "secondary": "#ffe0ea"
+    },
+    "ss": {
+      "style": "burst",
+      "color": "#ffc5d9",
+      "secondary": "#ffe3ec"
+    },
+    "sl": {
+      "style": "pillar",
+      "color": "#ffc7da",
+      "secondary": "#ffe0ea"
+    },
+    "sr": {
+      "style": "burst",
+      "color": "#ffe6ee",
+      "secondary": "#ffdce7"
+    }
+  },
+  "classes:하르페": {
+    "l": {
+      "style": "arc",
+      "color": "#83e2ff",
+      "secondary": "#2574d3",
+      "radius": 4.15,
+      "duration": 0.2
+    },
+    "r": {
+      "style": "orb",
+      "color": "#2473d1",
+      "secondary": "#164fa8",
+      "radius": 0.2,
+      "duration": 0.13
+    },
+    "ss": {
+      "style": "spiral",
+      "color": "#2473d1",
+      "secondary": "#164fa8",
+      "duration": 0.22
+    },
+    "sl": {
+      "style": "arc",
+      "color": "#83e2ff",
+      "secondary": "#2574d3",
+      "duration": 0.22
+    },
+    "sr": {
+      "style": "halo",
+      "color": "#2574d3",
+      "secondary": "#08245f",
+      "radius": 12.5
+    }
+  },
+  "classes:헤르만": {
+    "r": {
+      "style": "spiral",
+      "color": "#4c4c4c",
+      "secondary": "#000000"
+    },
+    "ss": {
+      "style": "arc",
+      "color": "#4c4c4c",
+      "secondary": "#ffffff"
+    },
+    "sl": {
+      "style": "arc",
+      "color": "#ffffff",
+      "secondary": "#4c4c4c"
+    },
+    "sr": {
+      "style": "arc",
+      "color": "#4c4c4c",
+      "secondary": "#000000"
+    }
+  },
+  "classes:히룬": {
+    "l": {
+      "style": "arc",
+      "color": "#b62414",
+      "secondary": "#000000",
+      "duration": 0.4
+    },
+    "r": {
+      "style": "arc",
+      "color": "#b62414",
+      "secondary": "#000000",
+      "duration": 0.3
+    },
+    "ss": {
+      "style": "orb",
+      "color": "#ff0000",
+      "secondary": "#000000",
+      "radius": 1,
+      "duration": 0.2
+    },
+    "sl": {
+      "style": "arc",
+      "color": "#ff0000",
+      "secondary": "#000000",
+      "duration": 0.2
+    },
+    "sr": {
+      "style": "arc",
+      "color": "#a40000",
+      "secondary": "#000000",
+      "duration": 0.7
+    }
+  },
+  "weapons:beryndia-sword": {
+    "l": {
+      "style": "burst",
+      "color": "#1d1d86",
+      "secondary": "#000000",
+      "duration": 0.2
+    },
+    "r": {
+      "style": "halo",
+      "color": "#9b111e",
+      "secondary": "#1d1d86",
+      "duration": 0.2
+    },
+    "ss": {
+      "style": "orb",
+      "color": "#a0522d",
+      "secondary": "#1d1d86",
+      "radius": 5.0,
+      "duration": 1.0
+    },
+    "sl": {
+      "style": "orb",
+      "color": "#a0522d",
+      "secondary": "#1d1d86",
+      "duration": 0.5
+    },
+    "sr": {
+      "style": "orb",
+      "color": "#561d86",
+      "secondary": "#1d1d86",
+      "radius": 3.0,
+      "duration": 0.5
+    }
+  },
+  "weapons:solafides": {
+    "l": {
+      "style": "burst",
+      "color": "#b81414",
+      "secondary": "#f2c751",
+      "duration": 0.2
+    },
+    "r": {
+      "style": "burst",
+      "color": "#b81414",
+      "secondary": "#f2c751",
+      "duration": 0.2
+    },
+    "ss": {
+      "style": "spiral",
+      "color": "#ab0404",
+      "secondary": "#efd52e",
+      "duration": 1.0
+    },
+    "sl": {
+      "style": "arc",
+      "color": "#ffe229",
+      "secondary": "#fff029",
+      "duration": 0.8
+    },
+    "sr": {
+      "style": "halo",
+      "color": "#f2c751",
+      "secondary": "#ab0404",
+      "duration": 0.5
+    }
+  },
+  "weapons:bellamos": {
+    "l": {
+      "style": "orb",
+      "color": "#561d86",
+      "secondary": "#000000"
+    },
+    "r": {
+      "style": "orb",
+      "color": "#9b111e",
+      "radius": 3.0,
+      "duration": 0.5
+    },
+    "ss": {
+      "style": "halo",
+      "color": "#a0522d",
+      "secondary": "#000000"
+    },
+    "sl": {
+      "style": "halo",
+      "color": "#561d86",
+      "secondary": "#9b111e",
+      "duration": 1.0
+    },
+    "sr": {
+      "style": "halo",
+      "color": "#561d86",
+      "secondary": "#9b111e",
+      "duration": 1.0
+    }
+  },
+  "weapons:furious-dokkaebi": {
+    "r": {
+      "style": "burst",
+      "color": "#bc0000",
+      "duration": 0.4
+    },
+    "ss": {
+      "style": "orb",
+      "color": "#cc3d3d",
+      "secondary": "#993800",
+      "radius": 0.7
+    },
+    "sl": {
+      "style": "spiral",
+      "color": "#cc3d3d",
+      "secondary": "#993800",
+      "duration": 0.2
+    },
+    "sr": {
+      "style": "orb",
+      "color": "#cc3d3d",
+      "secondary": "#9b111e",
+      "radius": 0.7
+    }
+  },
+  "weapons:silvanus": {
+    "r": {
+      "style": "arc",
+      "color": "#3f45ff",
+      "secondary": "#3fffed",
+      "duration": 0.8
+    },
+    "ss": {
+      "style": "halo",
+      "color": "#3f45ff",
+      "secondary": "#3fffed"
+    },
+    "sl": {
+      "style": "halo",
+      "color": "#fff55c",
+      "secondary": "#ff3fff"
+    },
+    "sr": {
+      "style": "arc",
+      "color": "#3f45ff",
+      "secondary": "#fff55c",
+      "duration": 0.6
+    }
+  },
+  "weapons:abyss-spear": {
+    "r": {
+      "style": "arc",
+      "color": "#ffffff",
+      "secondary": "#000000",
+      "duration": 0.2
+    },
+    "ss": {
+      "style": "halo",
+      "color": "#56f2ed",
+      "secondary": "#000000",
+      "duration": 0.2
+    },
+    "sl": {
+      "style": "burst",
+      "color": "#2e64fe",
+      "secondary": "#00bfff",
+      "duration": 0.9
+    },
+    "sr": {
+      "style": "orb",
+      "color": "#1a86f3",
+      "secondary": "#56f2ed",
+      "radius": 1.0
+    }
+  },
+  "weapons:eigengarde": {
+    "l": {
+      "style": "arc",
+      "color": "#b81414",
+      "secondary": "#0a386e",
+      "duration": 0.2
+    },
+    "r": {
+      "style": "arc",
+      "color": "#0c2d54",
+      "secondary": "#000000"
+    },
+    "ss": {
+      "style": "halo",
+      "color": "#9b111e"
+    },
+    "sl": {
+      "style": "burst",
+      "color": "#b81414",
+      "secondary": "#0a386e",
+      "duration": 0.2
+    },
+    "sr": {
+      "style": "spiral",
+      "color": "#0a4486",
+      "secondary": "#505aeb",
+      "duration": 0.6
+    }
+  },
+  "weapons:origin": {
+    "r": {
+      "style": "arc",
+      "color": "#cdf4ff",
+      "secondary": "#cbf5ff",
+      "duration": 0.6
+    },
+    "ss": {
+      "style": "halo",
+      "color": "#ff4000",
+      "secondary": "#dcf5fc",
+      "duration": 0.3
+    },
+    "sl": {
+      "style": "pillar",
+      "color": "#f15f5f",
+      "secondary": "#9b111e",
+      "duration": 0.2
+    },
+    "sr": {
+      "style": "pillar",
+      "color": "#f15f5f",
+      "secondary": "#dafdff",
+      "duration": 0.2
+    }
+  },
+  "weapons:sea-axe": {
+    "r": {
+      "style": "burst",
+      "color": "#5882fa",
+      "secondary": "#a9daff",
+      "duration": 0.3
+    },
+    "ss": {
+      "style": "arc",
+      "color": "#ff36d8",
+      "secondary": "#fd67df",
+      "duration": 1.0
+    },
+    "sl": {
+      "style": "arc",
+      "color": "#cc3d3d",
+      "secondary": "#00bfff",
+      "duration": 0.5
+    },
+    "sr": {
+      "style": "arc",
+      "color": "#1a86f3",
+      "secondary": "#993800",
+      "duration": 1.0
+    }
+  },
+  "relics:aquaris": {
+    "r": {
+      "style": "halo",
+      "color": "#b916b9",
+      "secondary": "#26afff"
+    },
+    "sr": {
+      "style": "orb",
+      "color": "#ff5cbf",
+      "secondary": "#5caeff",
+      "duration": 0.7
+    }
+  },
+  "relics:ercanis": {
+    "r": {
+      "style": "arc",
+      "color": "#e626e6",
+      "secondary": "#bd07bd",
+      "duration": 1.0
+    },
+    "sr": {
+      "style": "arc",
+      "color": "#c403be",
+      "secondary": "#faa1f7",
+      "duration": 0.1
+    }
+  },
+  "relics:hongryeon": {
+    "r": {
+      "style": "burst",
+      "color": "#fa1515",
+      "secondary": "#facc15",
+      "duration": 0.4
+    },
+    "sr": {
+      "style": "orb",
+      "color": "#9b111e",
+      "secondary": "#0080ff",
+      "radius": 3.0,
+      "duration": 1.0
+    }
+  },
+  "relics:reventar": {
+    "r": {
+      "style": "arc",
+      "color": "#d8fffb",
+      "secondary": "#aaf0cd",
+      "duration": 1.0
+    },
+    "sr": {
+      "style": "arc",
+      "color": "#a7f6ee",
+      "secondary": "#a7f6e1",
+      "duration": 0.3
+    }
+  },
+  "relics:lorvan": {
+    "r": {
+      "style": "halo",
+      "color": "#f2c751",
+      "secondary": "#c14508",
+      "duration": 0.7
+    },
+    "sr": {
+      "style": "spiral",
+      "color": "#f2c751",
+      "secondary": "#c14508",
+      "duration": 0.2
+    }
+  },
+  "relics:mystelia": {
+    "r": {
+      "style": "orb",
+      "color": "#e1feff",
+      "secondary": "#a9faff",
+      "duration": 0.5
+    },
+    "sr": {
+      "style": "halo",
+      "color": "#e1feff",
+      "secondary": "#22e8f6"
+    }
+  },
+  "relics:valgarion": {
+    "r": {
+      "style": "arc",
+      "color": "#f6ac17",
+      "secondary": "#f7deac",
+      "duration": 1.0
+    },
+    "sr": {
+      "style": "burst",
+      "color": "#a0522d",
+      "secondary": "#ffefce",
+      "duration": 0.5
+    }
+  },
+  "relics:bloody-howler": {
+    "r": {
+      "style": "halo",
+      "color": "#007a00",
+      "secondary": "#e20505",
+      "duration": 0.1
+    },
+    "sr": {
+      "style": "spiral",
+      "color": "#a20f0f",
+      "secondary": "#d20000",
+      "duration": 1.0
+    }
+  },
+  "relics:solkaris": {
+    "r": {
+      "style": "burst",
+      "color": "#b81414",
+      "secondary": "#ff1000",
+      "duration": 0.2
+    },
+    "sr": {
+      "style": "arc",
+      "color": "#b81414",
+      "secondary": "#fca6a6",
+      "duration": 1.0
+    }
+  },
+  "relics:sylpherian": {
+    "r": {
+      "style": "halo",
+      "color": "#63a912",
+      "secondary": "#4eee93",
+      "duration": 0.7
+    },
+    "sr": {
+      "style": "orb",
+      "color": "#81d81e",
+      "secondary": "#5fa213",
+      "duration": 0.1
+    }
+  },
+  "relics:ardelon": {
+    "r": {
+      "style": "burst",
+      "color": "#158e2e",
+      "secondary": "#20ce43",
+      "duration": 0.4
+    },
+    "sr": {
+      "style": "halo",
+      "color": "#ab0404",
+      "secondary": "#007a00",
+      "duration": 0.6
+    }
+  },
+  "rifts:steelline": {
+    "r": {
+      "style": "spiral",
+      "color": "#4070ff",
+      "secondary": "#901ff3"
+    },
+    "sl": {
+      "style": "spiral",
+      "color": "#4070ff",
+      "secondary": "#901ff3"
+    },
+    "sr": {
+      "style": "spiral",
+      "color": "#4070ff",
+      "secondary": "#901ff3"
+    }
+  },
+  "rifts:pisura": {
+    "r": {
+      "style": "pillar",
+      "color": "#b81414",
+      "secondary": "#b916b9",
+      "duration": 0.5
+    },
+    "sl": {
+      "style": "pillar",
+      "color": "#f15f5f",
+      "duration": 0.2
+    },
+    "sr": {
+      "style": "pillar",
+      "color": "#b81414",
+      "secondary": "#b916b9",
+      "duration": 1.0
+    }
+  },
+  "rifts:marevidia": {
+    "r": {
+      "style": "arc",
+      "color": "#9405b0",
+      "secondary": "#e468fd",
+      "duration": 0.6
+    },
+    "sl": {
+      "style": "burst",
+      "color": "#f116f9",
+      "secondary": "#f047f6"
+    },
+    "sr": {
+      "style": "orb",
+      "color": "#b81414",
+      "secondary": "#b916b9",
+      "duration": 0.2
+    }
+  },
+  "rifts:primalukis": {
+    "r": {
+      "style": "halo",
+      "color": "#f9e24b",
+      "secondary": "#ffea58"
+    },
+    "sl": {
+      "style": "arc",
+      "color": "#4d0f8b",
+      "secondary": "#ffea58",
+      "duration": 0.8
+    },
+    "sr": {
+      "style": "halo",
+      "color": "#4d0f8b",
+      "secondary": "#f5f558",
+      "duration": 0.5
+    }
+  }
+}
