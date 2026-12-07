@@ -23,6 +23,12 @@ const [html, css, app, gameDataJson, weaponDataJson, relicDataJson, riftDataJson
   readFile(new URL('guide-store.js', publicDir), 'utf8'),
   readdir(assetsDir),
 ]);
+const arenaModules = Object.fromEntries(await Promise.all(['game', 'renderer', 'controls', 'ui'].map(async name =>
+  [name, await readFile(new URL(`arena-${name}.js`, publicDir), 'utf8')])));
+const arenaData = Object.fromEntries(await Promise.all(['models', 'spells'].map(async name => {
+  const path = `/arena-${name}.json`;
+  return [path, JSON.parse(await readFile(new URL(path.slice(1), publicDir), 'utf8'))];
+})));
 
 const assetEntries = await Promise.all(assetFiles.filter((name) => imageTypes[extname(name)]).map(async (name) => {
   const image = await readFile(new URL(encodeURIComponent(name), assetsDir));
@@ -42,7 +48,7 @@ function scriptJson(value) {
   return JSON.stringify(value).replaceAll('<', '\\u003c');
 }
 
-function offlineSite(gameData, weaponData, relicData, riftData, patchData, imageAssets) {
+function offlineSite(gameData, weaponData, relicData, riftData, patchData, imageAssets, arenaModules, arenaData) {
   const storageKey = 'beryndia-offline-guides-v1';
   const catalogs = { weapons: weaponData, relics: relicData, rifts: riftData };
 
@@ -80,6 +86,7 @@ function offlineSite(gameData, weaponData, relicData, riftData, patchData, image
     if (path === '/relics.json') return relicData;
     if (path === '/rifts.json') return riftData;
     if (path === '/patch-notes.json') return patchData;
+    if (Object.hasOwn(arenaData, path)) return arenaData[path];
     if (path !== '/api/guides') throw new Error('다운로드한 사이트에서 사용할 수 없는 기능입니다.');
 
     const guides = readGuides();
@@ -112,7 +119,7 @@ function offlineSite(gameData, weaponData, relicData, riftData, patchData, image
     return { guide };
   }
 
-  return { assets: imageAssets, request };
+  return { assets: imageAssets, arenaModules, request };
 }
 
 const guideStoreUrl = process.env.BERYNDIA_SUPABASE_URL;
@@ -130,7 +137,7 @@ const appScript = '<script type="module" src="/app.js"></script>';
 if (!html.includes(stylesheet) || !html.includes(appScript) || !app.includes('beryndiaOffline')) {
   throw new Error('The site entry point is missing the assets or offline adapter required for export.');
 }
-const script = `globalThis.beryndiaOffline = (${offlineSite})(${scriptJson(JSON.parse(gameDataJson))}, ${scriptJson(JSON.parse(weaponDataJson))}, ${scriptJson(JSON.parse(relicDataJson))}, ${scriptJson(JSON.parse(riftDataJson))}, ${scriptJson(JSON.parse(patchNotesJson))}, ${scriptJson(assets)});`;
+const script = `globalThis.beryndiaOffline = (${offlineSite})(${scriptJson(JSON.parse(gameDataJson))}, ${scriptJson(JSON.parse(weaponDataJson))}, ${scriptJson(JSON.parse(relicDataJson))}, ${scriptJson(JSON.parse(riftDataJson))}, ${scriptJson(JSON.parse(patchNotesJson))}, ${scriptJson(assets)}, ${scriptJson(arenaModules)}, ${scriptJson(arenaData)});`;
 const standalone = inlineAssets(html)
   .replace(stylesheet, () => `<style>\n${inlineAssets(css)}\n</style>`)
   .replace(appScript, () => `<script>

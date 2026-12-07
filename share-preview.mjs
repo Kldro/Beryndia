@@ -22,7 +22,7 @@ const lists = {
   rifts: ['균열 무기 도감', '균열 무기의 스킬과 특징을 확인하세요.', 'rift'],
   rules: ['미니베르디아 룰북', '경기 진행부터 장비 성장, 보스와 전쟁까지 필요한 규칙을 확인하세요.', 'archive'],
   compare: ['직업·장비 비교', '직업과 장비의 조작별 스킬, 쿨타임을 비교하세요.', 'training'],
-  practice: ['스킬 연습장', '직업과 장비를 선택해 입력과 스킬 쿨타임을 익혀 보세요.', 'training'],
+  practice: ['스킬 연습장', '직업 무기나 유물을 들고 1인칭 수련장의 허수아비를 상대하세요.', 'training'],
   patches: ['패치노트', '직업과 장비의 최신 밸런스 변경 사항을 확인하세요.', 'observatory'],
 };
 const ruleArtwork = {
@@ -207,7 +207,7 @@ function practiceMetadata(query) {
   const { item, section } = selection;
   return {
     title: `${item.name} 스킬 연습장 | ${siteName}`,
-    description: `${item.name}의 조작과 스킬 쿨타임을 익혀 보세요.`,
+    description: `${item.name} 무기를 들고 1인칭 수련장에서 스킬을 사용해 보세요.`,
     url: canonicalUrl('practice', undefined, new URLSearchParams({ item: `${section}:${item.id}` })),
     ...itemArt(selection),
   };

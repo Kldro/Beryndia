@@ -1,0 +1,329 @@
+const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
+const arrows = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+const shifts = new Set(['ShiftLeft', 'ShiftRight']);
+const heldActions = new Set(['forward', 'back', 'left', 'right', 'crouch']);
+const spellActions = new Set(['l', 'r', 'ss', 'sl', 'sr']);
+const mouseSensitivity = 0.0024;
+const shiftTapTime = 260;
+const shiftGapTime = 300;
+
+export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus }) {
+  const doc = canvas.ownerDocument;
+  const view = doc.defaultView;
+  const controls = canvas.closest('dialog') || canvas.parentElement;
+  const listeners = new AbortController();
+  const input = { forward: 0, strafe: 0, crouch: false, jump: false, yaw: 0, pitch: 0 };
+  const keys = new Set();
+  const holds = new Map();
+  const tabIndex = canvas.getAttribute('tabindex');
+  const touchAction = canvas.style.touchAction;
+  if (tabIndex === null) canvas.tabIndex = 0;
+  canvas.style.touchAction = 'none';
+
+  let active = false;
+  let disposed = false;
+  let mode;
+  let lockPending = false;
+  let drag;
+  let arrowFrame = 0;
+  let arrowTime;
+  let lastShiftTap = -Infinity;
+  let shiftStarted = 0;
+  let doubleShift = false;
+  let shiftUsed = false;
+
+  function listen(target, name, handler) {
+    target?.addEventListener(name, handler, { signal: listeners.signal });
+  }
+
+  function report(next) {
+    if (mode === next) return;
+    mode = next;
+    onStatus?.(next);
+  }
+
+  const locked = () => doc.pointerLockElement === canvas;
+  const ownsFocus = () => canvas === doc.activeElement && doc.hasFocus() && !doc.hidden;
+  const holdingShift = () => keys.has('ShiftLeft') || keys.has('ShiftRight');
+  const held = (key, action) => keys.has(key) || [...holds.values()].includes(action);
+
+  function updateMovement() {
+    input.forward = Number(held('KeyW', 'forward')) - Number(held('KeyS', 'back'));
+    input.strafe = Number(held('KeyD', 'right')) - Number(held('KeyA', 'left'));
+    input.crouch = holdingShift() || [...holds.values()].includes('crouch');
+  }
+
+  function stopArrows() {
+    if (arrowFrame) view.cancelAnimationFrame(arrowFrame);
+    arrowFrame = 0;
+    arrowTime = undefined;
+  }
+
+  function aimWithArrows(time) {
+    arrowFrame = 0;
+    const horizontal = Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'));
+    const vertical = Number(keys.has('ArrowUp')) - Number(keys.has('ArrowDown'));
+    if (!active || !ownsFocus() || (!horizontal && !vertical)) {
+      stopArrows();
+      return;
+    }
+    const turn = Math.min(45, time - (arrowTime ?? time)) * 0.0018;
+    input.yaw += horizontal * turn;
+    input.pitch += vertical * turn;
+    arrowTime = time;
+    arrowFrame = view.requestAnimationFrame(aimWithArrows);
+  }
+
+  function clearKeys() {
+    keys.clear();
+    stopArrows();
+    lastShiftTap = -Infinity;
+    shiftStarted = 0;
+    doubleShift = false;
+    shiftUsed = false;
+    updateMovement();
+  }
+
+  function clearInput() {
+    holds.clear();
+    drag = undefined;
+    clearKeys();
+    input.jump = false;
+    input.yaw = 0;
+    input.pitch = 0;
+  }
+
+  function pause(reason) {
+    if (!active) return;
+    active = false;
+    const exitLock = locked() || lockPending;
+    lockPending = false;
+    clearInput();
+    if (exitLock) doc.exitPointerLock?.();
+    report('paused');
+    onPause?.(reason);
+  }
+
+  function lockFailed() {
+    if (!lockPending) return;
+    lockPending = false;
+    if (active) report('drag');
+  }
+
+  function start(preferLock) {
+    if (disposed) return;
+    if (!active) clearInput();
+    active = true;
+    canvas.focus({ preventScroll: true });
+    if (locked()) {
+      report('locked');
+    } else if (!lockPending && preferLock && typeof canvas.requestPointerLock === 'function') {
+      lockPending = true;
+      report('requesting');
+      try {
+        canvas.requestPointerLock()?.then(() => {
+          if ((!active || disposed) && locked()) doc.exitPointerLock?.();
+        }, lockFailed);
+      } catch {
+        lockFailed();
+      }
+    } else if (!lockPending) {
+      report('drag');
+    }
+  }
+
+  function cast(action) {
+    lastShiftTap = -Infinity;
+    shiftUsed = true;
+    onCast?.(action);
+  }
+
+  function castMouse(button, shiftKey) {
+    const action = button === 0 ? 'l' : 'r';
+    cast(input.crouch || shiftKey ? 's' + action : action);
+  }
+
+  function reset() {
+    clearInput();
+    onReset?.();
+  }
+
+  const preferLock = () => view.matchMedia('(any-pointer: fine)').matches;
+
+  listen(doc, 'pointerlockchange', () => {
+    if (locked()) {
+      lockPending = false;
+      if (!active) doc.exitPointerLock?.();
+      else report('locked');
+    } else if (mode === 'locked') {
+      pause('unlock');
+    }
+  });
+  listen(doc, 'pointerlockerror', lockFailed);
+  listen(view, 'blur', () => pause('blur'));
+  listen(doc, 'visibilitychange', () => { if (doc.hidden) pause('hidden'); });
+  listen(canvas, 'blur', () => {
+    if (locked() || lockPending) pause('focus');
+    else clearKeys();
+  });
+
+  listen(doc, 'keydown', event => {
+    const { code } = event;
+    if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (active && code === 'Escape' && (ownsFocus() || controls?.contains(doc.activeElement))) {
+      event.preventDefault();
+      pause('escape');
+      return;
+    }
+    if (!ownsFocus()) return;
+    if (!active) {
+      if (code === 'Enter' || code === 'Space') {
+        event.preventDefault();
+        if (!event.repeat) start(preferLock());
+      }
+      return;
+    }
+    if (!movement.has(code) && !arrows.has(code) && !shifts.has(code) && code !== 'Space' && code !== 'KeyT') return;
+    event.preventDefault();
+    if (event.repeat || keys.has(code)) return;
+    if (shifts.has(code) && !holdingShift()) {
+      shiftStarted = view.performance.now();
+      doubleShift = shiftStarted - lastShiftTap <= shiftGapTime;
+      shiftUsed = false;
+      lastShiftTap = -Infinity;
+    }
+    keys.add(code);
+    updateMovement();
+    if (code === 'Space') input.jump = true;
+    if (code === 'KeyT') reset();
+    if (arrows.has(code)) {
+      input.yaw += (Number(code === 'ArrowRight') - Number(code === 'ArrowLeft')) * 0.027;
+      input.pitch += (Number(code === 'ArrowUp') - Number(code === 'ArrowDown')) * 0.027;
+      if (!arrowFrame) arrowFrame = view.requestAnimationFrame(aimWithArrows);
+    }
+  });
+
+  listen(doc, 'keyup', event => {
+    const { code } = event;
+    if (!keys.delete(code)) return;
+    updateMovement();
+    if (shifts.has(code) && !holdingShift() && !shiftUsed) {
+      const now = view.performance.now();
+      if (now - shiftStarted <= shiftTapTime) {
+        if (doubleShift) cast('ss');
+        else lastShiftTap = now;
+      }
+    }
+  });
+
+  function capture(element, pointerId) {
+    try { element.setPointerCapture(pointerId); } catch {}
+  }
+
+  listen(canvas, 'contextmenu', event => event.preventDefault());
+  listen(canvas, 'pointerdown', event => {
+    if (event.button !== 0 && event.button !== 2) return;
+    event.preventDefault();
+    if (!active) {
+      if (event.button === 0) start(event.pointerType === 'mouse' && preferLock());
+      return;
+    }
+    if (lockPending) return;
+    if (!ownsFocus()) {
+      if (event.button === 0) canvas.focus({ preventScroll: true });
+      return;
+    }
+    if (locked() || event.button === 2) {
+      castMouse(event.button, event.shiftKey);
+    } else if (!drag) {
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, mouse: event.pointerType === 'mouse', shift: event.shiftKey };
+      capture(canvas, event.pointerId);
+    }
+  });
+
+  listen(doc, 'mousemove', event => {
+    if (!active || !locked() || !ownsFocus()) return;
+    input.yaw += event.movementX * mouseSensitivity;
+    input.pitch -= event.movementY * mouseSensitivity;
+  });
+
+  listen(canvas, 'pointermove', event => {
+    if (!active || locked() || !drag || drag.id !== event.pointerId) return;
+    const x = event.clientX - drag.x;
+    const y = event.clientY - drag.y;
+    if (!drag.moved && Math.hypot(x, y) < 4) return;
+    input.yaw += x * mouseSensitivity;
+    input.pitch -= y * mouseSensitivity;
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    drag.moved = true;
+  });
+
+  function releasePointer(event) {
+    if (holds.delete(event.pointerId)) updateMovement();
+    if (drag?.id !== event.pointerId) return;
+    const aim = drag;
+    drag = undefined;
+    if (event.type === 'pointerup' && active && ownsFocus() && aim.mouse && !aim.moved &&
+        Math.hypot(event.clientX - aim.x, event.clientY - aim.y) < 4) castMouse(0, aim.shift);
+  }
+
+  listen(doc, 'pointerup', releasePointer);
+  listen(doc, 'pointercancel', releasePointer);
+  listen(doc, 'lostpointercapture', releasePointer);
+
+  function actionButton(event) {
+    const button = event.target.closest?.('[data-arena-input]');
+    return button && !button.disabled && button.getAttribute('aria-disabled') !== 'true' ? button : undefined;
+  }
+
+  function tapAction(action) {
+    if (action === 'pause') {
+      pause('button');
+    } else if (action === 'reset') {
+      reset();
+    } else if (action === 'jump' || spellActions.has(action)) {
+      if (!active) start(false);
+      if (action === 'jump') input.jump = true;
+      else cast(input.crouch && (action === 'l' || action === 'r') ? 's' + action : action);
+    }
+  }
+
+  listen(controls, 'pointerdown', event => {
+    const button = actionButton(event);
+    if (!button || event.button !== 0) return;
+    event.preventDefault();
+    const action = button.dataset.arenaInput;
+    if (heldActions.has(action)) {
+      if (!active) start(false);
+      holds.set(event.pointerId, action);
+      capture(button, event.pointerId);
+      updateMovement();
+    } else {
+      tapAction(action);
+    }
+  });
+
+  listen(controls, 'click', event => {
+    const button = actionButton(event);
+    if (button && event.detail === 0) tapAction(button.dataset.arenaInput);
+  });
+
+  report('ready');
+  return {
+    input,
+    start: () => start(preferLock()),
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      active = false;
+      const exitLock = locked() || lockPending;
+      lockPending = false;
+      listeners.abort();
+      clearInput();
+      if (exitLock) doc.exitPointerLock?.();
+      if (tabIndex === null) canvas.removeAttribute('tabindex');
+      canvas.style.touchAction = touchAction;
+    },
+  };
+}

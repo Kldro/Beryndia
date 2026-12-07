@@ -1,0 +1,788 @@
+/* Beryndia's training courtyard. Geometry, materials, and lighting are procedural. */
+
+const TAU = Math.PI * 2;
+const NEAR = .055;
+const FAR = 96;
+const FOV_SCALE = 1 / Math.tan(62 * Math.PI / 360);
+const SUN = [-.44, .79, -.42];
+const AMBER = '#f4c174';
+const FOG = '#837b77';
+const SHADE = '#1b1b27';
+const colors = new Map();
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function rgb(value) {
+  if (Array.isArray(value)) return value;
+  const hex = /^#[\da-f]{6}$/i.test(value) ? value : AMBER;
+  if (!colors.has(hex)) {
+    colors.set(hex, [1, 3, 5].map(start => parseInt(hex.slice(start, start + 2), 16) / 255));
+  }
+  return colors.get(hex);
+}
+
+function mix(left, right, weight) {
+  const from = rgb(left);
+  const to = rgb(right);
+  return from.map((channel, index) => channel + (to[index] - channel) * weight);
+}
+
+function lit(color, normal) {
+  const sun = Math.max(0, normal[0] * SUN[0] + normal[1] * SUN[1] + normal[2] * SUN[2]);
+  const face = .66 + sun * .36;
+  return rgb(color).map((channel, index) => Math.min(1, channel * face + (.034 + (index === 2 ? .018 : 0)) * (1 - sun)));
+}
+
+function vertex(mesh, point, color, alpha) {
+  mesh.push(point[0], point[1], point[2], color[0], color[1], color[2], alpha);
+}
+
+function triangle(mesh, a, b, c, color, alpha = 1) {
+  const tint = rgb(color);
+  vertex(mesh, a, tint, alpha);
+  vertex(mesh, b, tint, alpha);
+  vertex(mesh, c, tint, alpha);
+}
+
+function quad(mesh, a, b, c, d, color, alpha = 1) {
+  triangle(mesh, a, b, c, color, alpha);
+  triangle(mesh, a, c, d, color, alpha);
+}
+
+function box(mesh, x0, y0, z0, x1, y1, z1, color, alpha = 1, emissive = false) {
+  const points = [
+    [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1],
+    [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1],
+  ];
+  const faces = [
+    [0, 1, 2, 3, [0, -1, 0]], [4, 7, 6, 5, [0, 1, 0]],
+    [0, 4, 5, 1, [0, 0, -1]], [3, 2, 6, 7, [0, 0, 1]],
+    [0, 3, 7, 4, [-1, 0, 0]], [1, 5, 6, 2, [1, 0, 0]],
+  ];
+  for (const [a, b, c, d, normal] of faces) {
+    quad(mesh, points[a], points[b], points[c], points[d], emissive ? color : lit(color, normal), alpha);
+  }
+}
+
+function flatRing(mesh, x, y, z, outer, inner, color, alpha = 1, segments = 40) {
+  const point = (angle, radius) => [x + Math.cos(angle) * radius, y, z + Math.sin(angle) * radius];
+  for (let segment = 0; segment < segments; segment++) {
+    const a = segment / segments * TAU;
+    const b = (segment + 1) / segments * TAU;
+    quad(mesh, point(a, inner), point(a, outer), point(b, outer), point(b, inner), color, alpha);
+  }
+}
+
+function column(mesh, x, z, y0, y1, lower, upper, color, sides = 8) {
+  for (let index = 0; index < sides; index++) {
+    const a = (index + .5) / sides * TAU;
+    const b = (index + 1.5) / sides * TAU;
+    const middle = (a + b) / 2;
+    const lowerA = [x + Math.cos(a) * lower, y0, z + Math.sin(a) * lower];
+    const lowerB = [x + Math.cos(b) * lower, y0, z + Math.sin(b) * lower];
+    const upperA = [x + Math.cos(a) * upper, y1, z + Math.sin(a) * upper];
+    const upperB = [x + Math.cos(b) * upper, y1, z + Math.sin(b) * upper];
+    quad(mesh, lowerA, lowerB, upperB, upperA, lit(color, [Math.cos(middle), .08, Math.sin(middle)]));
+    triangle(mesh, upperA, upperB, [x, y1, z], lit(color, [0, 1, 0]));
+  }
+}
+
+function signDisc(mesh, x, y, z, radius, color, sides = 16) {
+  for (let side = 0; side < sides; side++) {
+    const a = side * TAU / sides;
+    const b = (side + 1) * TAU / sides;
+    triangle(mesh, [x, y, z], [x + radius * Math.cos(a), y + radius * Math.sin(a), z],
+      [x + radius * Math.cos(b), y + radius * Math.sin(b), z], color);
+  }
+}
+
+function seed(a, b) {
+  const hash = Math.imul(a + 17, 741103597) ^ Math.imul(b + 19, 1597334677);
+  const spread = Math.imul(hash ^ (hash >>> 13), 19349663) >>> 0;
+  return spread / 4294967295;
+}
+
+function courtyardFloor(mesh) {
+  const clay = '#897867';
+  const joint = '#66574d';
+  box(mesh, -44, -.25, -43, 44, -.07, 49, '#56534e');
+  box(mesh, -12.2, -.08, -6.2, 12.2, -.028, 22.1, joint);
+  for (let row = 0; row < 20; row++) {
+    for (let col = 0; col < 16; col++) {
+      const x = -12 + col * 1.5;
+      const z = -6 + row * 1.4;
+      const edge = col < 2 || col > 13 || row < 1 || row > 17;
+      const seedValue = seed(col, row);
+      const shadeA = edge ? '#b09173' : '#ac9d85';
+      const shadeB = edge ? '#685951' : '#75665b';
+      const stone = mix(mix(clay, shadeB, .34), shadeA, seedValue * .66);
+      box(mesh, x + .021, -.065, z + .021, x + 1.479, 0, z + 1.379, stone);
+      if (seedValue < .32) {
+        const hx = x + .18 + seed(row, col) * .48;
+        const hz = z + .14 + seed(col, row + 22) * .77;
+        const fleck = mix(stone, '#362e2a', .105);
+        quad(mesh, [hx, .002, hz], [hx + .08, .002, hz + .04], [hx + .49, .002, hz + .094], [hx + .32, .002, hz + .058], fleck);
+      }
+    }
+  }
+  for (const side of [-1, 1]) {
+    const x = side * 9.3;
+    box(mesh, x - .063, 0, -5.98, x + .063, .013, 21.98, '#b19d78');
+    box(mesh, x + side * .18 - .028, 0, -5.98, x + side * .18 + .028, .011, 21.98, '#584f45');
+  }
+  const ink = '#6a665d';
+  const brass = '#ba9a64';
+  for (const [outer, inner, color, segments] of [[3.12, 3.02, brass, 64], [2.91, 2.875, ink, 64], [1.85, 1.805, brass, 48]]) {
+    flatRing(mesh, 0, .006, 3.1, outer, inner, color, 1, segments);
+  }
+  for (let notch = 0; notch < 12; notch++) {
+    const angle = notch / 12 * TAU;
+    const point = (radius, offset = 0) => [Math.cos(angle + offset) * radius, .009, 3.1 + Math.sin(angle + offset) * radius];
+    const cardinal = notch % 3 === 0;
+    triangle(mesh, point(2.06), point(2.86, -.019), point(2.86, .019), cardinal ? '#b3a17c' : '#82745e');
+    if (cardinal) triangle(mesh, point(2.3), point(1.87, -.055), point(1.87, .055), '#877361');
+  }
+}
+
+function stoneCoping(mesh, x, z, width, depth, y, stone = '#9e836b') {
+  box(mesh, x - width / 2, y, z - depth / 2, x + width / 2, y + .15, z + depth / 2, stone);
+  box(mesh, x - width / 2 + .055, y + .15, z - depth / 2 + .058,
+    x + width / 2 - .055, y + .25, z + depth / 2 - .058, mix(stone, '#ccb48d', .25));
+}
+
+function sideWall(mesh, side) {
+  const x = side * 12.48;
+  const baseY = 2.46;
+  box(mesh, x - .5, -.1, -6.5, x + .5, .35, 22.5, '#625449');
+  box(mesh, x - .38, .26, -6.48, x + .38, baseY, 22.48, '#635248');
+  for (let row = 0; row < 5; row++) {
+    const y = .33 + .416 * row;
+    for (let unit = 0; unit < 21; unit++) {
+      const z = -6.45 + unit * 1.43 - (row % 2 ? .715 : 0);
+      const from = Math.max(-6.4, z + .018);
+      const to = Math.min(22.4, z + 1.41);
+      if (from >= to) continue;
+      const color = mix('#93745e', '#b0987b', seed(side * unit, row) * .68);
+      box(mesh, x - .433, y, from, x + .433, y + .393, to, color);
+    }
+  }
+  box(mesh, x - .57, 2.36, -6.5, x + .57, 2.54, 22.5, '#ad9273');
+  for (let post = 0; post <= 7; post++) {
+    const z = -5.95 + post * 4;
+    box(mesh, x - .65, -.1, z - .36, x + .65, 3.29, z + .36, '#8b715e');
+    box(mesh, x - .74, .05, z - .45, x + .74, .26, z + .45, '#aa8868');
+    stoneCoping(mesh, x, z, 1.48, 1.06, 3.21);
+    if (post < 7) {
+      for (const offset of [1.15, 2.8]) {
+        box(mesh, x - .39, 2.46, z + offset - .38, x + .39, 2.94, z + offset + .38, '#967d67');
+      }
+    }
+  }
+}
+
+function tower(mesh, x, z) {
+  box(mesh, x - 2.3, -.1, z - 1.83, x + 2.3, 6.92, z + 1.83, '#7d6558');
+  box(mesh, x - 2.44, .06, z - 1.96, x + 2.44, .37, z + 1.96, '#ac8a6e');
+  for (let row = 0; row < 13; row++) {
+    const y = .39 + row * .493;
+    const offset = row % 2 ? .49 : 0;
+    for (let index = 0; index < 5; index++) {
+      const x0 = Math.max(x - 2.26, x - 2.25 + index * 1.05 - offset + .02);
+      const x1 = Math.min(x + 2.26, x - 2.25 + index * 1.05 - offset + 1.03);
+      const stone = mix('#956f59', '#cab297', seed(row, Math.round(x) + index) * .39);
+      box(mesh, x0, y, z - 1.9, x1, y + .466, z - 1.80, stone);
+    }
+  }
+  box(mesh, x - 2.36, 4.94, z - 1.95, x + 2.36, 5.12, z + 1.95, '#b28f73');
+  box(mesh, x - .28, 5.4, z - 1.93, x + .28, 6.47, z - 1.89, '#302c2e');
+  box(mesh, x - .40, 5.33, z - 1.99, x + .40, 5.43, z - 1.88, '#a2836a');
+  box(mesh, x - 2.43, 6.87, z - 1.97, x + 2.43, 7.1, z + 1.97, '#514a48');
+  for (let course = 0; course < 6; course++) {
+    const width = 2.62 - .32 * course;
+    const depth = 2.12 - .265 * course;
+    const y = 7.1 + .23 * course;
+    const slate = mix('#35474e', '#6c797a', .18 + .12 * (course % 2));
+    box(mesh, x - width, y, z - depth, x + width, y + .25, z + depth, slate);
+  }
+  column(mesh, x, z, 8.48, 8.84, .23, .065, '#b99360', 6);
+}
+
+function arch(mesh) {
+  const z = 21.6;
+  box(mesh, -6.6, 0, z, -2.38, 4.92, z + 1.2, '#866b59');
+  box(mesh, 2.38, 0, z, 6.6, 4.92, z + 1.2, '#866b59');
+  box(mesh, -6.67, 5.02, z - .14, 6.67, 5.24, z + 1.32, '#b09070');
+  box(mesh, -6.5, 5.24, z, 6.5, 5.67, z + 1.2, '#8a705d');
+  box(mesh, -6.68, 5.67, z - .14, 6.68, 5.84, z + 1.32, '#645851');
+  for (const side of [-1, 1]) {
+    const x = side * 2.72;
+    box(mesh, x - .34, -.02, z - .38, x + .34, 2.76, z + .93, '#a38265');
+    stoneCoping(mesh, x, z + .29, .88, 1.55, 2.53, '#a98b6e');
+    box(mesh, x - .40, 0, z - .44, x + .40, .32, z + .99, '#a58971');
+  }
+  const front = z - .31;
+  const back = z + 1.19;
+  const centerY = 2.72;
+  const shape = (r, angle, depth) => [Math.cos(angle) * r, centerY + Math.sin(angle) * r, depth];
+  for (let block = 0; block < 13; block++) {
+    const begin = block * Math.PI / 13 + .008;
+    const end = (block + 1) * Math.PI / 13 - .008;
+    const inner = 2.36;
+    const outer = block === 6 ? 2.93 : 2.83;
+    const tint = mix('#a38166', '#cfb699', seed(block, 10) * .52);
+    const a = shape(inner, begin, front);
+    const b = shape(inner, end, front);
+    const c = shape(outer, end, front);
+    const d = shape(outer, begin, front);
+    quad(mesh, a, b, c, d, lit(tint, [0, 0, -1]));
+    quad(mesh, a, shape(inner, begin, back), shape(inner, end, back), b, lit(tint, [0, -.8, .15]));
+    if (block < 6 || block > 6) {
+      const ceiling = block < 6 ? 5.3 : 5.29;
+      quad(mesh, c, d, [d[0], ceiling, z + .04], [c[0], ceiling, z + .04], '#846d60');
+    }
+  }
+  box(mesh, -2.34, -.07, z + 1.2, 2.34, -.01, z + 7.4, '#877161');
+}
+
+function lantern(mesh, x, y, z) {
+  box(mesh, x - .23, y - .09, z - .14, x + .23, y + .008, z + .14, '#3b3025');
+  box(mesh, x - .20, y + .46, z - .16, x + .20, y + .54, z + .16, '#493725');
+  box(mesh, x - .155, y + .025, z - .105, x + .155, y + .445, z + .105, '#ef9f51', 1, true);
+  box(mesh, x - .093, y + .095, z - .11, x + .093, y + .38, z + .11, '#ffd995', 1, true);
+  for (const edge of [-1, 1]) {
+    box(mesh, x + edge * .175 - .023, y, z - .135, x + edge * .175 + .023, y + .47, z + .135, '#533827');
+  }
+  box(mesh, x - .182, y + .19, z - .142, x + .182, y + .221, z + .142, '#644832');
+}
+
+function pennant(mesh, x, z, top, color) {
+  const corners = [[x - .62, top, z], [x + .62, top, z], [x + .62, top - 2.1, z], [x, top - 2.46, z], [x - .62, top - 2.1, z]];
+  quad(mesh, corners[0], corners[1], corners[2], corners[4], color);
+  triangle(mesh, corners[4], corners[2], corners[3], mix(color, '#141d29', .18));
+  box(mesh, x - .79, top, z - .044, x + .79, top + .073, z + .061, '#c09d6a');
+  const edge = '#c9a36c';
+  for (const direction of [-1, 1]) {
+    const outer = x + direction * .57;
+    const inner = outer - direction * .031;
+    quad(mesh, [outer, top - .07, z - .005], [inner, top - .07, z - .005],
+      [inner, top - 2.1, z - .005], [outer, top - 2.08, z - .005], edge);
+  }
+  triangle(mesh, [x, top - .61, z - .005], [x + .32, top - 1.11, z - .005], [x, top - 1.47, z - .005], edge);
+  triangle(mesh, [x, top - .61, z - .005], [x, top - 1.47, z - .005], [x - .32, top - 1.11, z - .005], '#e0bd86');
+  signDisc(mesh, x, top - 1.08, z - .013, .16, '#365353', 8);
+}
+
+function pavilion(mesh, x, z) {
+  const side = Math.sign(x);
+  const center = x + side * .85;
+  for (const dx of [-1.67, 1.67]) {
+    for (const dz of [-1.76, 1.76]) {
+      box(mesh, center + dx - .24, -.06, z + dz - .24, center + dx + .24, 4.68, z + dz + .24, '#604c40');
+      box(mesh, center + dx - .29, 3.8, z + dz - .29, center + dx + .29, 4.1, z + dz + .29, '#a58664');
+    }
+  }
+  box(mesh, center - 2.26, 4.52, z - 2.4, center + 2.26, 4.8, z + 2.4, '#594f47');
+  for (let course = 0; course < 5; course++) {
+    const depth = 2.51 - course * .39;
+    box(mesh, center - 2.46, 4.79 + course * .23, z - depth, center + 2.46,
+      5.05 + course * .23, z + depth, mix('#2b3d40', '#5e6e6e', (course % 2) * .19));
+  }
+}
+
+function ridge(mesh, z, height, color, offset) {
+  for (let i = 0; i < 12; i++) {
+    const x0 = -63 + i * 10.5;
+    const x1 = x0 + 10.5;
+    const y0 = height * (.46 + seed(i, offset) * .54);
+    const y1 = height * (.46 + seed(i + 1, offset) * .54);
+    const mid = [x0 + 5.25, Math.max(y0, y1) + seed(i, offset + 1) * height * .48, z];
+    const a = [x0, y0, z];
+    const b = [x1, y1, z];
+    triangle(mesh, a, [x0, -4, z], mid, mix(color, '#737a87', .13));
+    quad(mesh, mid, [x0, -4, z], [x1, -4, z], b, color);
+  }
+}
+
+function courtyard() {
+  const mesh = [];
+  courtyardFloor(mesh);
+  for (const side of [-1, 1]) {
+    sideWall(mesh, side);
+    tower(mesh, 7.1 * side, 24.1);
+    pavilion(mesh, 14.95 * side, 8.6);
+    pennant(mesh, side * 4.25, 21.47, 4.77, side === 1 ? '#426368' : '#594651');
+    lantern(mesh, side * 2.77, 1.95, 21.08);
+    for (const z of [-2.45, 9.4, 16.4]) {
+      const x = side * 11.96;
+      box(mesh, x - .24, 0, z - .31, x + .24, 1.38, z + .31, '#63574a');
+      stoneCoping(mesh, x, z, .55, .71, 1.31, '#8d775c');
+      lantern(mesh, x, 1.58, z);
+    }
+  }
+  box(mesh, -12.88, -.13, -6.58, 12.88, 2.12, -6.03, '#89725f');
+  box(mesh, -12.88, 2.12, -6.7, 12.88, 2.3, -5.94, '#ad9072');
+  for (let post = -3; post <= 3; post++) stoneCoping(mesh, post * 3.9, -6.16, 1.01, .84, 2.39);
+  arch(mesh);
+  ridge(mesh, 52, 13, '#474b5c', 3);
+  ridge(mesh, 36, 7.8, '#505761', 6);
+  return mesh;
+}
+
+function trainingDummy() {
+  const mesh = [];
+  const oak = '#906549';
+  const straps = '#5a3e32';
+  column(mesh, 0, 0, .00, .11, .34, .32, '#675249');
+  column(mesh, 0, 0, .11, .19, .29, .23, '#ad7c4e');
+  column(mesh, 0, .015, .17, .76, .106, .091, oak, 6);
+  column(mesh, 0, .015, .26, .335, .119, .119, '#65483a', 8);
+  box(mesh, -.27, .72, -.141, .27, 1.33, .141, '#8d4237');
+  box(mesh, -.28, .74, -.15, .28, .83, .15, '#a6734d');
+  box(mesh, -.28, 1.23, -.15, .28, 1.32, .15, '#b27f51');
+  box(mesh, -.397, 1.13, -.113, .397, 1.25, .113, oak);
+  box(mesh, -.385, .92, -.10, -.29, 1.2, .10, '#674b3b');
+  box(mesh, .29, .92, -.10, .385, 1.2, .10, '#674b3b');
+  box(mesh, -.36, 1.04, -.108, -.29, 1.11, .108, '#c69862');
+  box(mesh, .29, 1.04, -.108, .36, 1.11, .108, '#c69862');
+  column(mesh, 0, 0, 1.31, 1.43, .099, .098, straps);
+  column(mesh, 0, 0, 1.40, 1.69, .158, .159, '#ad8156');
+  column(mesh, 0, 0, 1.66, 1.735, .192, .185, '#635e53');
+  column(mesh, 0, 0, 1.735, 1.8, .16, .104, '#9b8a6e');
+  for (const facing of [-1, 1]) {
+    const front = facing * .157;
+    signDisc(mesh, 0, 1.031, front, .226, '#583126');
+    signDisc(mesh, 0, 1.031, front + facing * .004, .204, '#d8a862');
+    signDisc(mesh, 0, 1.031, front + facing * .008, .168, '#824238');
+    signDisc(mesh, 0, 1.031, front + facing * .012, .132, '#e5c082');
+    signDisc(mesh, 0, 1.031, front + facing * .016, .097, '#a04537');
+    signDisc(mesh, 0, 1.031, front + facing * .020, .052, '#f2d67f', 10);
+    box(mesh, -.109, 1.546, facing > 0 ? .135 : -.162, .109, 1.585, facing > 0 ? .162 : -.135, '#43342b');
+    for (const eye of [-1, 1]) {
+      const x = eye * .053;
+      signDisc(mesh, x, 1.563, facing * .164, .013, '#f8c373', 6);
+    }
+  }
+  return mesh;
+}
+
+function heldGear(weapon) {
+  const mesh = [];
+  const boxes = (Array.isArray(weapon) ? weapon : []).filter(parts => Array.isArray(parts) && parts.length >= 7 &&
+    parts.slice(0, 6).every(Number.isFinite) && parts[3] > parts[0] && parts[4] > parts[1] && parts[5] > parts[2]);
+  if (boxes.length) {
+    const first = boxes[0];
+    let minY = first[1];
+    let maxY = first[4];
+    for (const parts of boxes) {
+      minY = Math.min(minY, parts[1]);
+      maxY = Math.max(maxY, parts[4]);
+    }
+    const y = minY + .16 * (maxY - minY);
+    const candidates = boxes.filter(parts => parts[1] <= y && parts[4] >= y);
+    const stem = candidates.length ? candidates : boxes.filter(parts => parts[1] === minY);
+    let x = 0;
+    let z = 0;
+    let weight = 0;
+    for (const parts of stem) {
+      const area = (parts[3] - parts[0]) * (parts[5] - parts[2]);
+      x += (parts[0] + parts[3]) * .5 * area;
+      z += (parts[2] + parts[5]) * .5 * area;
+      weight += area;
+    }
+    x /= weight;
+    z /= weight;
+    for (const [x0, y0, z0, x1, y1, z1, color] of boxes) {
+      box(mesh, x0 - x, y0 - y, z0 - z, x1 - x, y1 - y, z1 - z, color);
+    }
+  }
+  // The layered glove is drawn around the model's grip point.
+  box(mesh, -.062, -.072, -.071, .098, .055, .078, '#967058');
+  for (let joint = 0; joint < 3; joint++) {
+    const y = -.043 + joint * .035;
+    box(mesh, -.068, y, -.088, .052, y + .031, -.062, '#b18564');
+  }
+  box(mesh, .034, -.163, -.082, .184, -.045, .081, '#53423a');
+  box(mesh, .053, -.212, -.085, .217, -.134, .089, '#846749');
+  box(mesh, .070, -.35, -.085, .234, -.191, .083, '#2e4145');
+  box(mesh, .092, -.51, -.096, .267, -.318, .095, '#344e50');
+  box(mesh, .065, -.329, -.09, .236, -.291, .095, '#b39968');
+  return mesh;
+}
+
+function trajectory(effect, x, y, z, a) {
+  const c = Math.cos(effect.yaw || 0);
+  const s = Math.sin(effect.yaw || 0);
+  return [effect.x + x * c + z * s, effect.y + y, effect.z - x * s + z * c, a];
+}
+
+function projectile(mesh, effect, color, life) {
+  const radius = clamp(effect.radius || .22, .075, .55);
+  const point = (x, y, z) => trajectory(effect, x * radius, y * radius, z * radius);
+  const front = point(0, 0, 1.3);
+  const behind = point(0, 0, -4.6);
+  const arcs = [point(0, .82, 0), point(.82, 0, 0), point(0, -.82, 0), point(-.82, 0, 0)];
+  for (let side = 0; side < arcs.length; side++) {
+    const next = arcs[(side + 1) % arcs.length];
+    triangle(mesh, front, arcs[side], next, mix(color, '#ffffff', .40), life * .95);
+    triangle(mesh, behind, next, arcs[side], color, life * .63);
+  }
+  box(mesh, effect.x - radius * .27, effect.y - radius * .27, effect.z - radius * .27,
+    effect.x + radius * .27, effect.y + radius * .27, effect.z + radius * .27, '#fff6ce', life, true);
+}
+
+function slash(mesh, effect, color, life) {
+  const radius = clamp(effect.radius || 1, .28, 6);
+  const point = (progress, inset) => {
+    const angle = .88 - progress * 3.45;
+    const length = radius * (1 - inset * (.36 + .55 * Math.sin(progress * Math.PI)));
+    return trajectory(effect, Math.cos(angle) * length, Math.sin(angle) * length * .46,
+      (Math.sin(progress * Math.PI) * .39 + .13) * radius);
+  };
+  for (let section = 0; section < 22; section++) {
+    const a = section / 22;
+    const b = (section + 1) / 22;
+    const glow = life * (.2 + .73 * Math.sin((a + b) / 2 * Math.PI));
+    quad(mesh, point(a, 0), point(a, .11), point(b, .11), point(b, 0), mix(color, '#fff6e2', .48), glow);
+    quad(mesh, point(a, .11), point(a, .32), point(b, .32), point(b, .11), color, glow * .52);
+  }
+}
+
+function shockRing(mesh, effect, color, life) {
+  const radius = clamp(effect.radius || .8, .12, 8);
+  const y = Math.max(.022, effect.y);
+  flatRing(mesh, effect.x, y, effect.z, radius, radius * .93, mix(color, '#fff4da', .39), .84 * life, 38);
+  flatRing(mesh, effect.x, y + .008, effect.z, radius * .91, radius * .73, color, .23 * life, 38);
+  for (let index = 0; index < 8; index++) {
+    const angle = index * TAU / 8;
+    const point = (dist, high, offset = 0) => [effect.x + Math.cos(angle + offset) * radius * dist, y + high, effect.z + Math.sin(angle + offset) * radius * dist];
+    triangle(mesh, point(.99, .01, -.025), point(.99, .01, .025), point(.77, .14 * radius), color, .68 * life);
+  }
+}
+
+function createProgram(gl, vertexCode, fragmentCode) {
+  function compile(type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      const error = gl.getShaderInfoLog(shader);
+      gl.deleteShader(shader);
+      throw new Error('Arena shader did not compile: ' + error);
+    }
+    return shader;
+  }
+  const vertexShader = compile(gl.VERTEX_SHADER, vertexCode);
+  let fragmentShader;
+  let program;
+  try {
+    fragmentShader = compile(gl.FRAGMENT_SHADER, fragmentCode);
+    program = gl.createProgram();
+    gl.attachShader(program, vertexShader);
+    gl.attachShader(program, fragmentShader);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('Arena shaders could not link: ' + gl.getProgramInfoLog(program));
+    return program;
+  } catch (error) {
+    if (program) gl.deleteProgram(program);
+    throw error;
+  } finally {
+    gl.deleteShader(vertexShader);
+    if (fragmentShader) gl.deleteShader(fragmentShader);
+  }
+}
+
+const vertexShader = `
+  attribute vec3 aPosition;
+  attribute vec4 aColor;
+  uniform mat4 uMatrix;
+  uniform vec4 uTint;
+  varying vec4 vColor;
+  varying float vDepth;
+  void main() {
+    gl_Position = uMatrix * vec4(aPosition, 1.0);
+    vColor = vec4(mix(aColor.rgb, uTint.rgb, uTint.a), aColor.a);
+    vDepth = gl_Position.w;
+  }
+`;
+
+const fragmentShader = `
+  precision mediump float;
+  uniform vec3 uFogColor;
+  uniform vec2 uFogRange;
+  varying vec4 vColor;
+  varying float vDepth;
+  void main() {
+    float fog = smoothstep(uFogRange.x, uFogRange.y, vDepth);
+    gl_FragColor = vec4(mix(vColor.rgb, uFogColor, fog), vColor.a);
+  }
+`;
+
+const skyVertex = `
+  attribute vec2 aCorner;
+  varying vec2 vCorner;
+  void main() {
+    gl_Position = vec4(aCorner, 0., 1.);
+    vCorner = aCorner;
+  }
+`;
+
+const skyFragment = `
+  precision mediump float;
+  uniform vec3 uForward;
+  uniform vec3 uRight;
+  uniform vec3 uUp;
+  uniform vec2 uSpread;
+  varying vec2 vCorner;
+  void main() {
+    vec3 ray = normalize(uForward + uRight * vCorner.x * uSpread.x + uUp * vCorner.y * uSpread.y);
+    float height = smoothstep(-.15, .78, ray.y);
+    vec3 sky = mix(vec3(.70,.55,.48), vec3(.17,.24,.32), height);
+    float dusk = exp(-abs(ray.y-.08) * 6.9);
+    sky = mix(sky, vec3(.75,.60,.53), dusk * .44);
+    vec3 sunDirection = normalize(vec3(-.67,.26,.81));
+    float sunAngle = max(0., dot(ray, sunDirection));
+    sky += vec3(.20,.115,.053) * pow(sunAngle, 15.);
+    sky += vec3(.30,.24,.12) * smoothstep(.9989,.99945,sunAngle);
+    gl_FragColor = vec4(sky, 1.);
+  }
+`;
+
+function perspective(aspect) {
+  return new Float32Array([
+    FOV_SCALE / aspect, 0, 0, 0,
+    0, FOV_SCALE, 0, 0,
+    0, 0, (FAR + NEAR) / (NEAR - FAR), -1,
+    0, 0, (2 * FAR * NEAR) / (NEAR - FAR), 0,
+  ]);
+}
+
+function multiply(left, right) {
+  const output = new Float32Array(16);
+  for (let column = 0; column < 4; column++) {
+    for (let row = 0; row < 4; row++) {
+      const offset = column * 4;
+      output[offset + row] = left[row] * right[offset] + left[row + 4] * right[offset + 1] +
+        left[row + 8] * right[offset + 2] + left[row + 12] * right[offset + 3];
+    }
+  }
+  return output;
+}
+
+function camera(player) {
+  const yaw = player.yaw || 0;
+  const pitch = player.pitch || 0;
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  const p = Math.cos(pitch);
+  const q = Math.sin(pitch);
+  const right = [c, 0, -s];
+  const up = [-s * q, p, -c * q];
+  const forward = [s * p, q, c * p];
+  const dot = direction => player.x * direction[0] + player.y * direction[1] + player.z * direction[2];
+  return {
+    right, up, forward,
+    matrix: new Float32Array([
+      right[0], up[0], -forward[0], 0,
+      right[1], up[1], -forward[1], 0,
+      right[2], up[2], -forward[2], 0,
+      -dot(right), -dot(up), dot(forward), 1,
+    ]),
+  };
+}
+
+function transform(x, y, z, lean, pitch, scale = 1) {
+  const c = Math.cos(lean) * scale;
+  const s = Math.sin(lean) * scale;
+  const p = Math.cos(pitch);
+  const q = Math.sin(pitch);
+  return new Float32Array([
+    c, s, 0, 0,
+    -s * p, c * p, q * scale, 0,
+    s * q, -c * q, p * scale, 0,
+    x, y, z, 1,
+  ]);
+}
+
+function meshBuffer(gl, vertices, usage = gl.STATIC_DRAW) {
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), usage);
+  return { buffer, count: vertices.length / 7 };
+}
+
+/** Create the first-person renderer for a normalized list of Beryndia weapon boxes. */
+export function createArenaRenderer(canvas, weapon, accent) {
+  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, stencil: false });
+  if (!gl) throw new Error('WebGL is unavailable for the training arena.');
+  const world = createProgram(gl, vertexShader, fragmentShader);
+  let sky;
+  try {
+    sky = createProgram(gl, skyVertex, skyFragment);
+  } catch (error) {
+    gl.deleteProgram(world);
+    throw error;
+  }
+  const position = gl.getAttribLocation(world, 'aPosition');
+  const color = gl.getAttribLocation(world, 'aColor');
+  const matrix = gl.getUniformLocation(world, 'uMatrix');
+  const tint = gl.getUniformLocation(world, 'uTint');
+  const fog = gl.getUniformLocation(world, 'uFogRange');
+  const fogColor = gl.getUniformLocation(world, 'uFogColor');
+  const skyCorner = gl.getAttribLocation(sky, 'aCorner');
+  const skyForward = gl.getUniformLocation(sky, 'uForward');
+  const skyRight = gl.getUniformLocation(sky, 'uRight');
+  const skyUp = gl.getUniformLocation(sky, 'uUp');
+  const skySpread = gl.getUniformLocation(sky, 'uSpread');
+  const terrain = meshBuffer(gl, courtyard());
+  const dummyMesh = meshBuffer(gl, trainingDummy());
+  const weaponMesh = meshBuffer(gl, heldGear(weapon));
+  const sparkBuffer = meshBuffer(gl, [], gl.DYNAMIC_DRAW);
+  const skyBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, skyBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const hit = mix(accent, '#ffe9c2', .48);
+  const eyeSpace = camera({ x: 0, y: 0, z: 0 }).matrix;
+  const clearTint = [0, 0, 0, 0];
+  const scratch = [];
+  let projection;
+  let disposed = false;
+  let width = 0;
+  let height = 0;
+  let aspect = 1;
+  let viewWidth = 0;
+  let viewHeight = 0;
+  let restingPose;
+
+  gl.clearDepth(1);
+  gl.depthFunc(gl.LEQUAL);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+  function resize() {
+    const cssWidth = canvas.clientWidth;
+    const cssHeight = canvas.clientHeight;
+    if (!cssWidth || !cssHeight) return false;
+    const dpr = clamp(globalThis.devicePixelRatio || 1, 1, 2);
+    const factor = Math.min(dpr, 2048 / cssWidth, 1536 / cssHeight);
+    if (cssWidth === viewWidth && cssHeight === viewHeight && width === Math.round(cssWidth * factor)) return true;
+    viewWidth = cssWidth;
+    viewHeight = cssHeight;
+    width = Math.max(1, Math.round(cssWidth * factor));
+    height = Math.max(1, Math.round(cssHeight * factor));
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    aspect = cssWidth / cssHeight;
+    projection = perspective(aspect);
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    restingPose = undefined;
+    return true;
+  }
+
+  function drawSky(cameraBasis) {
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(sky);
+    if (position !== skyCorner) gl.disableVertexAttribArray(position);
+    if (color !== skyCorner) gl.disableVertexAttribArray(color);
+    gl.bindBuffer(gl.ARRAY_BUFFER, skyBuffer);
+    gl.enableVertexAttribArray(skyCorner);
+    gl.vertexAttribPointer(skyCorner, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform3fv(skyRight, cameraBasis.right);
+    gl.uniform3fv(skyUp, cameraBasis.up);
+    gl.uniform3fv(skyForward, cameraBasis.forward);
+    gl.uniform2f(skySpread, aspect / FOV_SCALE, 1 / FOV_SCALE);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (skyCorner !== position && skyCorner !== color) gl.disableVertexAttribArray(skyCorner);
+    gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(world);
+    gl.uniform3fv(fogColor, rgb(FOG));
+    gl.uniform2f(fog, 12, 47);
+  }
+
+  function drawMesh(mesh, transformMatrix, overlay = clearTint) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
+    gl.enableVertexAttribArray(position);
+    gl.enableVertexAttribArray(color);
+    gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 28, 0);
+    gl.vertexAttribPointer(color, 4, gl.FLOAT, false, 28, 12);
+    gl.uniformMatrix4fv(matrix, false, transformMatrix);
+    gl.uniform4fv(tint, overlay);
+    gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+  }
+
+  function drawSceneEffects(frame, worldCamera) {
+    const dummy = frame.dummy;
+    flatRing(scratch, dummy.x, dummy.y + .013, dummy.z, .46, .21, SHADE, .18, 24);
+    flatRing(scratch, dummy.x, dummy.y + .014, dummy.z, .39, 0, SHADE, .27, 24);
+    const strength = clamp(dummy.hit || 0, 0, 1);
+    if (strength > 0) {
+      flatRing(scratch, dummy.x, dummy.y + .027, dummy.z, .42 + (1 - strength) * .49,
+        .37 + (1 - strength) * .49, hit, strength * .78, 32);
+    }
+    for (const effect of frame.effects || []) {
+      const life = clamp(effect.life, 0, 1);
+      if (life <= 0) continue;
+      const shade = rgb(effect.color || accent);
+      if (effect.kind === 'projectile') projectile(scratch, effect, shade, life);
+      else if (effect.kind === 'slash') slash(scratch, effect, shade, life);
+      else if (effect.kind === 'ring') shockRing(scratch, effect, shade, life);
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, sparkBuffer.buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(scratch), gl.DYNAMIC_DRAW);
+    sparkBuffer.count = scratch.length / 7;
+    scratch.length = 0;
+    gl.enable(gl.BLEND);
+    gl.depthMask(false);
+    drawMesh(sparkBuffer, worldCamera);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+
+  function draw(frame) {
+    if (disposed || gl.isContextLost() || !resize()) return;
+    const { player, dummy, swing, effects } = frame;
+    if (!swing && !dummy.hit && !effects?.length) {
+      const pose = [player.x, player.y, player.z, player.yaw, player.pitch, dummy.x, dummy.y, dummy.z];
+      if (restingPose && pose.every((value, index) => value === restingPose[index])) return;
+      restingPose = pose;
+    } else {
+      restingPose = undefined;
+    }
+    const view = camera(frame.player);
+    const worldCamera = multiply(projection, view.matrix);
+    drawSky(view);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    drawMesh(terrain, worldCamera);
+
+    const recoil = clamp(dummy.hit || 0, 0, 1);
+    const wave = Math.sin((frame.now || 0) * .03);
+    const dummyModel = transform(dummy.x, dummy.y, dummy.z + recoil * .045, recoil * .052 * wave, recoil * .077);
+    drawMesh(dummyMesh, multiply(worldCamera, dummyModel), [...hit, recoil * .50]);
+    drawSceneEffects(frame, worldCamera);
+
+    // Render in camera space so the held model stays clear of walls and the ground plane.
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.uniform2f(fog, 16, 40);
+    const active = frame.swing > 0;
+    const arc = active ? Math.sin((1 - clamp(frame.swing, 0, 1)) * Math.PI) : 0;
+    const reach = .98 + .28 * arc;
+    const side = reach * aspect / FOV_SCALE * (.68 - .91 * arc);
+    const bottom = reach / FOV_SCALE * (-.74 - .13 * arc);
+    const scale = clamp(.56 + .13 * aspect, .65, .82);
+    const held = transform(side, bottom, reach, .27 + arc * .94, .34 + arc * .43, scale);
+    drawMesh(weaponMesh, multiply(multiply(projection, eyeSpace), held));
+  }
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    for (const mesh of [terrain, dummyMesh, weaponMesh, sparkBuffer]) gl.deleteBuffer(mesh.buffer);
+    gl.deleteBuffer(skyBuffer);
+    gl.deleteProgram(world);
+    gl.deleteProgram(sky);
+  }
+
+  return { draw, dispose };
+}

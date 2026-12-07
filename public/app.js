@@ -2223,6 +2223,35 @@ function comparisonPage(query) {
   });
 }
 
+const arenaCommands = ['l', 'r', 'ss', 'sl', 'sr'];
+const arenaModules = ['game', 'renderer', 'controls', 'ui'];
+let arenaResources;
+
+function loadArena() {
+  if (arenaResources) return arenaResources;
+  const modules = arenaModules.map(name => localSite
+    ? import('data:text/javascript;charset=utf-8,' + encodeURIComponent(localSite.arenaModules[name]))
+    : import(`./arena-${name}.js`));
+  arenaResources = Promise.all([...modules, request('/arena-models.json'), request('/arena-spells.json')])
+    .then(([game, renderer, controls, view, models, spells]) => ({
+      ...game, ...renderer, ...controls, ...view, models, spells,
+    })).catch(error => {
+      arenaResources = undefined;
+      throw error;
+    });
+  return arenaResources;
+}
+
+function arenaSlots(skills, spells, color) {
+  return inputOrder.flatMap((command, index) => {
+    const choices = skills.filter(skill => skill.kind !== 'passive' && (skill.input || skill.trigger) === command);
+    const skill = choices.find(candidate => !candidate.condition) || choices[0];
+    if (!skill) return [];
+    const input = arenaCommands[index];
+    return [{ input, name: skill.name, cooldown: Number.isFinite(skill.cooldown) ? skill.cooldown : 0, color, spell: spells?.[input] }];
+  });
+}
+
 function practicePage(query) {
   const selection = comparisonSelection(query.get('item'));
   const item = selection?.item;
@@ -2230,21 +2259,13 @@ function practicePage(query) {
   const image = item && (catalog ? equipmentImage(item, catalog) : artworkSource(item));
   const codexPath = item && (catalog?.route || '#/classes') + '/' + idPath(item.id);
   const skills = !item ? [] : catalog ? equipmentSkillSet(item.skills) : item.skills;
-  const available = skill => skill.kind !== 'passive' && skillInputs.has(skill.input) &&
-    Number.isFinite(skill.cooldown) && skill.cooldown > 0 &&
-    !skill.condition && !skill.cooldownNote && !skill.cooldownAlternatives?.length;
-  const playable = skills.filter(available);
-  const references = skills.filter(skill => !available(skill));
-  const shortcutPreference = 'beryndia-practice-shortcuts';
-  let shortcutsEnabled = true;
-  try { shortcutsEnabled = sessionStorage.getItem(shortcutPreference) !== 'off'; } catch {}
   document.title = (item ? `${item.name} 스킬 연습장` : '스킬 연습장') + ' | 미니베르디아';
 
-  main.innerHTML = `<section class="page practice-page" data-shortcuts="${shortcutsEnabled ? 'on' : 'off'}">
+  main.innerHTML = `<section class="page practice-page">
     <header class="practice-hero">
       <div class="practice-intro">
         <h1>스킬 연습장</h1>
-        <p>도감의 고정 쿨타임을 기준으로 버튼이나 숫자 키로 스킬을 연습하세요.</p>
+        <p>직업 무기나 유물을 들고 1인칭 수련장에서 허수아비를 상대하세요.</p>
       </div>
       <div class="practice-selection">
         <button type="button" class="guide-picker-trigger practice-picker" aria-haspopup="dialog"></button>
@@ -2254,58 +2275,20 @@ function practicePage(query) {
         </div>` : ''}
       </div>
     </header>
-    ${item ? `<div class="practice-dashboard">
-      <section class="practice-training" aria-labelledby="practice-skill-title">
-        <div class="practice-controls">
-          <h2 id="practice-skill-title">스킬 사용</h2>
-          ${playable.length ? `<div class="practice-control-actions">
-            <button type="button" class="button button-outline practice-key-toggle" aria-label="숫자 키" aria-pressed="${shortcutsEnabled}">숫자 키 <span aria-hidden="true">${shortcutsEnabled ? '켜짐' : '꺼짐'}</span></button>
-            <button type="button" class="button button-outline practice-reset" disabled>연습 초기화</button>
-          </div>` : ''}
-        </div>
-        ${playable.length ? `<ul class="practice-grid">${playable.map((skill, index) => {
-          const key = index < 9 ? index + 1 : '';
-          const input = skillInputs.get(skill.input).label;
-          return `<li class="practice-skill" data-state="ready">
-            <button type="button" class="practice-cast" aria-disabled="false"${key && shortcutsEnabled ? ` aria-keyshortcuts="${key}"` : ''}
-              aria-label="${escape(`${input} ${skill.name}, 쿨타임 ${comparisonTime(skill.cooldown)}`)}">
-              <kbd class="practice-key" aria-hidden="true">${key}</kbd>
-              <span class="practice-input">${escape(input)}</span>
-              <strong class="practice-skill-name">${escape(skill.name)}</strong>
-              <span class="practice-timer" aria-hidden="true">준비 · ${comparisonTime(skill.cooldown)}</span>
-            </button>
-            <progress class="practice-meter" aria-label="${escape(skill.name)} 쿨타임 진행률" max="100" value="100"></progress>
-          </li>`;
-        }).join('')}</ul>` : '<p class="practice-empty">이 대상에는 연습할 고정 쿨타임 스킬이 없습니다.</p>'}
-        <p class="visually-hidden" role="status" data-practice-feedback></p>
-      </section>
-      ${playable.length ? `<section class="practice-history" aria-labelledby="practice-history-title">
-        <h2 id="practice-history-title">연습 기록</h2>
-        <dl class="practice-stats">
-          <div><dt>총 사용</dt><dd data-practice-count>0회</dd></div>
-          <div><dt>사용 가능</dt><dd data-practice-ready>${playable.length}개</dd></div>
-          <div><dt>연습 시간</dt><dd data-practice-elapsed>0:00</dd></div>
-        </dl>
-        <h3>최근 사용</h3>
-        <p class="practice-empty" data-practice-empty>아직 사용한 스킬이 없습니다.</p>
-        <ol class="practice-log" aria-label="최근에 사용한 스킬"></ol>
-      </section>` : ''}
-    </div>
-    ${references.length ? `<section class="practice-reference skill-section">
-      <h2>참고 스킬</h2>
-      <div class="skill-list">${references.map(skill => {
-        const notes = [
-          skill.kind === 'passive' && '패시브',
-          ...(skill.cooldownAlternatives || []).map(({ label, cooldown }) => label + ' · ' + comparisonTime(cooldown)),
-          skill.cooldownNote,
-          skill.kind !== 'passive' && !Number.isFinite(skill.cooldown) && !skill.cooldownAlternatives?.length && '쿨타임 미표기',
-        ].filter(Boolean);
-        return `<div>${skillRow(skill)}${notes.length ? `<div class="practice-reference-note">
-          ${notes.map(note => `<p>${escape(note)}</p>`).join('')}
-        </div>` : ''}</div>`;
-      }).join('')}</div>
-    </section>` : ''}` :
-      `<p class="practice-empty">${query.has('item') ? '연습 대상을 찾을 수 없습니다. 다른 직업이나 장비를 선택하세요.' : '연습할 직업이나 장비를 선택하세요.'}</p>`}
+    <section class="practice-launch" aria-labelledby="practice-launch-title">
+      <div>
+        <h2 id="practice-launch-title">베르디아 수련장</h2>
+        <p>${item ? '이동하고 조준한 뒤 게임 조작으로 스킬을 사용하세요.' :
+          query.get('item') ? '대상을 찾을 수 없어요. 다른 직업이나 장비를 골라 주세요.' : '직업이나 장비를 선택하면 무기를 들고 입장할 수 있어요.'}</p>
+      </div>
+      ${item ? `<button type="button" class="button button-accent" data-practice-launch aria-haspopup="dialog">${icon('sword')} 스킬 사용</button>` :
+        `<a class="button button-accent" href="${practicePath({ catalog: 'classes', id: '하르페' })}">${icon('sword')} 하르페로 시작</a>`}
+      <p class="practice-launch-status" role="status"></p>
+    </section>
+    ${item ? `<div class="practice-control-summary" aria-label="수련장 조작">
+      <span><kbd>W A S D</kbd> 이동</span><span><kbd>Space</kbd> 점프</span>
+      <span><kbd>Shift</kbd> 웅크리기</span><span>좌클릭 · 우클릭 · 쉬쉬 · 쉬좌 · 쉬우</span>
+    </div>` : ''}
   </section>`;
 
   const page = main.querySelector('.practice-page');
@@ -2318,134 +2301,39 @@ function practicePage(query) {
       if (goToRoute(practicePath(next))) main.querySelector('.practice-picker')?.focus({ preventScroll: true });
     },
   }));
-  if (item) {
-    const path = practicePath(selection);
-    bindShareControls(path.slice(1));
-    bindLibraryPage({ path, title: item.name, label: '스킬 연습장', image });
-  }
-  if (!playable.length) return;
+  if (!item) return;
 
-  const rows = [...page.querySelectorAll('.practice-skill')].map((element, index) => ({
-    element, skill: playable[index], readyAt: 0,
-    button: element.querySelector('.practice-cast'), timer: element.querySelector('.practice-timer'),
-    meter: element.querySelector('.practice-meter'), duration: playable[index].cooldown * 1000,
-  }));
-  const reset = page.querySelector('.practice-reset');
-  const keyToggle = page.querySelector('.practice-key-toggle');
-  const status = page.querySelector('[data-practice-feedback]');
-  const countLabel = page.querySelector('[data-practice-count]');
-  const readyLabel = page.querySelector('[data-practice-ready]');
-  const elapsedLabel = page.querySelector('[data-practice-elapsed]');
-  const historyEmpty = page.querySelector('[data-practice-empty]');
-  const historyList = page.querySelector('.practice-log');
-  const recent = [];
-  let count = 0;
-  let startedAt = null;
-  let ticker;
-
-  function elapsedText(milliseconds, showTenths = false) {
-    const seconds = Math.floor(milliseconds / 1000);
-    const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-    return showTenths ? clock + '.' + Math.floor(milliseconds / 100) % 10 : clock;
-  }
-
-  function paintTimers(now, announce = false) {
-    let ready = 0;
-    const completed = [];
-    for (const row of rows) {
-      const remaining = Math.max(0, row.readyAt - now);
-      const state = remaining > 0 ? 'counting' : 'ready';
-      if (row.element.dataset.state !== state) {
-        row.element.dataset.state = state;
-        row.button.setAttribute('aria-disabled', String(remaining > 0));
-        if (state === 'ready') completed.push(row.skill.name);
-      }
-      if (state === 'ready') ready++;
-      const text = remaining ? `${Math.ceil(remaining / 10) / 100}초` : '준비 · ' + comparisonTime(row.skill.cooldown);
-      if (row.timer.textContent !== text) row.timer.textContent = text;
-      const progress = (1 - remaining / row.duration) * 100;
-      if (row.meter.value !== progress) row.meter.value = progress;
+  const path = practicePath(selection);
+  bindShareControls(path.slice(1));
+  bindLibraryPage({ path, title: item.name, label: '스킬 연습장', image });
+  const launch = page.querySelector('[data-practice-launch]');
+  const status = page.querySelector('.practice-launch-status');
+  const key = `${selection.catalog}:${item.id}`;
+  let closeArena;
+  launch.addEventListener('click', async () => {
+    launch.disabled = true;
+    status.textContent = '수련장을 불러오는 중이에요.';
+    try {
+      const arena = await loadArena();
+      if (!page.isConnected) return;
+      if (!arena.models[key]?.length) throw new Error('무기 모델을 찾을 수 없어요.');
+      const color = hexColor.test(item.nameColor) ? item.nameColor : '#91d7c4';
+      closeArena = arena.openTrainingArena({
+        name: item.name, color, model: arena.models[key], slots: arenaSlots(skills, arena.spells[key], color),
+        escape, ...arena, onClose() {
+          closeArena = undefined;
+          if (page.isConnected) launch.focus({ preventScroll: true });
+        },
+      });
+      status.textContent = '';
+    } catch (error) {
+      status.textContent = '3D 수련장을 열 수 없어요. 브라우저의 WebGL 지원을 확인한 뒤 다시 시도해 주세요.';
+      console.error(error);
+    } finally {
+      launch.disabled = false;
     }
-    const elapsed = elapsedText(startedAt === null ? 0 : now - startedAt);
-    if (readyLabel.textContent !== ready + '개') readyLabel.textContent = ready + '개';
-    if (elapsedLabel.textContent !== elapsed) elapsedLabel.textContent = elapsed;
-    if (announce && completed.length) status.textContent = completed.join(', ') + ' 사용 가능';
-  }
-
-  function paintHistory() {
-    countLabel.textContent = count + '회';
-    historyEmpty.hidden = recent.length > 0;
-    historyList.innerHTML = recent.map(({ name, elapsed }) =>
-      `<li><span>${escape(name)}</span><time datetime="PT${Math.floor(elapsed / 100) / 10}S">${elapsedText(elapsed, true)}</time></li>`).join('');
-  }
-
-  function cast(row) {
-    const now = performance.now();
-    if (row.readyAt > now) return;
-    startedAt ??= now;
-    row.readyAt = now + row.duration;
-    count++;
-    recent.unshift({ name: row.skill.name, elapsed: now - startedAt });
-    if (recent.length > 6) recent.pop();
-    paintHistory();
-    paintTimers(now);
-    status.textContent = `${row.skill.name} 사용. 쿨타임 ${comparisonTime(row.skill.cooldown)}`;
-    reset.disabled = false;
-    ticker ??= setInterval(() => paintTimers(performance.now(), true), 100);
-  }
-
-  function stopTicker() {
-    clearInterval(ticker);
-    ticker = undefined;
-  }
-
-  function onShortcut(event) {
-    if (!shortcutsEnabled || event.defaultPrevented || event.repeat || event.isComposing || event.ctrlKey || event.metaKey ||
-        event.altKey || event.shiftKey || event.target.isContentEditable ||
-        event.target.closest?.('input, textarea, select, [role="textbox"]') ||
-        document.querySelector('dialog[open]') || !/^[1-9]$/.test(event.key)) return;
-    const row = rows[Number(event.key) - 1];
-    if (row) {
-      event.preventDefault();
-      cast(row);
-    }
-  }
-
-  for (const row of rows) {
-    row.button.addEventListener('click', () => cast(row));
-    row.button.addEventListener('keydown', event => {
-      if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
-    });
-  }
-  keyToggle.addEventListener('click', () => {
-    shortcutsEnabled = !shortcutsEnabled;
-    const state = shortcutsEnabled ? 'on' : 'off';
-    page.dataset.shortcuts = state;
-    keyToggle.setAttribute('aria-pressed', String(shortcutsEnabled));
-    keyToggle.querySelector('span').textContent = shortcutsEnabled ? '켜짐' : '꺼짐';
-    rows.slice(0, 9).forEach(({ button }, index) => {
-      if (shortcutsEnabled) button.setAttribute('aria-keyshortcuts', String(index + 1));
-      else button.removeAttribute('aria-keyshortcuts');
-    });
-    try { sessionStorage.setItem(shortcutPreference, state); } catch {}
   });
-  reset.addEventListener('click', () => {
-    stopTicker();
-    startedAt = null;
-    count = 0;
-    recent.length = 0;
-    for (const row of rows) row.readyAt = 0;
-    paintTimers(performance.now());
-    paintHistory();
-    status.textContent = '연습 기록을 초기화했습니다.';
-    if (document.activeElement === reset) rows[0].button.focus();
-    reset.disabled = true;
-  });
-  document.addEventListener('keydown', onShortcut);
-  return () => {
-    stopTicker();
-    document.removeEventListener('keydown', onShortcut);
-  };
+  return () => closeArena?.();
 }
 
 function notFound() {

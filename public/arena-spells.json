@@ -1,0 +1,4356 @@
+{
+  "classes:알타이르": {
+    "l": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 7,
+          "delay": 0,
+          "radius": 7
+        }
+      ],
+      "notes": "좌클릭마다 주변을 한 번 공격합니다. 검격 3단계 중 첫 동작만 앞으로 도약합니다. 피해 계수는 MagicSpells의 범위 판정 값입니다."
+    },
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 8,
+          "delay": 0,
+          "radius": 8
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 6,
+          "delay": 700,
+          "radius": 6
+        }
+      ],
+      "notes": "첫 판정이 적을 띄웁니다. 도약 후 두 번째 판정은 그때의 시전자 위치를 기준으로 합니다."
+    },
+    "ss": {
+      "hits": [],
+      "status": {
+        "label": "저항 II",
+        "ms": 3000,
+        "target": "self"
+      },
+      "notes": "나약함이 적용된 주변 7블록 안 적만 반복해서 끌어당깁니다. 직접 피해 판정은 없습니다."
+    },
+    "sl": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 6,
+          "delay": 0,
+          "radius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 6,
+          "delay": 250,
+          "radius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 6,
+          "delay": 500,
+          "radius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 6,
+          "delay": 750,
+          "radius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 6,
+          "delay": 1000,
+          "radius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 8,
+          "delay": 1000,
+          "radius": 8
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 6,
+          "delay": 1500,
+          "radius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 6,
+          "delay": 1600,
+          "radius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 6,
+          "delay": 1700,
+          "radius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 6,
+          "delay": 1800,
+          "radius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 6,
+          "delay": 1900,
+          "radius": 6
+        }
+      ],
+      "notes": "연속 도약 중 주변 반경 6블록을 공격합니다. 한 번 더 솟아오르는 순간에는 반경 8블록에 피해를 주고 적을 띄웁니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 10,
+          "delay": 250,
+          "radius": 10
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 10,
+          "delay": 1000,
+          "radius": 10
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 10,
+          "delay": 1750,
+          "radius": 10
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 10,
+          "delay": 2500,
+          "radius": 10
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 10,
+          "delay": 3000,
+          "radius": 10
+        }
+      ],
+      "notes": "주변 8블록의 대상을 반복해서 끌어당기며, 반경 10블록 내에서 다섯 차례 피해를 줍니다."
+    }
+  },
+  "classes:에티델": {
+    "l": {
+      "hits": [],
+      "notes": "전방으로 적과 충돌하는 마법 투사체를 발사합니다."
+    },
+    "r": {
+      "hits": [],
+      "notes": "조준 방향으로 낙하하는 마법을 보내 후속 공격을 발동합니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "조준한 대상 위치에 마법진을 새겨 지연된 후속 공격을 발동합니다."
+    },
+    "sl": {
+      "hits": [],
+      "notes": "조준한 대상 위로 마법을 떨어뜨려 추가 공격을 이어갑니다."
+    },
+    "sr": {
+      "hits": [],
+      "notes": "앞쪽으로 마법을 전개한 뒤 같은 지점에 시간차를 두고 후속 공격을 가합니다."
+    }
+  },
+  "classes:클레릭": {
+    "l": {
+      "hits": [],
+      "notes": "메이스로 주변을 공격하는 4타 연격입니다. 3타에 적을 띄우고, 4타에 내려찍어 1초 동안 둔화시킵니다."
+    },
+    "r": {
+      "hits": [],
+      "notes": "최대 35블록 안의 조준한 아군에게 도약한 뒤 순간이동합니다. 자신과 대상에게 3초 동안 저항 II를 부여합니다. 15레벨부터는 쿨타임이 12초입니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "자신과 수평 반경 8블록 안의 아군에게 1초 간격으로 최대 체력의 10% 회복과 저항 II를 총 10회 부여합니다."
+    },
+    "sl": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 6,
+          "delay": 0,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 6,
+          "delay": 300,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 6,
+          "delay": 600,
+          "radius": 6,
+          "verticalRadius": 6
+        }
+      ],
+      "notes": "메이스로 적을 띄우고 휘둘러 공격한 뒤 내려찍습니다. 착지할 때 수평 반경 8블록 안의 적에게 피해를 주고 1초 동안 기절시킵니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "sr": {
+      "hits": [],
+      "notes": "시전 위치에 회복 지대를 만듭니다. 수평 반경 14블록 안에서 아군은 지대의 효과가 발동할 때마다 최대 체력의 10%를 회복하고, 적은 1초 동안 강한 둔화에 걸립니다. 자신도 1초 간격으로 최대 체력의 10%씩 회복합니다."
+    }
+  },
+  "classes:네르시아": {
+    "l": {
+      "hits": [],
+      "notes": "좌클릭으로 창격을 6단계까지 이어갑니다. 4타에 주변 적을 띄우고 5타에 아래로 내리꽂습니다. 6타가 끝나면 첫 타로 돌아갑니다."
+    },
+    "r": {
+      "hits": [],
+      "notes": "전방으로 돌진해 뛰어오른 뒤 내려찍습니다. 수평 반경 7블록의 적에게 피해와 1.25초 기절 효과를 주고, 좌클릭 연격 단계는 초기화합니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "바라보는 방향으로 전진하면서 최대 15블록을 나아가는 창격 투사체를 발사합니다."
+    },
+    "sl": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 6,
+          "delay": 200,
+          "radius": 6,
+          "verticalRadius": 3
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 6,
+          "delay": 1200,
+          "radius": 6,
+          "verticalRadius": 3
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 6,
+          "delay": 2200,
+          "radius": 6,
+          "verticalRadius": 3
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 6,
+          "delay": 3200,
+          "radius": 6,
+          "verticalRadius": 3
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 6,
+          "delay": 4200,
+          "radius": 6,
+          "verticalRadius": 3
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 6,
+          "delay": 5200,
+          "radius": 6,
+          "verticalRadius": 3
+        }
+      ],
+      "notes": "5초 동안 신속을 얻습니다. 수평 반경 6블록 안의 적에게 1초 간격으로 6차례 피해를 주며 끌어당겨 띄웁니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 6,
+          "delay": 1000,
+          "radius": 6,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 7,
+          "delay": 1500,
+          "radius": 7,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 7,
+          "delay": 1500,
+          "radius": 7,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 8,
+          "delay": 2000,
+          "radius": 8,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 8,
+          "delay": 2000,
+          "radius": 8,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 9,
+          "delay": 2500,
+          "radius": 9,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 9,
+          "delay": 2500,
+          "radius": 9,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 10,
+          "delay": 3000,
+          "radius": 10,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 10,
+          "delay": 3000,
+          "radius": 10,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 10,
+          "delay": 3500,
+          "radius": 10,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 10,
+          "delay": 3500,
+          "radius": 10,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 10,
+          "delay": 4000,
+          "radius": 10,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 10,
+          "delay": 4000,
+          "radius": 10,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 10,
+          "delay": 4500,
+          "radius": 10,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 10,
+          "delay": 4500,
+          "radius": 10,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 8,
+          "delay": 5000,
+          "radius": 8,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 8,
+          "delay": 5000,
+          "radius": 8,
+          "verticalRadius": 5
+        }
+      ],
+      "notes": "창을 꽂아 범위 피해를 주고 수평 반경이 최대 10블록까지 넓어지는 회전 창격을 이어갑니다. 마지막에는 수평 반경 8블록에 강한 창격을 가합니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    }
+  },
+  "classes:네일링": {
+    "l": {
+      "hits": [],
+      "notes": "첫 검격은 전방으로 돌진하면서 전방 경로와 주변을 공격합니다. 후속 검격은 자신을 중심으로 수평 반경 6블록을 벱니다. 질풍 돌진 효과 중에는 전방 찌르기와 네 번의 범위 검격으로 바뀝니다."
+    },
+    "r": {
+      "hits": [],
+      "notes": "전방으로 도약합니다. 이때 생기는 강화 효과가 4초 동안 이어지며, 효과 중 좌클릭을 사용하면 돌진한 뒤 연속 검격을 가합니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "8초 동안 정화 효과를 준비합니다. 그동안 피격되면 자신에게 걸린 불과 일부 상태 이상을 해제하고 0.2초 무적을 얻습니다. 피격 후 8초 동안 신속을 얻고 일부 상태 이상을 계속 정화합니다."
+    },
+    "sl": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 6,
+          "delay": 0,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 6,
+          "delay": 150,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "projectile",
+          "damage": 8000,
+          "range": 22,
+          "delay": 150,
+          "radius": 5,
+          "speed": 40
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 6,
+          "delay": 800,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 6,
+          "delay": 950,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "projectile",
+          "damage": 8000,
+          "range": 22,
+          "delay": 950,
+          "radius": 5,
+          "speed": 40
+        }
+      ],
+      "notes": "수룡 찌르기로 주변에 범위 피해를 주고, 전방으로 최대 22블록을 진행하는 투사체를 보냅니다. 전방으로 도약한 뒤 같은 공격을 한 번 더 사용합니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 15000,
+          "range": 7,
+          "delay": 1400,
+          "radius": 7,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 15000,
+          "range": 7,
+          "delay": 1500,
+          "radius": 7,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 15000,
+          "range": 7,
+          "delay": 1600,
+          "radius": 7,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 15000,
+          "range": 7,
+          "delay": 1700,
+          "radius": 7,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 15000,
+          "range": 7,
+          "delay": 1800,
+          "radius": 7,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 15000,
+          "range": 7,
+          "delay": 1900,
+          "radius": 7,
+          "verticalRadius": 5
+        }
+      ],
+      "notes": "뒤로 도약한 뒤 여러 차례 전진하며 수평 반경 7블록 안을 여섯 번 벱니다. 각 타격 뒤 1초 후 후속 범위 피해가 발생합니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    }
+  },
+  "classes:데비드": {
+    "l": {
+      "hits": [
+        {
+          "shape": "projectile",
+          "damage": 1,
+          "range": 15,
+          "delay": 0,
+          "radius": 2,
+          "speed": 60
+        },
+        {
+          "shape": "projectile",
+          "damage": 1,
+          "range": 15,
+          "delay": 0,
+          "radius": 2,
+          "speed": 60
+        },
+        {
+          "shape": "projectile",
+          "damage": 1,
+          "range": 15,
+          "delay": 0,
+          "radius": 2,
+          "speed": 60
+        }
+      ],
+      "notes": "전방에 투사체를 여러 개 발사합니다. 신속 강화 상태에서는 사격이 바뀝니다."
+    },
+    "r": {
+      "hits": [],
+      "notes": "도약하면서 투사체를 연속으로 발사합니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "신속 효과를 받고 좌클릭 사격을 강화합니다."
+    },
+    "sl": {
+      "hits": [],
+      "notes": "투사체를 발사하면서 도약해 사격 위치를 바꿉니다."
+    },
+    "sr": {
+      "hits": [],
+      "notes": "도약과 함께 여러 방향으로 투사체를 발사합니다."
+    }
+  },
+  "classes:드라이어드": {
+    "l": {
+      "hits": [],
+      "notes": "첫 공격은 최대 14블록까지 전진하는 투사체를 날리고 생명의 기운 2를 얻습니다. 다음 공격은 자신 주변 6블록에 피해를 줍니다."
+    },
+    "r": {
+      "hits": [],
+      "notes": "주변 8블록에 피해를 주고 적을 밀어냅니다. 잠시 뒤 맞은 플레이어에게 기절을 걸면서 네 방향으로 투사체를 발사합니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "생명의 기운을 최대치인 30까지 채우고 주변 8블록 안의 적을 밀어 올립니다."
+    },
+    "sl": {
+      "hits": [],
+      "notes": "지면을 따라 검격을 보냅니다. 검격이 지나가는 곳에 후속 범위 공격이 일어나 적에게 피해를 주고 2초간 둔화를 겁니다."
+    },
+    "sr": {
+      "hits": [],
+      "notes": "자신의 위치에 기운을 모은 뒤 수평 반경 12블록에 폭발 공격을 반복합니다."
+    }
+  },
+  "classes:드레파논": {
+    "l": {
+      "hits": [],
+      "notes": "짧게 전방으로 도약해 주변 6블록을 할큅니다. 좌클릭을 이어 쓰면 두 가지 검격이 번갈아 나갑니다. 변경 후 판정 수치는 패치노트에서 확인되지 않습니다."
+    },
+    "r": {
+      "hits": [],
+      "notes": "전방으로 빠르게 돌진한 뒤 검을 휘둘러 주변 7블록에 피해를 줍니다. 변경 후 판정 수치는 패치노트에서 확인되지 않습니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "6초 동안 강화 중첩 5개를 얻습니다. 적 플레이어에게 피해를 줄 때마다 중첩 1개를 써 0.5초 간격으로 두 차례 추가 피해를 줍니다. 변경 후 판정 수치는 패치노트에서 확인되지 않습니다."
+    },
+    "sl": {
+      "hits": [],
+      "notes": "앞으로 돌진하며 검격을 여섯 차례 반복합니다. 매 타격은 주변 7블록에 피해를 줍니다. 변경 후 판정 수치는 패치노트에서 확인되지 않습니다."
+    },
+    "sr": {
+      "hits": [],
+      "notes": "5초 동안 은신과 무적을 얻습니다. 주변에 범위 공격을 반복하고 공격 범위에서 포착한 적의 뒤로 순간이동합니다. 변경 후 판정 수치는 패치노트에서 확인되지 않습니다."
+    }
+  },
+  "classes:라베스": {
+    "l": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 6,
+          "delay": 0,
+          "radius": 6,
+          "verticalRadius": 3
+        }
+      ],
+      "notes": "시전자 주변 수평 반경 6블록, 높이 방향 반경 3블록에 마법 피해를 줍니다."
+    },
+    "r": {
+      "hits": [],
+      "notes": "지면을 따라 진행하는 마법을 발사합니다. 폭발 지점의 수평 반경 8블록, 높이 방향 반경 5블록 안의 대상에게 피해를 주고 1초 동안 침묵시킵니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "최대 30블록에서 조준한 지점에 마도서를 전개합니다. 1.5초 뒤 그 지점으로 순간이동하며 주변에 피해와 2초 침묵을 부여합니다."
+    },
+    "sl": {
+      "hits": [],
+      "notes": "최대 20블록의 적 플레이어와 위치를 바꾸며 시전 지점 근처 적을 반복해서 끌어당깁니다. 잠시 뒤 범위 피해를 두 번 주고, 맞은 대상에게 5초 동안 둔화를 부여합니다."
+    },
+    "sr": {
+      "hits": [],
+      "notes": "시전 위치에 큰 마법진을 펼칩니다. 수평 반경 14블록, 높이 방향 반경 20블록 안의 대상에게 일정 간격으로 범위 피해를 줍니다."
+    }
+  },
+  "classes:룬로스": {
+    "l": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 6,
+          "delay": 0,
+          "radius": 6,
+          "verticalRadius": 4
+        }
+      ],
+      "notes": "수평 반경 6블록, 높이 방향 4블록의 대상을 방패로 공격합니다. 적중한 적 최대 2명에게서 시전자 최대 체력의 0.5%씩 회복합니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 200,
+          "range": 8,
+          "delay": 500,
+          "radius": 8,
+          "verticalRadius": 5
+        }
+      ],
+      "notes": "수평 반경 8블록, 높이 방향 5블록 안의 적을 끌어당기면서 띄웁니다. 범위 피해와 0.5초 기절 효과를 함께 줍니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "3초 동안 직접 공격, 투사체, 마법, 폭발과 낙하 등 여러 종류의 피해에 면역이 됩니다."
+    },
+    "sl": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 6,
+          "delay": 0,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 8,
+          "delay": 500,
+          "radius": 8,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 6,
+          "delay": 1000,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 8,
+          "delay": 1500,
+          "radius": 8,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 6,
+          "delay": 2000,
+          "radius": 6,
+          "verticalRadius": 4
+        }
+      ],
+      "notes": "3.5초 동안 신속과 저항을 얻습니다. 수평 반경 6블록의 방패 공격 3회와 수평 반경 8블록의 끌어당기기 공격 2회를 번갈아 가합니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 6,
+          "delay": 100,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 6,
+          "delay": 200,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 6,
+          "delay": 300,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 6,
+          "delay": 400,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 6,
+          "delay": 500,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 6,
+          "delay": 600,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 6,
+          "delay": 700,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 6,
+          "delay": 700,
+          "radius": 6,
+          "verticalRadius": 4
+        }
+      ],
+      "notes": "공중으로 올라 주변을 연달아 휩쓸고 자신에게 5초 동안 무적을 부여합니다. 전개한 방패는 주변 아군에게 1초 무적을 부여하며, 아군을 대상으로 한 연계가 시전자의 최대 체력 5%를 회복시킵니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    }
+  },
+  "classes:베르데린": {
+    "l": {
+      "hits": [],
+      "notes": "도끼를 휘둘러 자신을 중심으로 수평 반경 6블록 안을 공격하는 3단계 연타입니다. 광기의 외침 효과 중에는 반경이 7블록으로 늘고 피해가 강화됩니다. 12레벨부터 일반 좌클릭의 쿨타임은 0.7초입니다."
+    },
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 7,
+          "delay": 400,
+          "radius": 7,
+          "verticalRadius": 5
+        }
+      ],
+      "notes": "앞으로 뛰어들어 0.4초 뒤 자신을 중심으로 수평 반경 7블록에 범위 피해를 줍니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "광기의 외침을 터뜨립니다. 8초 동안 이동 속도가 빨라지고 도끼 연타의 범위와 피해가 강화됩니다."
+    },
+    "sl": {
+      "hits": [],
+      "notes": "위로 뛰어오른 뒤 약 1초 후 전방으로 내려꽂힙니다. 착지하면 수평 반경 10블록 안에 첫 피해를 주고, 반경 8블록 안에 0.5초 간격으로 후속 피해를 다섯 번 줍니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 15000,
+          "range": 7,
+          "delay": 0,
+          "radius": 7,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 15000,
+          "range": 7,
+          "delay": 750,
+          "radius": 7,
+          "verticalRadius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 20000,
+          "range": 8,
+          "delay": 2000,
+          "radius": 8,
+          "verticalRadius": 5
+        }
+      ],
+      "notes": "도끼를 돌려 주변 적을 띄우며 피해를 주고, 다시 내려쳐 적을 아래로 밀어냅니다. 이어 자신이 위로 뛰어올랐다 내려오며 수평 반경 8블록 안에 마지막 내려찍기 피해를 줍니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    }
+  },
+  "classes:브류나크": {
+    "l": {
+      "hits": [],
+      "notes": "창으로 주변을 두 번 휘두릅니다. 3타에는 전방을 찌르며 돌진합니다."
+    },
+    "r": {
+      "hits": [
+        {
+          "shape": "projectile",
+          "damage": 1000,
+          "range": 6,
+          "delay": 0,
+          "radius": 1.5,
+          "speed": 60
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 5,
+          "delay": 0,
+          "radius": 5,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "projectile",
+          "damage": 1000,
+          "range": 6,
+          "delay": 100,
+          "radius": 1.5,
+          "speed": 60
+        },
+        {
+          "shape": "projectile",
+          "damage": 1000,
+          "range": 6,
+          "delay": 200,
+          "radius": 1.5,
+          "speed": 60
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 5,
+          "delay": 200,
+          "radius": 5,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "projectile",
+          "damage": 1000,
+          "range": 6,
+          "delay": 300,
+          "radius": 1.5,
+          "speed": 60
+        },
+        {
+          "shape": "projectile",
+          "damage": 1000,
+          "range": 6,
+          "delay": 400,
+          "radius": 1.5,
+          "speed": 60
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 5,
+          "delay": 400,
+          "radius": 5,
+          "verticalRadius": 4
+        }
+      ],
+      "notes": "앞으로 도약하며 전방에 창격을 연달아 날립니다. 도약할 때 가까운 적에게도 범위 피해를 줍니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "6초 동안 좌클릭의 모든 연격이 돌진하며 창을 연달아 찌르는 공격으로 바뀝니다."
+    },
+    "sl": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 7,
+          "delay": 0,
+          "radius": 7,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "projectile",
+          "damage": 3000,
+          "range": 6,
+          "delay": 350,
+          "radius": 1.5,
+          "speed": 60
+        },
+        {
+          "shape": "projectile",
+          "damage": 3000,
+          "range": 6,
+          "delay": 400,
+          "radius": 1.5,
+          "speed": 60
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 6,
+          "delay": 400,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "projectile",
+          "damage": 3000,
+          "range": 6,
+          "delay": 500,
+          "radius": 1.5,
+          "speed": 60
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 6,
+          "delay": 500,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "projectile",
+          "damage": 3000,
+          "range": 6,
+          "delay": 600,
+          "radius": 1.5,
+          "speed": 60
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 6,
+          "delay": 600,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "projectile",
+          "damage": 3000,
+          "range": 6,
+          "delay": 700,
+          "radius": 1.5,
+          "speed": 60
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 6,
+          "delay": 700,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "projectile",
+          "damage": 3000,
+          "range": 6,
+          "delay": 800,
+          "radius": 1.5,
+          "speed": 60
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 6,
+          "delay": 800,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 7,
+          "delay": 1000,
+          "radius": 7,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "projectile",
+          "damage": 3000,
+          "range": 6,
+          "delay": 1350,
+          "radius": 1.5,
+          "speed": 60
+        }
+      ],
+      "notes": "창으로 주위를 휘두르며 연달아 돌진합니다. 마지막에 창을 내려찍어 수평 반경 8블록 안의 적에게 피해를 주고 1.5초 동안 기절시킵니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 10,
+          "delay": 150,
+          "radius": 10,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 10,
+          "delay": 1000,
+          "radius": 10,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 10,
+          "delay": 2000,
+          "radius": 10,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 10,
+          "delay": 3000,
+          "radius": 10,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 10,
+          "delay": 4000,
+          "radius": 10,
+          "verticalRadius": 5
+        }
+      ],
+      "notes": "창을 땅에 꽂고 주변을 여러 번 공격합니다. 창을 휘두르는 공격은 수평 반경 10블록 안의 적에게 피해를 주며, 적을 타격할 때 0.5초 동안 기절시킵니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    }
+  },
+  "classes:세리스": {
+    "l": {
+      "hits": [],
+      "notes": "전방으로 투사체를 보냅니다. 투사체가 닿은 곳에서 대상에 맞춰 유도탄을 발사합니다."
+    },
+    "r": {
+      "hits": [],
+      "notes": "최대 30블록 거리의 조준 지점에 단검 마법을 전개합니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "공격 모드에서는 조준한 적에게 저주를 걸고, 치유 모드에서는 자신을 회복합니다."
+    },
+    "sl": {
+      "hits": [],
+      "notes": "공격 모드에서 전방에 투사체를 여러 발 발사합니다. 이어 주변의 적 플레이어를 추적하는 유도탄이 명중하면 피해를 주고 10초 동안 저주와 2초 동안 침묵을 부여합니다."
+    },
+    "sr": {
+      "hits": [],
+      "notes": "공격 모드에서 날개를 펼치고 수평 반경 12블록 안의 적에게 범위 피해를 줍니다. 이미 저주에 걸린 적은 더 큰 피해를 입고 시전자 쪽으로 끌려옵니다."
+    }
+  },
+  "classes:세피르": {
+    "l": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 6,
+          "delay": 0,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 6,
+          "delay": 500,
+          "radius": 6,
+          "verticalRadius": 4
+        }
+      ],
+      "notes": "수평 반경 6블록, 높이 방향 4블록 범위를 약 0.5초 간격으로 두 번 벱니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 500,
+          "range": 6,
+          "delay": 100,
+          "radius": 6,
+          "verticalRadius": 4
+        }
+      ],
+      "notes": "수평 반경 6블록 안을 공격한 뒤 최대 17블록까지 투사체를 날립니다. 투사체에 맞은 적을 반복해서 끌어당깁니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "수평 반경 8블록, 높이 방향 4블록 안의 적에게 2초 동안 침묵과 실명을 부여합니다."
+    },
+    "sl": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 7,
+          "delay": 500,
+          "radius": 7,
+          "verticalRadius": 5
+        }
+      ],
+      "notes": "수평 반경 7블록의 적에게 피해와 2초 침묵·실명을 주고 두 번 전진합니다. 이어 최대 30블록을 진행하는 낫격이 경로 주변에 같은 효과를 적용합니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 15000,
+          "range": 8,
+          "delay": 2500,
+          "radius": 8,
+          "verticalRadius": 8
+        },
+        {
+          "shape": "area",
+          "damage": 15000,
+          "range": 8,
+          "delay": 2750,
+          "radius": 8,
+          "verticalRadius": 8
+        },
+        {
+          "shape": "area",
+          "damage": 15000,
+          "range": 8,
+          "delay": 3000,
+          "radius": 8,
+          "verticalRadius": 8
+        }
+      ],
+      "notes": "수평 반경 8블록 안의 적에게 3.5초 침묵을 부여하고 반복해 끌어당깁니다. 이어 낫을 소환해 주변을 세 번 벱니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    }
+  },
+  "classes:카엘릭": {
+    "l": {
+      "hits": [],
+      "notes": "첫 타는 전방으로 돌진하며 주변을 벱니다. 다음 타는 주변을 베고 1초 동안 신속을 얻습니다."
+    },
+    "r": {
+      "hits": [],
+      "notes": "강화 상태가 되면 좌클릭으로 크게 돌진하며 수평 반경 6블록, 높이 방향 반경 3블록 안의 적을 여러 번 공격합니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "5초 동안 좌클릭이 전방 돌진과 직선 피해를 주는 공격으로 바뀝니다. 강화 좌클릭을 쓸 때 신속을 얻습니다."
+    },
+    "sl": {
+      "hits": [],
+      "notes": "주변을 두 차례 베고 전방으로 검기를 날립니다. 검기가 적중하면 주위에 피해를 주며, 시전 지점 주변에도 추가 범위 공격이 발생합니다. OBT v0.6.2에서 피해량이 소폭 감소했습니다. 변경 후 판정 수치는 패치노트에서 확인되지 않습니다."
+    },
+    "sr": {
+      "hits": [],
+      "notes": "수평 반경 14블록의 적을 향해 유도 검을 여덟 차례 날립니다. 이후 수평 반경 15블록의 적을 향해 마무리 유도 검을 발사합니다. OBT v0.6.2에서 피해량이 소폭 감소했습니다. 변경 후 판정 수치는 패치노트에서 확인되지 않습니다."
+    }
+  },
+  "classes:플로렌": {
+    "l": {
+      "hits": [],
+      "notes": "좌클릭할 때마다 검격이 3단계로 이어집니다. 자신을 중심으로 수평 반경 6블록 안의 적을 공격하고, 개화 중에는 강화 검격으로 바뀝니다."
+    },
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 5,
+          "delay": 400,
+          "radius": 5,
+          "verticalRadius": 4
+        }
+      ],
+      "notes": "앞으로 돌진한 뒤 수평 반경 5블록 안의 적을 벱니다. 시전 후 3초 동안 좌클릭에 추가 참격이 붙습니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "10초 동안 이동 속도가 빨라지고 좌클릭에 추가 매화 참격이 붙습니다. 개화 중에는 사용할 수 없습니다."
+    },
+    "sl": {
+      "hits": [],
+      "notes": "30블록 이내에서 조준한 적에게 순간이동합니다. 이동 경로 주변에 피해를 주고 대상에게 직접 검격을 가합니다."
+    },
+    "sr": {
+      "hits": [],
+      "notes": "10초 동안 이동 속도가 빨라지고, 좌클릭이 수평 반경 7블록의 4단계 강화 검격으로 바뀝니다. 낙화유영이 유지되는 동안에는 발동할 수 없습니다."
+    }
+  },
+  "classes:하르페": {
+    "l": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 6,
+          "delay": 0,
+          "radius": 6
+        }
+      ],
+      "notes": "첫 두 검격의 반경은 6블록, 세 번째는 7블록입니다. 연습은 첫 두 검격의 판정을 사용합니다."
+    },
+    "r": {
+      "hits": [
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 8,
+          "delay": 0,
+          "radius": 0.8,
+          "speed": 15,
+          "landing": {
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 5.6,
+                "delay": 0,
+                "radius": 5.6
+              },
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 6.2,
+                "delay": 250,
+                "radius": 6.2
+              },
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 7,
+                "delay": 500,
+                "radius": 7
+              }
+            ],
+            "blink": true
+          }
+        }
+      ],
+      "notes": "전방 투사체가 닿거나 끝에 도달하면 그곳으로 이동하고, 도착 지점에서 반경 5.6·6.2·7블록을 차례로 벱니다."
+    },
+    "ss": {
+      "hits": [],
+      "status": {
+        "label": "신속 II",
+        "ms": 5000,
+        "target": "self"
+      },
+      "recall": {
+        "duration": 5000,
+        "delay": 500,
+        "stackLock": 100,
+        "damageByStack": [
+          5000,
+          8000,
+          10500,
+          13000,
+          16000
+        ]
+      },
+      "notes": "5초 뒤 귀환합니다. 귀환 시 표식이 유효한 대상은 0.5초 뒤 중첩에 따라 5,000 / 8,000 / 10,500 / 13,000 / 16,000의 피해 계수를 받습니다."
+    },
+    "sl": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 7,
+          "delay": 100,
+          "radius": 7,
+          "verticalRadius": 4,
+          "status": {
+            "label": "경직",
+            "ms": 500
+          }
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 7,
+          "delay": 200,
+          "radius": 7,
+          "verticalRadius": 4,
+          "status": {
+            "label": "경직",
+            "ms": 500
+          }
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 7,
+          "delay": 300,
+          "radius": 7,
+          "verticalRadius": 4,
+          "status": {
+            "label": "경직",
+            "ms": 500
+          }
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 7,
+          "delay": 400,
+          "radius": 7,
+          "verticalRadius": 4,
+          "status": {
+            "label": "경직",
+            "ms": 500
+          }
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 7,
+          "delay": 550,
+          "radius": 7,
+          "verticalRadius": 4,
+          "status": {
+            "label": "경직",
+            "ms": 500
+          }
+        }
+      ],
+      "motion": [
+        {
+          "delay": 0,
+          "forwardVelocity": 12,
+          "upwardVelocity": 0
+        },
+        {
+          "delay": 100,
+          "forwardVelocity": 13,
+          "upwardVelocity": 0
+        },
+        {
+          "delay": 200,
+          "forwardVelocity": 14,
+          "upwardVelocity": 0
+        },
+        {
+          "delay": 300,
+          "forwardVelocity": 15,
+          "upwardVelocity": 0
+        },
+        {
+          "delay": 400,
+          "forwardVelocity": 17,
+          "upwardVelocity": 0
+        }
+      ],
+      "notes": "다섯 번 돌진하면서 매 타격 당시 시전자 중심으로 판정합니다. 이동 거리는 도약의 지형과 착지에 따라 달라집니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 10,
+          "delay": 1000,
+          "radius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 10,
+          "delay": 1250,
+          "radius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 10,
+          "delay": 1500,
+          "radius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 10,
+          "delay": 1750,
+          "radius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 10,
+          "delay": 2000,
+          "radius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 10,
+          "delay": 2250,
+          "radius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 10,
+          "delay": 2500,
+          "radius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 10,
+          "delay": 2750,
+          "radius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 10,
+          "delay": 3000,
+          "radius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 10,
+          "delay": 3250,
+          "radius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 10,
+          "delay": 3500,
+          "radius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 10,
+          "delay": 3750,
+          "radius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 10,
+          "delay": 4000,
+          "radius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 10,
+          "delay": 4250,
+          "radius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 10,
+          "delay": 4500,
+          "radius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 10,
+          "delay": 4750,
+          "radius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 10,
+          "delay": 5000,
+          "radius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 10,
+          "delay": 5250,
+          "radius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 10,
+          "delay": 5500,
+          "radius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 20000,
+          "range": 10,
+          "delay": 6250,
+          "radius": 10,
+          "center": "cast"
+        }
+      ],
+      "notes": "시전 위치에 고정된 명계문에서 연참 19회가 0.25초 간격으로 발생합니다. 마지막 연참 0.75초 뒤 종결 검격이 발생하며, 실제 서버에서는 연참과 종결의 적중 플레이어마다 최대 체력 1%씩 회복합니다."
+    }
+  },
+  "classes:헤르만": {
+    "l": {
+      "hits": [],
+      "notes": "좌클릭할 때마다 주변을 베며 3타를 순환합니다. 악몽 중첩이 높을수록 기본 검격의 피해가 커집니다. 수평 반경은 0~1중첩에서 6블록, 2~3중첩에서 6.5블록입니다."
+    },
+    "r": {
+      "hits": [],
+      "notes": "악몽 중첩에 따라 충전과 그림자 도약을 전환합니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "약 2초간 느려진 뒤 위치를 저장하고 악몽에 들어갑니다. 악몽 중첩을 최대치로 채우고 우클릭과 쉬좌의 대기시간을 반복해서 초기화합니다. 악몽 구역에 남아 있으면 입장 약 7초 뒤 시작 위치로 돌아오고 두 스킬의 대기시간이 다시 초기화됩니다."
+    },
+    "sl": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 7,
+          "delay": 0,
+          "radius": 7,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 7,
+          "delay": 200,
+          "radius": 7,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 7,
+          "delay": 400,
+          "radius": 7,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 7,
+          "delay": 600,
+          "radius": 7,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 3.5,
+          "delay": 900,
+          "radius": 3.5,
+          "verticalRadius": 3.5
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 3.5,
+          "delay": 950,
+          "radius": 3.5,
+          "verticalRadius": 3.5
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 3.5,
+          "delay": 1000,
+          "radius": 3.5,
+          "verticalRadius": 3.5
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 3.5,
+          "delay": 1050,
+          "radius": 3.5,
+          "verticalRadius": 3.5
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 3.5,
+          "delay": 1100,
+          "radius": 3.5,
+          "verticalRadius": 3.5
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 3.5,
+          "delay": 1150,
+          "radius": 3.5,
+          "verticalRadius": 3.5
+        }
+      ],
+      "notes": "시전자 중심 수평 반경 7블록 안을 약 0.2초 간격으로 네 번 벱니다. 첫 네 타의 피해는 악몽 중첩에 따라 달라집니다. 2중첩 이상에서는 이어서 전방으로 돌진하며 수평 반경 3.5블록 안에 후속 타격을 연속으로 가합니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 20000,
+          "range": 8,
+          "delay": 2000,
+          "radius": 8,
+          "verticalRadius": 4
+        }
+      ],
+      "notes": "악몽 중첩과 관계없이 수평 반경 8블록, 높이 방향 반경 4블록 안에 피해를 줍니다. 범위 안의 플레이어는 이동이 제한되고 침묵에 걸리며, 약 2초 뒤 위치를 저장한 채 악몽으로 이동합니다. 악몽 구역에 남아 있으면 입장 약 7초 뒤 저장한 위치로 돌아옵니다. 악몽 구역에서는 이 스킬을 사용할 수 없습니다."
+    }
+  },
+  "classes:히룬": {
+    "l": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 5.5,
+          "delay": 0,
+          "radius": 5.5,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "target",
+          "damage": 1,
+          "range": 5.5,
+          "delay": 500,
+          "targetFromHit": 0
+        }
+      ],
+      "notes": "첫 범위 공격에 적중한 플레이어에게만 10틱 뒤 후속타가 이어집니다. 두 기본 참격은 연출만 달라집니다."
+    },
+    "r": {
+      "hits": [],
+      "motion": [
+        {
+          "delay": 0,
+          "forwardVelocity": 1.5,
+          "upwardVelocity": 0.5
+        }
+      ],
+      "status": {
+        "label": "은신",
+        "ms": 1000,
+        "target": "self",
+        "endsOnDamageDealt": true
+      },
+      "notes": "전방으로 도약하면서 1초 동안 은신합니다. 은신 중 대상에게 피해를 주면 은신이 풀립니다."
+    },
+    "ss": {
+      "hits": [],
+      "status": {
+        "label": "은신",
+        "ms": 1000,
+        "target": "self",
+        "endsOnDamageDealt": true
+      },
+      "teleport": 30,
+      "requireTarget": true,
+      "teleportMode": "behind-target",
+      "notes": "아군을 제외한 조준 대상 플레이어가 필요합니다."
+    },
+    "sl": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 6,
+          "delay": 0,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 6,
+          "delay": 200,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 6,
+          "delay": 400,
+          "radius": 6,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 6,
+          "delay": 600,
+          "radius": 6,
+          "verticalRadius": 4
+        }
+      ],
+      "motion": [
+        {
+          "delay": 0,
+          "forwardVelocity": 1.5,
+          "upwardVelocity": 0
+        },
+        {
+          "delay": 200,
+          "forwardVelocity": 1.5,
+          "upwardVelocity": 0
+        },
+        {
+          "delay": 400,
+          "forwardVelocity": 1.5,
+          "upwardVelocity": 0
+        },
+        {
+          "delay": 600,
+          "forwardVelocity": 1.5,
+          "upwardVelocity": 0
+        }
+      ],
+      "notes": "네 차례 자신 주변을 공격하고 각 타격 직후 전진합니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 25000,
+          "range": 5,
+          "delay": 100,
+          "radius": 5,
+          "verticalRadius": 3
+        },
+        {
+          "shape": "area",
+          "damage": 25000,
+          "range": 5,
+          "delay": 200,
+          "radius": 5,
+          "verticalRadius": 3
+        },
+        {
+          "shape": "area",
+          "damage": 25000,
+          "range": 5,
+          "delay": 300,
+          "radius": 5,
+          "verticalRadius": 3
+        },
+        {
+          "shape": "area",
+          "damage": 25000,
+          "range": 5,
+          "delay": 400,
+          "radius": 5,
+          "verticalRadius": 3
+        }
+      ],
+      "teleport": 20,
+      "requireTarget": true,
+      "teleportMode": "to-target",
+      "notes": "조준 대상 획득은 히룬SR의 MagicSpells 기본 사거리 20블록 기준입니다. 대상이 전달된 뒤 히룬_4차_Tel 자체의 사거리 설정 50블록은 재검색에 쓰이지 않습니다."
+    }
+  },
+  "weapons:beryndia-sword": {
+    "l": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 6,
+          "delay": 0,
+          "radius": 6
+        }
+      ],
+      "notes": "첫 두 동작은 주변 반경 6블록을 공격하고 적을 끌어당깁니다. 세 번째 클릭은 6.5블록 내려찍기와 0.25초 뒤 7.5블록 추가타로 이어집니다."
+    },
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 7.5,
+          "delay": 250,
+          "radius": 7.5
+        }
+      ],
+      "notes": "돌진을 시작하고 0.25초 뒤, 시전자 주변 반경 7.5블록을 공격합니다. 명중한 적을 0.2초 뒤 끌어당깁니다."
+    },
+    "ss": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 15000,
+          "range": 10,
+          "delay": 1000,
+          "radius": 10
+        }
+      ],
+      "notes": "주변 10블록의 적을 여러 번 끌어당기며 수직으로 도약합니다. 시작 1초 뒤 주변 10블록을 공격합니다."
+    },
+    "sl": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 30000,
+          "range": 13,
+          "delay": 500,
+          "radius": 13
+        }
+      ],
+      "status": {
+        "label": "기절",
+        "ms": 1500
+      },
+      "notes": "스킬 효과가 발생하면 주변 반경 13블록에 기절을 부여하고, 그로부터 0.5초 뒤에 피해를 줍니다."
+    },
+    "sr": {
+      "hits": [],
+      "status": {
+        "label": "무적",
+        "ms": 6000,
+        "target": "self"
+      },
+      "notes": "6초 동안 무적, 7초 동안 신속 II를 얻습니다. 직접 피해 판정은 없습니다."
+    }
+  },
+  "weapons:solafides": {
+    "l": {
+      "hits": [],
+      "notes": "세 번의 근거리 범위 검격을 이어갑니다. 세 번째 검격은 적을 짧게 기절시킵니다."
+    },
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 8,
+          "delay": 0,
+          "radius": 8,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 5,
+          "delay": 250,
+          "radius": 5,
+          "verticalRadius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 6,
+          "delay": 300,
+          "radius": 6,
+          "verticalRadius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 5,
+          "delay": 350,
+          "radius": 5,
+          "verticalRadius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 8,
+          "delay": 400,
+          "radius": 8,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 6,
+          "delay": 400,
+          "radius": 6,
+          "verticalRadius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 5,
+          "delay": 450,
+          "radius": 5,
+          "verticalRadius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 6,
+          "delay": 500,
+          "radius": 6,
+          "verticalRadius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 5,
+          "delay": 550,
+          "radius": 5,
+          "verticalRadius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 8,
+          "delay": 600,
+          "radius": 8,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 6,
+          "delay": 600,
+          "radius": 6,
+          "verticalRadius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 5,
+          "delay": 650,
+          "radius": 5,
+          "verticalRadius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 6,
+          "delay": 700,
+          "radius": 6,
+          "verticalRadius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 8,
+          "delay": 1100,
+          "radius": 8,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 8,
+          "delay": 1150,
+          "radius": 8,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 8,
+          "delay": 1250,
+          "radius": 8,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 8,
+          "delay": 1500,
+          "radius": 8,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 8,
+          "delay": 1800,
+          "radius": 8,
+          "verticalRadius": 5
+        }
+      ],
+      "notes": "뛰어오르며 범위 검격을 연이어 가한 뒤 앞으로 빠르게 움직이면서 후속 공격을 이어갑니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "ss": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 9,
+          "delay": 0,
+          "radius": 9,
+          "verticalRadius": 6
+        }
+      ],
+      "notes": "주변 수평 반경 9블록의 적에게 피해를 주며 기절시킵니다."
+    },
+    "sl": {
+      "hits": [],
+      "notes": "최대 35블록 거리에서 조준한 적을 밀고 등 뒤로 이동합니다. 도착 후 주변에 검격을 가해 기절시킵니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 300000,
+          "range": 16,
+          "delay": 1450,
+          "radius": 16,
+          "verticalRadius": 8
+        }
+      ],
+      "notes": "잇따라 도약한 뒤 내려찍어 수평 반경 16블록의 적에게 범위 피해를 줍니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    }
+  },
+  "weapons:bellamos": {
+    "l": {
+      "hits": [],
+      "notes": "전방의 가까운 적을 향해 투사체를 두 번 발사합니다."
+    },
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 10,
+          "delay": 0,
+          "radius": 10,
+          "verticalRadius": 7.5
+        }
+      ],
+      "notes": "주변 적에게 피해를 주고 밀어낸 뒤 자신에게 3초 동안 신속을 부여합니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "3초 동안 자신의 모습을 숨깁니다."
+    },
+    "sl": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 17000,
+          "range": 10,
+          "delay": 0,
+          "radius": 10,
+          "verticalRadius": 7.5
+        },
+        {
+          "shape": "area",
+          "damage": 17000,
+          "range": 10,
+          "delay": 2000,
+          "radius": 10,
+          "verticalRadius": 7.5
+        }
+      ],
+      "notes": "2초 동안 받는 피해를 25% 줄이면서 주변 적을 공중으로 띄우고 침묵시킵니다. 도약 후에는 피해를 주고 적을 아래로 밀어냅니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 1000,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 1100,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 1200,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 1300,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 1400,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 1500,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 1600,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 1700,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 1800,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 1900,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 2000,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 2100,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 2200,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 2300,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 2400,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 2500,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 2600,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 2700,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 2800,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 2900,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 3000,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 3100,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 3200,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 3300,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 3400,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 3500,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 3600,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 3700,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 3800,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 3900,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 4000,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 4100,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 4200,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 4300,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 4400,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 4500,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 4600,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 4700,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 4800,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 4900,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 5000,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 5100,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 5200,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 5300,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 5400,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 5500,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 5600,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 5700,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 5800,
+          "radius": 15,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "delay": 5900,
+          "radius": 15,
+          "verticalRadius": 5
+        }
+      ],
+      "notes": "시전자가 잠시 멈춘 뒤 수평 반경 15블록의 적을 공격하고 이동을 방해합니다. 시전 중에는 자동 유도 공격이 잠시 멈춥니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    }
+  },
+  "weapons:furious-dokkaebi": {
+    "l": {
+      "hits": [],
+      "notes": "두 가지 범위 검격을 번갈아 사용합니다. 두 번째 검격에는 전진 도약이 붙습니다."
+    },
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 6000,
+          "range": 14,
+          "delay": 1150,
+          "radius": 14,
+          "verticalRadius": 7
+        },
+        {
+          "shape": "area",
+          "damage": 6000,
+          "range": 14,
+          "delay": 1500,
+          "radius": 14,
+          "verticalRadius": 7
+        }
+      ],
+      "notes": "주변 적을 1초 동안 둔화시키고 전방으로 도약해 넓은 범위를 공격합니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "주변 적을 밀어내고 최대 체력의 20%를 1초 간격으로 다섯 번 회복합니다. 발동 즉시 첫 회복이 적용됩니다."
+    },
+    "sl": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 6000,
+          "range": 14,
+          "delay": 1000,
+          "radius": 14,
+          "verticalRadius": 7
+        },
+        {
+          "shape": "area",
+          "damage": 6000,
+          "range": 8,
+          "delay": 2250,
+          "radius": 8,
+          "verticalRadius": 2
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 7,
+          "delay": 2250,
+          "radius": 7,
+          "verticalRadius": 3
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 7,
+          "delay": 2650,
+          "radius": 7,
+          "verticalRadius": 3
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 7,
+          "delay": 2850,
+          "radius": 7,
+          "verticalRadius": 3
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 7,
+          "delay": 3100,
+          "radius": 7,
+          "verticalRadius": 3
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 7,
+          "delay": 3350,
+          "radius": 7,
+          "verticalRadius": 3
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 7,
+          "delay": 3400,
+          "radius": 7,
+          "verticalRadius": 3
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 7,
+          "delay": 3500,
+          "radius": 7,
+          "verticalRadius": 3
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 7,
+          "delay": 3750,
+          "radius": 7,
+          "verticalRadius": 3
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 7,
+          "delay": 3850,
+          "radius": 7,
+          "verticalRadius": 3
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 7,
+          "delay": 4050,
+          "radius": 7,
+          "verticalRadius": 3
+        }
+      ],
+      "notes": "공중으로 도약해 힘을 모은 뒤 범위 검격과 지진을 일으킵니다. 이후 8초 동안 피해를 막는 보호막을 얻습니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 20,
+          "delay": 0,
+          "radius": 20,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 20,
+          "delay": 500,
+          "radius": 20,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 20,
+          "delay": 1250,
+          "radius": 20,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 20,
+          "delay": 2000,
+          "radius": 20,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 20,
+          "delay": 2750,
+          "radius": 20,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 20,
+          "delay": 3500,
+          "radius": 20,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 20,
+          "delay": 4250,
+          "radius": 20,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 20,
+          "delay": 5000,
+          "radius": 20,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 20,
+          "delay": 5750,
+          "radius": 20,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 20,
+          "delay": 6500,
+          "radius": 20,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 20,
+          "delay": 7250,
+          "radius": 20,
+          "verticalRadius": 5
+        }
+      ],
+      "notes": "수평 반경 20블록에 영역을 펼쳐 시간차를 두고 여러 차례 범위 피해를 줍니다."
+    }
+  },
+  "weapons:silvanus": {
+    "l": {
+      "hits": [],
+      "notes": "좌클릭마다 주변을 베는 세 가지 공격을 순서대로 사용합니다. 세 번째 타격 후 처음으로 돌아갑니다."
+    },
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 10,
+          "delay": 0,
+          "radius": 10,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 10,
+          "delay": 750,
+          "radius": 10,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 10,
+          "delay": 1500,
+          "radius": 10,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 10,
+          "delay": 2250,
+          "radius": 10,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 10,
+          "delay": 3000,
+          "radius": 10,
+          "verticalRadius": 4
+        }
+      ],
+      "notes": "주변 적에게 차례로 다섯 번 범위 검격을 가합니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "자신이 5초간 무적과 기절 상태가 됩니다. 주변 적에게 방어구를 무시하는 유도 공격을 반복하고, 이어 대상 지정 회복이 발동합니다."
+    },
+    "sl": {
+      "hits": [],
+      "notes": "일대의 적을 공중으로 띄웠다가 바닥으로 내리꽂습니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 15,
+          "delay": 0,
+          "radius": 15,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 15,
+          "delay": 300,
+          "radius": 15,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 15,
+          "delay": 500,
+          "radius": 15,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 15,
+          "delay": 650,
+          "radius": 15,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 15,
+          "delay": 800,
+          "radius": 15,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 15,
+          "delay": 900,
+          "radius": 15,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 15,
+          "delay": 1000,
+          "radius": 15,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 15,
+          "delay": 1250,
+          "radius": 15,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 15,
+          "delay": 1450,
+          "radius": 15,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 15,
+          "delay": 1750,
+          "radius": 15,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 15,
+          "delay": 2050,
+          "radius": 15,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 15,
+          "delay": 2250,
+          "radius": 15,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 15,
+          "delay": 2400,
+          "radius": 15,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 15,
+          "delay": 2550,
+          "radius": 15,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 15,
+          "delay": 2650,
+          "radius": 15,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 15,
+          "delay": 2750,
+          "radius": 15,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 15,
+          "delay": 3000,
+          "radius": 15,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 15,
+          "delay": 3200,
+          "radius": 15,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 15,
+          "delay": 3500,
+          "radius": 15,
+          "verticalRadius": 4
+        }
+      ],
+      "notes": "범위 안의 대상을 끌어들여 여러 차례 피해를 주고 운석을 떨어뜨립니다. 시전 흐름의 마지막에는 3초간 무적이 발동합니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    }
+  },
+  "weapons:abyss-spear": {
+    "l": {
+      "hits": [],
+      "notes": "좌클릭마다 네 가지 창격을 순서대로 사용합니다. 네 번째 창격 후 처음으로 돌아갑니다."
+    },
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 6.5,
+          "delay": 0,
+          "radius": 6.5,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 18,
+          "delay": 500,
+          "radius": 18,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 9,
+          "delay": 1000,
+          "radius": 9,
+          "verticalRadius": 4
+        }
+      ],
+      "notes": "가까운 적을 베고 창을 던진 뒤 전방의 적을 찌릅니다. 마지막에는 주변에 범위 공격이 남습니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "수평·수직 100블록 반경 안의 적에게 5초간 침묵과 실명을 부여합니다. 아군은 효과를 받지 않습니다."
+    },
+    "sl": {
+      "hits": [],
+      "notes": "파도를 일으켜 주변 적을 띄우고 피해를 준 뒤 전방으로 돌진합니다."
+    },
+    "sr": {
+      "hits": [],
+      "notes": "바다 영역 안의 적을 여러 번 끌어당긴 뒤 시간차를 두고 창을 꽂아 범위 피해를 연속으로 줍니다."
+    }
+  },
+  "weapons:eigengarde": {
+    "l": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 6,
+          "delay": 0,
+          "radius": 6,
+          "verticalRadius": 4
+        }
+      ],
+      "notes": "네 단계의 범위 마법 피해 설정은 모두 0입니다. 무기의 별도 직접 공격 속성은 generic.attackDamage +6이며, 게임의 실제 피해는 공격 조건과 보정에 따라 달라집니다."
+    },
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 4,
+          "delay": 300,
+          "radius": 4,
+          "verticalRadius": 7
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 4,
+          "delay": 400,
+          "radius": 4,
+          "verticalRadius": 7
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 4,
+          "delay": 500,
+          "radius": 4,
+          "verticalRadius": 6,
+          "status": {
+            "label": "기절",
+            "ms": 300
+          }
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 4,
+          "delay": 600,
+          "radius": 4,
+          "verticalRadius": 7
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 4,
+          "delay": 700,
+          "radius": 4,
+          "verticalRadius": 7
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 4,
+          "delay": 950,
+          "radius": 4,
+          "verticalRadius": 7
+        }
+      ],
+      "motion": [
+        {
+          "delay": 0,
+          "forwardVelocity": 2.5,
+          "upwardVelocity": 0
+        }
+      ],
+      "notes": "돌진 후 여섯 차례 공격합니다. 기절은 세 번째 타격에 연결됩니다."
+    },
+    "ss": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 7000,
+          "range": 8,
+          "delay": 1250,
+          "radius": 8,
+          "verticalRadius": 2
+        }
+      ],
+      "motion": [
+        {
+          "delay": 0,
+          "forwardVelocity": 0,
+          "upwardVelocity": 1.2
+        },
+        {
+          "delay": 100,
+          "forwardVelocity": 0,
+          "upwardVelocity": 1.2
+        },
+        {
+          "delay": 200,
+          "forwardVelocity": 0,
+          "upwardVelocity": 1.2
+        },
+        {
+          "delay": 300,
+          "forwardVelocity": 0,
+          "upwardVelocity": 1.2
+        },
+        {
+          "delay": 400,
+          "forwardVelocity": 0,
+          "upwardVelocity": 1.2
+        },
+        {
+          "delay": 500,
+          "forwardVelocity": 0,
+          "upwardVelocity": 1.2
+        },
+        {
+          "delay": 600,
+          "forwardVelocity": 0,
+          "upwardVelocity": 1.2
+        },
+        {
+          "delay": 800,
+          "forwardVelocity": 1.5,
+          "upwardVelocity": -3
+        }
+      ],
+      "status": {
+        "label": "신속 II",
+        "ms": 5000,
+        "target": "self",
+        "delay": 800
+      },
+      "notes": "상승 후 전방 아래로 이동하고 9틱 뒤 현재 위치를 중심으로 지진을 일으킵니다."
+    },
+    "sl": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 7000,
+          "range": 7,
+          "delay": 0,
+          "radius": 7,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 8,
+          "delay": 350,
+          "radius": 8,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 7000,
+          "range": 8,
+          "delay": 550,
+          "radius": 8,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 8,
+          "delay": 800,
+          "radius": 8,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 7000,
+          "range": 5,
+          "delay": 1050,
+          "radius": 5,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 7000,
+          "range": 7,
+          "delay": 1100,
+          "radius": 7,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 8,
+          "delay": 1200,
+          "radius": 8,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 7000,
+          "range": 8,
+          "delay": 1450,
+          "radius": 8,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 8,
+          "delay": 1550,
+          "radius": 8,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 7000,
+          "range": 5,
+          "delay": 1750,
+          "radius": 5,
+          "verticalRadius": 4
+        }
+      ],
+      "teleport": 35,
+      "requireTarget": true,
+      "teleportMode": "behind-target",
+      "teleportOffset": 1.5,
+      "notes": "조준한 적 플레이어 뒤로 이동합니다. 좌클릭 연격이 진행 중이면 스킬보다 연격 분기가 먼저 검사됩니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 17,
+          "delay": 1000,
+          "radius": 17,
+          "verticalRadius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 17,
+          "delay": 2000,
+          "radius": 17,
+          "verticalRadius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 17,
+          "delay": 3000,
+          "radius": 17,
+          "verticalRadius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 17,
+          "delay": 4000,
+          "radius": 17,
+          "verticalRadius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 17,
+          "delay": 5000,
+          "radius": 17,
+          "verticalRadius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 17,
+          "delay": 6000,
+          "radius": 17,
+          "verticalRadius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 17,
+          "delay": 7000,
+          "radius": 17,
+          "verticalRadius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 17,
+          "delay": 8000,
+          "radius": 17,
+          "verticalRadius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 17,
+          "delay": 9000,
+          "radius": 17,
+          "verticalRadius": 10,
+          "center": "cast"
+        },
+        {
+          "shape": "area",
+          "damage": 12000,
+          "range": 17,
+          "delay": 10000,
+          "radius": 17,
+          "verticalRadius": 10,
+          "center": "cast"
+        }
+      ],
+      "notes": "시전 위치의 고정 투사체가 최대 10초 동안 20틱 간격으로 광역 피해를 발동합니다. 실제 펄스 수는 서버 틱 처리에 따라 달라질 수 있습니다."
+    }
+  },
+  "weapons:origin": {
+    "l": {
+      "hits": [],
+      "notes": "주변에 문장을 펼치고 검으로 가릅니다. 후속 화살 공격이 이어집니다."
+    },
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 8,
+          "delay": 0,
+          "radius": 8,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 6,
+          "delay": 0,
+          "radius": 6,
+          "verticalRadius": 4
+        }
+      ],
+      "notes": "주변을 가르고 문장으로 한 번 더 공격하며 자신에게 짧은 신속 효과를 부여합니다."
+    },
+    "ss": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 6,
+          "delay": 0,
+          "radius": 6,
+          "verticalRadius": 4
+        }
+      ],
+      "notes": "10초 동안 최대 8회 반사 효과가 적용됩니다. 주변을 밀어내고 5초간 일반 직접 공격 피해를 절반으로 줄이는 효과와 저항을 얻습니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    },
+    "sl": {
+      "hits": [],
+      "notes": "무작위 위치에 화살 공격을 전개하고 주변에 검을 생성해 적에게 범위 피해를 줍니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 30000,
+          "range": 12.5,
+          "delay": 0,
+          "radius": 12.5,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 30000,
+          "range": 12.5,
+          "delay": 300,
+          "radius": 12.5,
+          "verticalRadius": 4
+        }
+      ],
+      "notes": "주변에 첫 범위 피해를 준 뒤 기를 모아 여러 곳에 화살을 발사합니다. 이어 주변을 다시 공격하고 마지막 폭발로 마무리합니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+    }
+  },
+  "weapons:sea-axe": {
+    "l": {
+      "hits": [],
+      "notes": "좌클릭마다 올려치기, 물 공격, 내려찍기가 차례로 나갑니다. v0.6.2에서 적용된 새 피해량과 증가한 범위는 수치가 공개되지 않았습니다."
+    },
+    "r": {
+      "hits": [],
+      "notes": "반경 8블록의 집게 두 타에 이어 반경 6블록의 도끼 두 타가 0.5초 간격으로 이어집니다. v0.6.2 피해 수치는 공개되지 않았습니다."
+    },
+    "ss": {
+      "hits": [],
+      "notes": "처음에 주변 10블록 안의 적을 모으고, 주변 15블록 안의 한 대상을 고르는 유도 공격을 반복합니다. v0.6.2 피해 수치는 공개되지 않았습니다."
+    },
+    "sl": {
+      "hits": [],
+      "notes": "주변 10블록 안 적을 띄우고 1초 뒤부터 여러 차례 범위 피해를 줍니다. v0.6.2 피해 수치는 공개되지 않았습니다."
+    },
+    "sr": {
+      "hits": [],
+      "notes": "전방 6블록 지점에 반경 15블록의 영역을 펼치고 적 플레이어에게 1초 간격으로 11차례 피해를 줍니다. v0.6.2 피해 수치는 공개되지 않았습니다."
+    }
+  },
+  "relics:aquaris": {
+    "r": {
+      "hits": [],
+      "notes": "자신에게 2.5초간 무적을 부여하고 최대 체력의 20%를 회복합니다."
+    },
+    "sr": {
+      "hits": [],
+      "notes": "전방으로 물결 투사체를 발사하고 세 가지 후속 효과 중 하나를 무작위로 전개합니다. 최대 체력의 10%를 회복합니다."
+    }
+  },
+  "relics:ercanis": {
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 13,
+          "delay": 350,
+          "radius": 13
+        }
+      ],
+      "status": {
+        "label": "기절",
+        "ms": 1250
+      },
+      "teleport": 70,
+      "requireTarget": true,
+      "teleportMode": "behind-target",
+      "notes": "70블록 안 조준한 적 플레이어 뒤로 이동합니다. 이동 후 반경 13블록에 피해를 주고 1.25초 기절을 적용합니다. 연습장에서는 지정한 대상만 표시합니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "projectile",
+          "damage": 3000,
+          "range": 10,
+          "delay": 0,
+          "radius": 2,
+          "speed": 20
+        },
+        {
+          "shape": "projectile",
+          "damage": 3000,
+          "range": 10,
+          "delay": 150,
+          "radius": 2,
+          "speed": 20
+        },
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 13,
+          "delay": 750,
+          "radius": 13
+        },
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 13,
+          "delay": 900,
+          "radius": 13
+        },
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 13,
+          "delay": 1500,
+          "radius": 13
+        }
+      ],
+      "status": {
+        "label": "기절",
+        "ms": 500
+      },
+      "notes": "전방 찌르기 두 번의 실제 적중 지점에서 반경 8블록까지 파급됩니다. 뒤이어 주변 13블록을 세 차례 공격합니다."
+    }
+  },
+  "relics:hongryeon": {
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 7,
+          "delay": 0,
+          "radius": 7
+        },
+        {
+          "shape": "projectile",
+          "damage": 4000,
+          "range": 6,
+          "delay": 0,
+          "radius": 7,
+          "speed": 40
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 7,
+          "delay": 500,
+          "radius": 7
+        }
+      ],
+      "notes": "시전 시작과 0.5초 뒤 각각 반경 7블록에 폭발을 일으킵니다. 앞을 향해 날아가는 짧은 투사체를 발사하며 돌진합니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 14,
+          "delay": 0,
+          "radius": 14
+        }
+      ],
+      "status": {
+        "label": "비행",
+        "ms": 7500,
+        "target": "self"
+      },
+      "notes": "첫 공격은 주변 반경 14블록에 피해를 줍니다. 비행 중 1.5초 간격으로 네 번 발사한 투사체가 적에게 맞으면 반경 10블록 후속 공격이 발생합니다."
+    }
+  },
+  "relics:reventar": {
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 6,
+          "delay": 0,
+          "radius": 6
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 7,
+          "delay": 700,
+          "radius": 7
+        }
+      ],
+      "status": {
+        "label": "신속 IV",
+        "ms": 4000,
+        "target": "self"
+      },
+      "notes": "반경 6블록을 먼저 휩쓸고 0.7초 뒤 반경 7블록을 공격합니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 15,
+          "delay": 0,
+          "radius": 15
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 15,
+          "delay": 500,
+          "radius": 15
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 15,
+          "delay": 1000,
+          "radius": 15
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 15,
+          "delay": 1500,
+          "radius": 15
+        },
+        {
+          "shape": "area",
+          "damage": 4000,
+          "range": 24,
+          "delay": 2000,
+          "radius": 24
+        }
+      ],
+      "notes": "반경 15블록 안에서 네 번 공격합니다. 연격 중 적을 띄웠다가 내리꽂으며 반경 24블록 마무리 공격을 날립니다."
+    }
+  },
+  "relics:lorvan": {
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 6000,
+          "range": 7,
+          "delay": 350,
+          "radius": 7
+        }
+      ],
+      "status": {
+        "label": "둔화 III",
+        "ms": 2000
+      },
+      "notes": "돌진 후 0.35초 뒤 반경 7블록에 피해를 줍니다. 앞선 반경 8블록 충격파와 타격은 각각 둔화를 적용합니다."
+    },
+    "sr": {
+      "hits": [],
+      "notes": "0.5초 간격으로 범위를 넓히며 세 차례 충격파를 냅니다. v0.6.2에서 넓어진 범위가 공개되지 않았습니다."
+    }
+  },
+  "relics:mystelia": {
+    "r": {
+      "hits": [],
+      "notes": "달 문양을 펼치고 최대 23블록을 날아가는 투사체를 발사합니다. OBT v0.6.2에서 피해량과 피해가 적용되는 틱 수가 증가했습니다. 변경 후 판정 수치는 패치노트에서 확인되지 않습니다."
+    },
+    "sr": {
+      "hits": [],
+      "notes": "위쪽에서 투사체를 세 차례 떨어뜨려 폭발을 이어갑니다. 마지막에는 별도의 낙하 마법으로 마무리합니다."
+    }
+  },
+  "relics:valgarion": {
+    "r": {
+      "hits": [],
+      "notes": "가까운 적에게 첫 공격을 가하고 전방으로 빠른 찌르기를 여러 차례 전개한 뒤 범위 베기를 이어갑니다."
+    },
+    "sr": {
+      "hits": [],
+      "notes": "5초 동안 바라보는 방향으로 빠르게 이동하며 가까운 적을 반복 공격합니다."
+    }
+  },
+  "relics:bloody-howler": {
+    "r": {
+      "hits": [],
+      "notes": "전방으로 돌진한 뒤 도착 위치 주변의 적을 대검으로 휩씁니다."
+    },
+    "sr": {
+      "hits": [],
+      "notes": "주변 적 플레이어를 끌어당기고 장판을 펼친 뒤 수평 반경 11블록, 높이 방향 반경 5블록에 연속 할퀴기 피해를 줍니다. 명중한 적 한 명당 0.2% 흡혈합니다."
+    }
+  },
+  "relics:solkaris": {
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 8,
+          "delay": 0,
+          "radius": 8
+        },
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 8,
+          "delay": 200,
+          "radius": 8
+        },
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 8,
+          "delay": 400,
+          "radius": 8
+        },
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 8,
+          "delay": 700,
+          "radius": 8
+        },
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 8,
+          "delay": 900,
+          "radius": 8
+        },
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 8,
+          "delay": 1000,
+          "radius": 8
+        },
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 8,
+          "delay": 1200,
+          "radius": 8
+        },
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 8,
+          "delay": 1500,
+          "radius": 8
+        }
+      ],
+      "notes": "돌진 세 번과 반경 8블록 범위 연격을 이어갑니다. 첨부 설정에서 피해 정의가 확인된 판정 8개를 표시합니다. 각성 내려찍기 후 4초 동안 강화 우클릭을 연계할 수 있습니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 14,
+          "delay": 250,
+          "radius": 14
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 12,
+          "delay": 850,
+          "radius": 12
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 13,
+          "delay": 950,
+          "radius": 13
+        }
+      ],
+      "notes": "돌진하고 베며 뛰어올라 내려찍습니다. 착지 후 4초간 적에게 피해를 줄 때 추가 검격을 발동하거나 강화 우클릭을 이어갈 수 있습니다."
+    }
+  },
+  "relics:sylpherian": {
+    "r": {
+      "hits": [],
+      "notes": "3.5초간 신속을 얻습니다. 짧은 준비 후 무작위 위치에 화살 공격이 반복되며 각 착탄점 주변에 범위 피해를 줍니다."
+    },
+    "sr": {
+      "hits": [],
+      "notes": "전방 여러 방향에 화살 투사체를 세 차례 발사합니다. 마지막 투사체는 범위 폭발을 일으킵니다."
+    }
+  },
+  "relics:ardelon": {
+    "r": {
+      "hits": [],
+      "notes": "전방으로 도끼 투척을 전개한 뒤 돌진하고, 도착 위치 주변에 범위 피해를 줍니다."
+    },
+    "sr": {
+      "hits": [],
+      "notes": "자신에게 3초간 무적을 부여하고 숲의 방패를 전개합니다. 방패 범위인 수평 반경 10블록, 높이 방향 반경 4블록 안의 적에게 짧은 기절을 적용합니다."
+    }
+  },
+  "rifts:steelline": {
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 8,
+          "delay": 0,
+          "radius": 8,
+          "verticalRadius": 4,
+          "status": {
+            "label": "기절",
+            "ms": 250
+          }
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 8,
+          "delay": 750,
+          "radius": 8,
+          "verticalRadius": 5,
+          "status": {
+            "label": "둔화 IV",
+            "ms": 2000
+          }
+        }
+      ],
+      "notes": "첫 강타가 즉시 기절을 적용하고 두 번째 강타가 둔화를 적용합니다."
+    },
+    "sl": {
+      "hits": [],
+      "onLandingHits": [
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 10,
+          "delay": 0,
+          "radius": 10,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 8,
+          "delay": 0,
+          "radius": 8,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 8,
+          "delay": 0,
+          "radius": 8,
+          "verticalRadius": 5,
+          "status": {
+            "label": "둔화 IV",
+            "ms": 2000
+          }
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 8,
+          "delay": 0,
+          "radius": 8,
+          "verticalRadius": 4,
+          "status": {
+            "label": "기절",
+            "ms": 500
+          }
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 8,
+          "delay": 500,
+          "radius": 8,
+          "verticalRadius": 5,
+          "status": {
+            "label": "둔화 IV",
+            "ms": 2000
+          }
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 8,
+          "delay": 500,
+          "radius": 8,
+          "verticalRadius": 4,
+          "status": {
+            "label": "기절",
+            "ms": 500
+          }
+        }
+      ],
+      "motion": [
+        {
+          "delay": 0,
+          "forwardVelocity": 0,
+          "upwardVelocity": 1.5
+        },
+        {
+          "delay": 500,
+          "forwardVelocity": 2.5,
+          "upwardVelocity": -3
+        }
+      ],
+      "notes": "착지 시점은 지형에 따라 달라집니다. 착지하면 반경 10블록의 내려찍기와 반경 8블록의 후속 타격이 발생합니다. 마지막 후속 타격은 착지 약 0.5초 뒤입니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 8,
+          "delay": 750,
+          "radius": 8,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 8,
+          "delay": 1500,
+          "radius": 8,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 8,
+          "delay": 2250,
+          "radius": 8,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 8,
+          "delay": 3000,
+          "radius": 8,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 3000,
+          "range": 8,
+          "delay": 3750,
+          "radius": 8,
+          "verticalRadius": 4
+        }
+      ],
+      "status": {
+        "label": "저항 II",
+        "ms": 4000,
+        "target": "self"
+      },
+      "notes": "저항이 지속되는 4초간 15틱 주기의 충격을 일으킵니다. 피해 반경은 8블록입니다. 수평 반경 10블록 안에는 기절 0.75초와 둔화 1초가 적용됩니다. 첫 충격 시각은 서버 공통 틱에 따라 달라질 수 있습니다."
+    }
+  },
+  "rifts:pisura": {
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 10,
+          "delay": 950,
+          "radius": 10,
+          "verticalRadius": 5
+        }
+      ],
+      "notes": "시전 직후 주변 적을 띄우고, 0.2초부터 0.05초 간격으로 15회 끌어당긴 뒤 가시 피해를 줍니다."
+    },
+    "sl": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 7,
+          "delay": 150,
+          "radius": 7,
+          "verticalRadius": 3,
+          "center": "forward",
+          "offset": 9
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 7,
+          "delay": 300,
+          "radius": 7,
+          "verticalRadius": 3,
+          "center": "forward",
+          "offset": 9
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 7,
+          "delay": 450,
+          "radius": 7,
+          "verticalRadius": 3,
+          "center": "forward",
+          "offset": 9
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 7,
+          "delay": 600,
+          "radius": 7,
+          "verticalRadius": 3,
+          "center": "forward",
+          "offset": 9
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 7,
+          "delay": 750,
+          "radius": 7,
+          "verticalRadius": 3,
+          "center": "forward",
+          "offset": 9
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 7,
+          "delay": 900,
+          "radius": 7,
+          "verticalRadius": 3,
+          "center": "forward",
+          "offset": 9
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 7,
+          "delay": 1050,
+          "radius": 7,
+          "verticalRadius": 3,
+          "center": "forward",
+          "offset": 9
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 7,
+          "delay": 1200,
+          "radius": 7,
+          "verticalRadius": 3,
+          "center": "forward",
+          "offset": 9
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 7,
+          "delay": 1350,
+          "radius": 7,
+          "verticalRadius": 3,
+          "center": "forward",
+          "offset": 9
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 7,
+          "delay": 1500,
+          "radius": 7,
+          "verticalRadius": 3,
+          "center": "forward",
+          "offset": 9
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 7,
+          "delay": 1650,
+          "radius": 7,
+          "verticalRadius": 3,
+          "center": "forward",
+          "offset": 9
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 7,
+          "delay": 1800,
+          "radius": 7,
+          "verticalRadius": 3,
+          "center": "forward",
+          "offset": 9
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 7,
+          "delay": 1950,
+          "radius": 7,
+          "verticalRadius": 3,
+          "center": "forward",
+          "offset": 9
+        }
+      ],
+      "notes": "2초간 3틱마다 전방 9블록 위치에서 해당 지점 반경 7블록을 공격합니다. 무작위 분기의 피해 범위와 발사 위치 설정은 동일하며 각 효과 연출이 다릅니다. 세부 첫 타격 시각은 틱에 따라 달라집니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 12,
+          "delay": 500,
+          "radius": 12,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 12,
+          "delay": 1000,
+          "radius": 12,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 12,
+          "delay": 1500,
+          "radius": 12,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 12,
+          "delay": 2000,
+          "radius": 12,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 12,
+          "delay": 2500,
+          "radius": 12,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 12,
+          "delay": 3000,
+          "radius": 12,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 12,
+          "delay": 3500,
+          "radius": 12,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 12,
+          "delay": 4000,
+          "radius": 12,
+          "verticalRadius": 5
+        }
+      ],
+      "notes": "4초간 10틱마다 반경 12블록을 공격하며 시전자 최대 체력의 10%를 회복합니다. 회복 호출은 적중과 별개입니다. 첫 적용 시각은 서버 공통 틱에 따라 달라집니다."
+    }
+  },
+  "rifts:marevidia": {
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 7,
+          "delay": 900,
+          "radius": 7,
+          "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 8,
+          "delay": 1400,
+          "radius": 8,
+          "verticalRadius": 5,
+          "center": "forward",
+          "offset": 1
+        }
+      ],
+      "motion": [
+        {
+          "delay": 0,
+          "forwardVelocity": 2,
+          "upwardVelocity": 0.3
+        }
+      ],
+      "status": {
+        "label": "신속 III",
+        "ms": 1500,
+        "target": "self",
+        "delay": 900
+      },
+      "notes": "두 투사체의 공격은 접촉 위치를 중심으로 발생합니다. 두 번째 투사체는 적중 약 0.5초 뒤 공격합니다."
+    },
+    "sl": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 6,
+          "delay": 350,
+          "radius": 6,
+          "verticalRadius": 5
+        }
+      ],
+      "notes": "첫 투사체가 닿은 곳을 중심으로 공간 분해가 반경 6/8블록을 오가며 여섯 차례 발동합니다. 별도의 투사체는 적을 밀어내고, 0.35초에 시전자 주변으로 끌어당기는 범위 공격이 있습니다."
+    },
+    "sr": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 18000,
+          "range": 7,
+          "delay": 1000,
+          "radius": 7,
+          "verticalRadius": 4
+        }
+      ],
+      "motion": [
+        {
+          "delay": 0,
+          "forwardVelocity": 4,
+          "upwardVelocity": 0
+        }
+      ],
+      "notes": "첫 투사체의 순간이동 분기는 접촉 위치와 지형에 따라 이동합니다. 이어 범위 피해 투사체, 0.6초의 후속 투사체, 1초의 마무리 베기가 진행됩니다."
+    }
+  },
+  "rifts:primalukis": {
+    "r": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 7,
+          "delay": 0,
+          "radius": 7,
+          "verticalRadius": 5
+        }
+      ],
+      "status": {
+        "label": "저항 II",
+        "ms": 4000,
+        "target": "self"
+      },
+      "notes": "첫 공격이 주변 적을 띄웁니다. 0.25초에 후속 공격을 준비하고 다음에 피해를 주면 반경 7블록 범위 공격을 한 번 추가합니다."
+    },
+    "sl": {
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 7,
+          "delay": 0,
+          "radius": 7,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 10,
+          "delay": 600,
+          "radius": 10,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 8,
+          "delay": 1300,
+          "radius": 8,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 8000,
+          "range": 8,
+          "delay": 1300,
+          "radius": 8,
+          "verticalRadius": 4
+        }
+      ],
+      "motion": [
+        {
+          "delay": 950,
+          "forwardVelocity": 1,
+          "upwardVelocity": 0
+        },
+        {
+          "delay": 1150,
+          "forwardVelocity": -1.5,
+          "upwardVelocity": 0
+        }
+      ],
+      "notes": "첫 타격은 적을 끌어당깁니다. 0.6초에 넓게 베고 1.3초에 마지막 범위를 두 번 타격하도록 설정되어 있습니다."
+    },
+    "sr": {
+      "hits": [],
+      "status": {
+        "label": "처치 연계 대기",
+        "ms": 15000,
+        "target": "self"
+      },
+      "notes": "15초 안에 적을 처치하면 5초에 한 번씩 끌어당기기와 범위 검격을 발동합니다. 같은 상태에서 체력이 20% 미만일 때 치명타를 받으면 그 피해를 막고 최대 체력의 100%를 회복하며 자신에게 2초 기절을 적용합니다. 이 발동은 상태를 소모합니다."
+    }
+  }
+}
