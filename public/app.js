@@ -2232,9 +2232,10 @@ function loadArena() {
   const modules = arenaModules.map(name => localSite
     ? import('data:text/javascript;charset=utf-8,' + encodeURIComponent(localSite.arenaModules[name]))
     : import(`./arena-${name}.js`));
-  arenaResources = Promise.all([...modules, request('/arena-models.json'), request('/arena-spells.json'), request('/arena-effects.json')])
-    .then(([game, renderer, controls, view, models, spells, effects]) => ({
-      ...game, ...renderer, ...controls, ...view, models, spells, effects,
+  const data = ['models', 'spells', 'effects', 'melee'].map(name => request(`/arena-${name}.json`));
+  arenaResources = Promise.all([...modules, ...data])
+    .then(([game, renderer, controls, view, models, spells, effects, melee]) => ({
+      ...game, ...renderer, ...controls, ...view, models, spells, effects, melee,
     })).catch(error => {
       arenaResources = undefined;
       throw error;
@@ -2321,7 +2322,7 @@ function practicePage(query) {
       const color = hexColor.test(item.nameColor) ? item.nameColor : '#91d7c4';
       closeArena = arena.openTrainingArena({
         name: item.name, color, model: arena.models[key], slots: arenaSlots(skills, arena.spells[key], arena.effects[key], color),
-        escape, ...arena, onClose() {
+        escape, ...arena, meleeProfile: arena.melee[key], onClose() {
           closeArena = undefined;
           if (page.isConnected) launch.focus({ preventScroll: true });
         },

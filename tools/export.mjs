@@ -25,7 +25,7 @@ const [html, css, app, gameDataJson, weaponDataJson, relicDataJson, riftDataJson
 ]);
 const arenaModules = Object.fromEntries(await Promise.all(['game', 'renderer', 'controls', 'ui'].map(async name =>
   [name, await readFile(new URL(`arena-${name}.js`, publicDir), 'utf8')])));
-const arenaData = Object.fromEntries(await Promise.all(['models', 'spells', 'effects'].map(async name => {
+const arenaData = Object.fromEntries(await Promise.all(['models', 'spells', 'effects', 'melee'].map(async name => {
   const path = `/arena-${name}.json`;
   return [path, JSON.parse(await readFile(new URL(path.slice(1), publicDir), 'utf8'))];
 })));

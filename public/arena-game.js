@@ -5,6 +5,7 @@ const ticksPerSecond = 20;
 const protectionTicks = 10;
 const maximumStep = .01;
 const timeTolerance = 1e-7;
+const meleeReach = 3;
 const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
 
 function direction(yaw, pitch = 0) {
@@ -19,18 +20,43 @@ function inAim(origin, target, radius, range, vector) {
   return Math.hypot(...offset.map((value, index) => value - vector[index] * closest)) <= radius;
 }
 
+function meleeContact(origin, dummy, vector) {
+  const bounds = [[dummy.x - .37, dummy.x + .37], [dummy.y + .08, dummy.y + 1.8], [dummy.z - .32, dummy.z + .32]];
+  const position = [origin.x, origin.y, origin.z];
+  let enter = 0;
+  let exit = meleeReach;
+  for (let axis = 0; axis < 3; axis++) {
+    const [low, high] = bounds[axis];
+    const coordinate = position[axis];
+    const component = vector[axis];
+    if (Math.abs(component) < timeTolerance) {
+      if (coordinate < low || coordinate > high) return;
+      continue;
+    }
+    const front = (low - coordinate) / component;
+    const back = (high - coordinate) / component;
+    enter = Math.max(enter, Math.min(front, back));
+    exit = Math.min(exit, Math.max(front, back));
+    if (enter > exit + timeTolerance) return;
+  }
+  return { x: origin.x + enter * vector[0], y: origin.y + enter * vector[1], z: origin.z + enter * vector[2] };
+}
+
 export function hasArenaDamage(spell) {
   const damaging = hit => hit.damage > 0 || hit.landing?.hits?.some(stage => stage.damage > 0);
   return Boolean(spell?.hits?.some(damaging) || spell?.onLandingHits?.some(damaging) || spell?.recall?.damageByStack.length);
 }
 
-export function createArenaWorld(slots, onEvent = () => {}) {
+export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   const commands = new Map(slots.map(slot => [slot.input, slot]));
   const readyAt = new Map();
-  const player = { x: 0, y: eyeHeight, z: -1.5, yaw: 0, pitch: 0 };
+  const startingPose = { x: 0, y: eyeHeight, z: -1.5, yaw: 0, pitch: 0, groundY: 0, gait: 0, moving: false, crouch: false, sprinting: false };
+  const player = { ...startingPose };
+  const oldPose = { ...player };
   const dummy = { x: 0, y: 0, z: 3.1, hp: dummyHealth, maxHp: dummyHealth, hit: 0 };
-  const frame = { player, dummy, effects: [], swing: 0, now: 0, totalDamage: 0, strikes: 0, blocked: 0, protection: 0,
-    status: '', playerStatus: '', marks: 0 };
+  const melee = { strength: 1, inReach: false, canCrit: false, hits: 0 };
+  const frame = { player, dummy, melee, effects: [], swing: 0, now: 0, totalDamage: 0, strikes: 0, blocked: 0, protection: 0,
+    status: '', playerStatus: '', marks: 0, view: 'first' };
   const hits = [];
   const motions = [];
   const selfStatuses = [];
@@ -47,17 +73,29 @@ export function createArenaWorld(slots, onEvent = () => {}) {
   let recall;
   let protectedUntil = 0;
   let lastDamage = 0;
+  let lastMeleeTick = -Infinity;
+  let stepDebt = 0;
+  let pendingJump = false;
+  let plunge;
+  const meleeDamage = Number.isFinite(meleeProfile?.damage) && meleeProfile.damage > 0 ? meleeProfile.damage : 1;
+  const meleeSpeed = Number.isFinite(meleeProfile?.speed) && meleeProfile.speed > 0 ? meleeProfile.speed : 4;
 
   function reset() {
-    Object.assign(player, { x: 0, y: eyeHeight, z: -1.5, yaw: 0, pitch: 0 });
+    Object.assign(player, startingPose);
+    Object.assign(oldPose, startingPose);
+    Object.assign(melee, { strength: 1, inReach: false, canCrit: false, hits: 0 });
     Object.assign(dummy, { hp: dummyHealth, hit: 0 });
     Object.assign(frame, { now: 0, swing: 0, totalDamage: 0, strikes: 0, blocked: 0, protection: 0, status: '', playerStatus: '', marks: 0 });
     frame.effects.length = 0;
     readyAt.clear();
     hits.length = motions.length = selfStatuses.length = projectiles.length = effects.length = 0;
     height = jumpSpeed = targetReturnsAt = statusUntil = protectedUntil = lastDamage = 0;
+    stepDebt = 0;
+    pendingJump = false;
+    lastMeleeTick = -Infinity;
     swingAt = -1;
-    dash = landing = personalStatus = recall = undefined;
+    dash = landing = personalStatus = recall = plunge = undefined;
+    updateMelee();
   }
 
   function move(x, z) {
@@ -84,7 +122,10 @@ export function createArenaWorld(slots, onEvent = () => {}) {
   function relocate(x, z) {
     const from = { ...player };
     move(x, z);
-    if (Math.hypot(player.x - from.x, player.z - from.z) > .45) onEvent({ type: 'warp', from });
+    if (Math.hypot(player.x - from.x, player.z - from.z) > .45) {
+      Object.assign(oldPose, player);
+      onEvent({ type: 'warp', from });
+    }
   }
 
   function targetPoint() {
@@ -120,6 +161,7 @@ export function createArenaWorld(slots, onEvent = () => {}) {
       if (!protectedHit) dummy.hit = 1;
       frame.totalDamage += amount;
       frame.strikes += 1;
+      if (hitspec.melee) melee.hits += 1;
       if (personalStatus?.endsOnDamageDealt) {
         personalStatus = undefined;
         frame.playerStatus = '';
@@ -133,7 +175,8 @@ export function createArenaWorld(slots, onEvent = () => {}) {
         targetReturnsAt = frame.now + 2.5;
         frame.marks = 0;
       }
-      onEvent({ type: 'hit', name: slot.name, amount, hp: dummy.hp, partial: protectedHit });
+      onEvent({ type: 'hit', name: slot.name, amount, hp: dummy.hp, partial: protectedHit,
+        melee: hitspec.melee, critical: hitspec.critical });
     } else if (incoming > 0) {
       frame.blocked += 1;
       onEvent({ type: 'blocked', name: slot.name, remainingTicks: protectedUntil - tick });
@@ -143,6 +186,31 @@ export function createArenaWorld(slots, onEvent = () => {}) {
       frame.status = status.label;
       statusUntil = frame.now + status.ms / 1000;
     }
+  }
+
+  function updateMelee() {
+    melee.strength = clamp((tickAt(frame.now) - lastMeleeTick + .5) * meleeSpeed / ticksPerSecond, 0, 1);
+    const vector = direction(player.yaw, player.pitch);
+    const contact = dummy.hp > 0 ? meleeContact(player, dummy, vector) : undefined;
+    melee.inReach = Boolean(contact);
+    melee.canCrit = melee.inReach && height > .02 && jumpSpeed < 0 && !player.sprinting && melee.strength > .9;
+    const depth = Math.max(meleeReach + .1, Math.hypot(player.x - dummy.x, player.z - dummy.z));
+    frame.aimPoint = contact || { x: player.x + vector[0] * depth, y: player.y + vector[1] * depth, z: player.z + vector[2] * depth };
+    return contact;
+  }
+
+  function useMelee() {
+    const contact = updateMelee();
+    if (!contact) return false;
+    const critical = melee.canCrit;
+    const amount = meleeDamage * (.2 + melee.strength * melee.strength * .8) * (critical ? 1.5 : 1);
+    lastMeleeTick = tickAt(frame.now);
+    swingAt = frame.now;
+    fx(critical ? 'ring' : 'slash', contact, critical ? .79 : .62, critical ? '#ffd48a' : '#d9eee2',
+      critical ? .5 : .27, player.yaw, { style: critical ? 'critical' : 'slash', secondary: critical ? '#f08c43' : '#8eaf9e' });
+    damage({ damage: amount, melee: true, critical }, { name: critical ? '점프 크리티컬' : '일반 평타' });
+    updateMelee();
+    return true;
   }
 
   function fire(hitspec, slot, cast, index, time = frame.now) {
@@ -177,7 +245,9 @@ export function createArenaWorld(slots, onEvent = () => {}) {
     const offsetZ = target.z - origin.z;
     const horizontal = Math.hypot(offsetX, offsetZ);
     // Give the first visible strike its complete pattern and keep closely spaced pulses short.
-    const visualTheme = cast.visualAt === undefined || frame.now - cast.visualAt >= .48 ? theme : undefined;
+    const detailed = cast.visualAt === undefined || frame.now - cast.visualAt >= .48;
+    const visualTheme = detailed && theme?.style === 'arc' && slot.input !== 'l' ? { ...theme, style: 'slash' }
+      : detailed ? theme : undefined;
     cast.visualAt = frame.now;
     let connected;
     if (shape === 'area') {
@@ -205,9 +275,19 @@ export function createArenaWorld(slots, onEvent = () => {}) {
 
   function applyMotion(motion, slot, cast) {
     if (motion.forwardVelocity) dash = { remaining: .19, speed: clamp(motion.forwardVelocity * 18, -34, 34), yaw: cast.yaw };
+    if (motion.drop && height > 0) {
+      plunge = { from: height, at: frame.now, duration: clamp((motion.dropMs || 320) / 1000, .12, .8) };
+      jumpSpeed = -.1;
+      return;
+    }
     if (motion.upwardVelocity) {
+      plunge = undefined;
       jumpSpeed = clamp(motion.upwardVelocity * 9, -18, 14);
-      if (jumpSpeed > 0 && slot.spell?.onLandingHits?.length) landing = { slot, cast };
+      if (jumpSpeed > 0 && slot.spell?.onLandingHits?.length) {
+        landing = { slot, cast };
+        fx('ring', { x: player.x, y: .05, z: player.z }, 1.65, slot.color, .47, cast.yaw,
+          { style: 'pillar', color: slot.effect?.color, secondary: slot.effect?.secondary });
+      }
     }
   }
 
@@ -217,6 +297,7 @@ export function createArenaWorld(slots, onEvent = () => {}) {
   }
 
   function use(input) {
+    if (input === 'l' && useMelee()) return;
     const slot = commands.get(input);
     if (!slot) return;
     const remaining = cooldown(input);
@@ -327,9 +408,15 @@ export function createArenaWorld(slots, onEvent = () => {}) {
   }
 
   function step(delta, input, jump) {
+    Object.assign(oldPose, player);
     frame.now += delta;
+    const beforeX = player.x;
+    const beforeZ = player.z;
     const length = Math.max(1, Math.hypot(input.forward, input.strafe));
-    const speed = (input.crouch ? 2.0 : 4.7) * (recall ? 1.4 : 1) * delta / length;
+    player.crouch = Boolean(input.crouch);
+    player.sprinting = Boolean(input.sprint && input.forward > 0 && !player.crouch);
+    const walkingSpeed = player.crouch ? 1.3 : player.sprinting ? 5.612 : 4.317;
+    const speed = walkingSpeed * (recall ? 1.4 : 1) * delta / length;
     let dx = speed * (Math.sin(player.yaw) * input.forward + Math.cos(player.yaw) * input.strafe);
     let dz = speed * (Math.cos(player.yaw) * input.forward - Math.sin(player.yaw) * input.strafe);
     if (dash?.remaining > 0) {
@@ -338,16 +425,29 @@ export function createArenaWorld(slots, onEvent = () => {}) {
       dx += distance * Math.sin(dash.yaw);
       dz += distance * Math.cos(dash.yaw);
     }
-    if (jump && height === 0) jumpSpeed = 5.35;
-    if (height > 0 || jumpSpeed > 0) {
+    if (plunge) {
+      const phase = clamp((frame.now - plunge.at) / plunge.duration, 0, 1);
+      height = plunge.from * (1 - phase * phase);
+      jumpSpeed = -2 * plunge.from * phase / plunge.duration;
+      if (phase === 1) {
+        plunge = undefined;
+        height = jumpSpeed = 0;
+      }
+    } else if (jump || height > 0 || jumpSpeed > 0) {
+      if (jump && height === 0 && !jumpSpeed) jumpSpeed = 6.2;
       height = Math.max(0, height + jumpSpeed * delta);
       jumpSpeed -= 15.5 * delta;
       if (!height) jumpSpeed = 0;
     }
-    const stance = input.crouch ? eyeHeight - .34 : eyeHeight;
-    player.y += (stance + height - player.y) * Math.min(1, delta * 19);
-    if (Math.abs(player.y - stance - height) < timeTolerance) player.y = stance + height;
+    const stance = player.crouch ? eyeHeight - .34 : eyeHeight;
+    const eyeOffset = player.y - player.groundY;
+    player.groundY = height;
+    const newOffset = eyeOffset + (stance - eyeOffset) * Math.min(1, delta * 19);
+    player.y = height + (Math.abs(newOffset - stance) < timeTolerance ? stance : newOffset);
     move(player.x + dx, player.z + dz);
+    const movement = Math.hypot(player.x - beforeX, player.z - beforeZ);
+    player.moving = movement > timeTolerance;
+    if (player.moving && !height) player.gait = (player.gait + movement * 5.2) % (Math.PI * 2);
 
     if (targetReturnsAt && frame.now >= targetReturnsAt) {
       targetReturnsAt = 0;
@@ -380,6 +480,9 @@ export function createArenaWorld(slots, onEvent = () => {}) {
     if (landing && !height && jumpSpeed === 0) {
       const { slot, cast } = landing;
       landing = undefined;
+      swingAt = frame.now;
+      fx('ring', { x: player.x, y: .075, z: player.z }, Math.min(8, slot.spell.onLandingHits[0].range || 4),
+        slot.color, .72, cast.yaw, { style: 'slam', color: slot.effect?.color, secondary: slot.effect?.secondary });
       scheduleHits(slot.spell.onLandingHits, slot, cast);
     }
     while (hits[0]?.at <= frame.now + timeTolerance) {
@@ -396,11 +499,14 @@ export function createArenaWorld(slots, onEvent = () => {}) {
 
   function advance(delta, input) {
     look(input.yaw, input.pitch);
-    if (delta > 0) {
-      const steps = Math.ceil(delta / maximumStep - timeTolerance) || 1;
-      const part = delta / steps;
-      for (let index = 0; index < steps; index++) step(part, input, index === 0 && input.jump);
+    stepDebt += Math.max(0, delta);
+    pendingJump ||= Boolean(input.jump);
+    while (stepDebt + timeTolerance >= maximumStep) {
+      step(maximumStep, input, pendingJump);
+      pendingJump = false;
+      stepDebt = Math.max(0, stepDebt - maximumStep);
     }
+    updateMelee();
     frame.swing = Math.max(0, 1 - (frame.now - swingAt) / .23);
     frame.protection = Math.max(0, protectedUntil - tickAt(frame.now));
     frame.effects.length = 0;
@@ -415,10 +521,19 @@ export function createArenaWorld(slots, onEvent = () => {}) {
     frame.effects.push(...projectiles);
   }
 
+  function presentationPlayer(output) {
+    const alpha = clamp(stepDebt / maximumStep, 0, 1);
+    Object.assign(output, player);
+    for (const axis of ['x', 'y', 'z', 'groundY']) output[axis] = oldPose[axis] + (player[axis] - oldPose[axis]) * alpha;
+    const stride = (player.gait - oldPose.gait + Math.PI * 2) % (Math.PI * 2);
+    output.gait = (oldPose.gait + stride * alpha) % (Math.PI * 2);
+    return output;
+  }
+
   function cooldown(input) {
     const remaining = (readyAt.get(input) || 0) - frame.now;
     return remaining > timeTolerance ? remaining : 0;
   }
 
-  return { frame, advance, look, use, reset, cooldown };
+  return { frame, advance, look, use, reset, cooldown, presentationPlayer };
 }

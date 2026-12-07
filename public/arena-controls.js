@@ -1,19 +1,23 @@
 const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
 const arrows = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 const shifts = new Set(['ShiftLeft', 'ShiftRight']);
+const controlKeys = new Set(['ControlLeft', 'ControlRight']);
 const heldActions = new Set(['forward', 'back', 'left', 'right', 'crouch']);
 const spellActions = new Set(['l', 'r', 'ss', 'sl', 'sr']);
 const mouseSensitivity = 0.0024;
 const pointerWarpWindow = 80;
 const shiftTapTime = 260;
 const shiftGapTime = 300;
+const sprintTapTime = 350;
 
-export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus }) {
+export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus, onView }) {
   const doc = canvas.ownerDocument;
   const view = doc.defaultView;
-  const controls = canvas.closest('dialog') || canvas.parentElement;
+  const dialog = canvas.closest('dialog');
+  const controls = dialog || canvas.parentElement;
+  const sprintButton = controls?.querySelector('[data-arena-input="sprint"]');
   const listeners = new AbortController();
-  const input = { forward: 0, strafe: 0, crouch: false, jump: false, yaw: 0, pitch: 0 };
+  const input = { forward: 0, strafe: 0, crouch: false, sprint: false, jump: false, yaw: 0, pitch: 0 };
   const keys = new Set();
   const holds = new Map();
   const tabIndex = canvas.getAttribute('tabindex');
@@ -24,7 +28,7 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus }
   let active = false;
   let disposed = false;
   let mode;
-  let lockPending = false;
+  let lockPending;
   let drag;
   let ignoreWarpUntil = 0;
   let arrowFrame = 0;
@@ -33,6 +37,9 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus }
   let shiftStarted = 0;
   let doubleShift = false;
   let shiftUsed = false;
+  let forwardTapUntil = 0;
+  let keySprint = false;
+  let touchSprint = false;
 
   function listen(target, name, handler) {
     target?.addEventListener(name, handler, { signal: listeners.signal });
@@ -47,12 +54,22 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus }
   const locked = () => doc.pointerLockElement === canvas;
   const ownsFocus = () => canvas === doc.activeElement && doc.hasFocus() && !doc.hidden;
   const holdingShift = () => keys.has('ShiftLeft') || keys.has('ShiftRight');
+  const holdingControl = () => keys.has('ControlLeft') || keys.has('ControlRight');
   const held = (key, action) => keys.has(key) || [...holds.values()].includes(action);
 
   function updateMovement() {
     input.forward = Number(held('KeyW', 'forward')) - Number(held('KeyS', 'back'));
     input.strafe = Number(held('KeyD', 'right')) - Number(held('KeyA', 'left'));
     input.crouch = holdingShift() || [...holds.values()].includes('crouch');
+    if (input.forward <= 0 || input.crouch) keySprint = false;
+    if (input.crouch) forwardTapUntil = 0;
+    input.sprint = input.forward > 0 && !input.crouch && (keySprint || touchSprint || holdingControl());
+  }
+
+  function setTouchSprint(enabled) {
+    touchSprint = enabled;
+    sprintButton?.setAttribute('aria-pressed', String(enabled));
+    updateMovement();
   }
 
   function stopArrows() {
@@ -83,12 +100,15 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus }
     shiftStarted = 0;
     doubleShift = false;
     shiftUsed = false;
+    forwardTapUntil = 0;
+    keySprint = false;
     updateMovement();
   }
 
   function clearInput() {
     holds.clear();
     drag = undefined;
+    setTouchSprint(false);
     clearKeys();
     input.jump = false;
     input.yaw = 0;
@@ -108,17 +128,33 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus }
     if (!active) return;
     active = false;
     const exitLock = locked() || lockPending;
-    lockPending = false;
+    lockPending = undefined;
     clearInput();
     if (exitLock) doc.exitPointerLock?.();
     report('paused');
     onPause?.(reason);
   }
 
-  function lockFailed() {
-    if (!lockPending) return;
-    lockPending = false;
-    if (active) report('drag');
+  function requestLock(request, unadjusted) {
+    function failed(error) {
+      if (!active || lockPending !== request) return;
+      if (unadjusted && (error?.name === 'NotSupportedError' || error?.name === 'TypeError')) {
+        requestLock(request, false);
+      } else {
+        lockPending = undefined;
+        report('drag');
+      }
+    }
+
+    try {
+      const result = unadjusted ? canvas.requestPointerLock({ unadjustedMovement: true }) : canvas.requestPointerLock();
+      request.usesPromise = Boolean(result?.then);
+      result?.then(() => {
+        if ((!active || disposed) && locked()) doc.exitPointerLock?.();
+      }, failed);
+    } catch (error) {
+      failed(error);
+    }
   }
 
   function start(preferLock) {
@@ -129,15 +165,9 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus }
     if (locked()) {
       report('locked');
     } else if (!lockPending && preferLock && typeof canvas.requestPointerLock === 'function') {
-      lockPending = true;
+      lockPending = { usesPromise: false };
       report('requesting');
-      try {
-        canvas.requestPointerLock()?.then(() => {
-          if ((!active || disposed) && locked()) doc.exitPointerLock?.();
-        }, lockFailed);
-      } catch {
-        lockFailed();
-      }
+      requestLock(lockPending, true);
     } else if (!lockPending) {
       report('drag');
     }
@@ -163,7 +193,7 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus }
 
   listen(doc, 'pointerlockchange', () => {
     if (locked()) {
-      lockPending = false;
+      lockPending = undefined;
       if (!active) doc.exitPointerLock?.();
       else {
         drag = undefined;
@@ -174,7 +204,11 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus }
       pause('unlock');
     }
   });
-  listen(doc, 'pointerlockerror', lockFailed);
+  listen(doc, 'pointerlockerror', () => {
+    if (!lockPending || lockPending.usesPromise) return;
+    lockPending = undefined;
+    if (active) report('drag');
+  });
   listen(doc, 'fullscreenchange', resyncAim);
   listen(view, 'resize', resyncAim);
   listen(view.visualViewport, 'resize', resyncAim);
@@ -187,13 +221,21 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus }
 
   listen(doc, 'keydown', event => {
     const { code } = event;
-    if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.isComposing || event.metaKey || event.altKey) return;
+    const canvasFocused = ownsFocus();
+    const viewKey = (code === 'F5' && (canvasFocused || dialog?.contains(doc.activeElement))) || (code === 'KeyV' && canvasFocused);
+    if (onView && viewKey && !event.ctrlKey) {
+      event.preventDefault();
+      if (!event.repeat) onView();
+      return;
+    }
+    if (event.ctrlKey && !movement.has(code) && !controlKeys.has(code)) return;
     if (active && code === 'Escape' && (ownsFocus() || controls?.contains(doc.activeElement))) {
       event.preventDefault();
       pause('escape');
       return;
     }
-    if (!ownsFocus()) return;
+    if (!canvasFocused) return;
     if (!active) {
       if (code === 'Enter' || code === 'Space') {
         event.preventDefault();
@@ -201,7 +243,7 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus }
       }
       return;
     }
-    if (!movement.has(code) && !arrows.has(code) && !shifts.has(code) && code !== 'Space' && code !== 'KeyT') return;
+    if (!movement.has(code) && !arrows.has(code) && !shifts.has(code) && !controlKeys.has(code) && code !== 'Space' && code !== 'KeyT') return;
     event.preventDefault();
     if (event.repeat || keys.has(code)) return;
     if (shifts.has(code) && !holdingShift()) {
@@ -210,6 +252,12 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus }
       shiftUsed = false;
       lastShiftTap = -Infinity;
     }
+    if (code === 'KeyW') {
+      const now = view.performance.now();
+      keySprint = event.ctrlKey || now < forwardTapUntil;
+      forwardTapUntil = keySprint ? 0 : now + sprintTapTime;
+    }
+    if (controlKeys.has(code) && keys.has('KeyW')) keySprint = true;
     keys.add(code);
     updateMovement();
     if (code === 'Space') input.jump = true;
@@ -311,6 +359,11 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus }
       pause('button');
     } else if (action === 'reset') {
       reset();
+    } else if (action === 'view') {
+      onView?.();
+    } else if (action === 'sprint') {
+      if (!active) start(false);
+      setTouchSprint(!touchSprint);
     } else if (action === 'jump' || spellActions.has(action)) {
       if (!active) start(false);
       if (action === 'jump') input.jump = true;
@@ -338,6 +391,7 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus }
     if (button && event.detail === 0) tapAction(button.dataset.arenaInput);
   });
 
+  sprintButton?.setAttribute('aria-pressed', 'false');
   report('ready');
   return {
     input,
@@ -347,7 +401,7 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus }
       disposed = true;
       active = false;
       const exitLock = locked() || lockPending;
-      lockPending = false;
+      lockPending = undefined;
       listeners.abort();
       clearInput();
       if (exitLock) doc.exitPointerLock?.();

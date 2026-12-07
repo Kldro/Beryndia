@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createArenaWorld } from '../public/arena-game.js';
+import spells from '../public/arena-spells.json' with { type: 'json' };
 
 const idle = { forward: 0, strafe: 0, crouch: false, jump: false, yaw: 0, pitch: 0 };
 
@@ -66,4 +67,79 @@ test('held movement travels the same distance through a slow presentation frame'
   for (let index = 0; index < 12; index++) normal.advance(.02, walking);
   slow.advance(.24, walking);
   assert.ok(Math.abs(normal.frame.player.z - slow.frame.player.z) < .0001);
+});
+
+test('sprinting changes forward speed and crouch takes precedence', () => {
+  const running = { ...idle, forward: 1, sprint: true };
+  const world = trainingWorld([]);
+  world.advance(.30, running);
+  assert.ok(world.frame.player.sprinting && world.frame.player.z > .17);
+  const before = world.frame.player.z;
+  world.advance(.20, { ...running, crouch: true });
+  assert.ok(!world.frame.player.sprinting && world.frame.player.crouch);
+  assert.ok(Math.abs(world.frame.player.z - before - .26) < .001);
+});
+
+test('three-block eye ray chooses melee even while the left skill is cooling down', () => {
+  const hits = [{ delay: 0, damage: 100, shape: 'area', range: 6 }];
+  const world = createArenaWorld([{ input: 'l', name: '좌클릭 주문', spell: { hits }, cooldown: 4 }], () => {}, { damage: 4, speed: 1.6 });
+  world.use('l');
+  assert.equal(world.frame.totalDamage, 100);
+  world.advance(.6, idle);
+  world.frame.player.z = world.frame.dummy.z - .32 - 3;
+  world.use('l');
+  assert.equal(world.frame.melee.hits, 1);
+  assert.equal(world.frame.totalDamage, 104);
+  assert.ok(world.cooldown('l') > 3);
+  world.advance(.6, idle);
+  world.frame.player.z -= .02;
+  world.use('l');
+  assert.equal(world.frame.melee.hits, 1);
+  assert.equal(world.frame.totalDamage, 104);
+});
+
+test('a falling charged melee crit deals 1.5x while ascent and sprinting use ordinary damage', () => {
+  function hitAfterJump(elapsed, sprint = false) {
+    const world = createArenaWorld([], () => {}, { damage: 4, speed: 1.6 });
+    world.frame.player.z = world.frame.dummy.z - 1.6;
+    world.advance(.01, { ...idle, jump: true });
+    world.advance(elapsed, idle);
+    if (sprint) world.advance(.01, { ...idle, forward: 1, sprint: true });
+    world.look(0, -.55);
+    world.use('l');
+    return world.frame.totalDamage;
+  }
+  assert.equal(hitAfterJump(.48), 6);
+  assert.equal(hitAfterJump(.18), 4);
+  assert.equal(hitAfterJump(.48, true), 4);
+});
+
+test('an aerial sword smash damages the dummy on ground contact', () => {
+  const spell = spells['weapons:beryndia-sword'].ss;
+  const world = createArenaWorld([{ input: 'ss', name: '베르디아의 검', cooldown: 3, spell }]);
+  world.use('ss');
+  world.advance(.5, idle);
+  assert.ok(world.frame.player.groundY > 3);
+  assert.equal(world.frame.totalDamage, 0);
+  const height = world.frame.player.groundY;
+  world.advance(.4, idle);
+  assert.ok(world.frame.player.groundY < height && world.frame.player.groundY > 0);
+  assert.equal(world.frame.totalDamage, 0);
+  world.advance(.12, idle);
+  assert.equal(world.frame.player.groundY, 0);
+  assert.equal(world.frame.totalDamage, 15000);
+  assert.ok(world.frame.effects.some(effect => effect.style === 'slam'));
+});
+
+test('presentation interpolates fractional movement without stepping the combat clock', () => {
+  const world = trainingWorld([]);
+  const walking = { ...idle, forward: 1 };
+  const start = world.frame.player.z;
+  world.advance(.014, walking);
+  const first = world.presentationPlayer({}).z;
+  assert.ok(first > start && first < world.frame.player.z);
+  world.advance(.004, walking);
+  assert.equal(world.frame.now, .01);
+  assert.ok(world.presentationPlayer({}).z > first);
+  assert.ok(world.presentationPlayer({}).z < world.frame.player.z);
 });

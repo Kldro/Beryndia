@@ -372,6 +372,50 @@ function trainingDummy() {
   return mesh;
 }
 
+function arenaFighter(accent) {
+  const body = [];
+  const arm = [];
+  const leg = [];
+  const cloth = mix('#233747', accent, .27);
+  const trim = mix('#a78651', accent, .13);
+  box(body, -.214, .73, -.13, .214, 1.31, .15, cloth);
+  box(body, -.225, .69, -.15, .225, .79, .17, '#5b4738');
+  box(body, -.088, .705, .173, .088, .78, .194, trim);
+  box(body, -.19, 1.125, .118, .19, 1.29, .18, '#526777');
+  box(body, -.12, 1.29, -.10, .12, 1.44, .11, '#394956');
+  column(body, 0, 0, 1.39, 1.71, .154, .167, '#a8896a', 8);
+  column(body, 0, -.005, 1.61, 1.78, .20, .17, '#324759', 8);
+  column(body, 0, -.005, 1.78, 1.87, .17, .09, '#4c6774', 8);
+  box(body, -.154, 1.592, .139, .154, 1.625, .181, trim);
+  for (const side of [-1, 1]) {
+    const x = .063 * side;
+    box(body, x - .021, 1.546, .139, x + .021, 1.571, .159, '#1d2730');
+    box(body, .202 * side - .071, 1.202, -.125, .202 * side + .071, 1.33, .133, '#657b81');
+  }
+  // A tasselled half-cloak and a brass back badge keep the silhouette legible from behind.
+  const cloakLeft = [-.182, 1.29, -.154];
+  const cloakRight = [.182, 1.29, -.154];
+  const bottomLeft = [-.242, .58, -.248];
+  const bottomRight = [.239, .68, -.232];
+  quad(body, cloakLeft, cloakRight, bottomRight, bottomLeft, mix(cloth, '#171f2a', .34));
+  quad(body, bottomLeft, bottomRight, [.236, .646, -.237], [-.238, .547, -.252], trim);
+  const crest = [[0, 1.177, -.179], [.096, 1.074, -.193], [0, .939, -.207], [-.096, 1.061, -.193]];
+  quad(body, ...crest, trim);
+  quad(body, [0, 1.138, -.185], [.063, 1.064, -.198], [0, .982, -.205], [-.063, 1.062, -.197], '#343f4c');
+
+  box(arm, -.081, -.344, -.088, .081, .055, .088, cloth);
+  box(arm, -.121, -.128, -.108, .109, .045, .112, '#5c737a');
+  box(arm, -.098, -.161, -.099, .091, -.125, .102, trim);
+  box(arm, -.089, -.413, -.088, .091, -.31, .105, '#735c43');
+  box(arm, -.071, -.463, -.059, .076, -.394, .083, '#a98366');
+
+  box(leg, -.099, -.66, -.103, .099, .016, .097, '#344451');
+  box(leg, -.109, -.421, .072, .109, -.308, .12, '#586b74');
+  box(leg, -.103, -.698, -.099, .103, -.615, .121, '#735d47');
+  box(leg, -.115, -.746, -.123, .115, -.667, .178, '#443d36');
+  return { body, arm, leg };
+}
+
 function heldGear(weapon) {
   if (weaponMeshes.has(weapon)) return weaponMeshes.get(weapon);
   const mesh = [];
@@ -424,7 +468,8 @@ function heldGear(weapon) {
       box(mesh, x0 - x, y0 - y, z0 - z, x1 - x, y1 - y, z1 - z, color, 1, false, hiddenFaces[index]);
     }
   }
-  // The layered glove is drawn around the model's grip point.
+  const gearCount = mesh.length / 7;
+  // The layered glove is drawn around the model's grip point in the first-person view.
   box(mesh, -.062, -.072, -.071, .098, .055, .078, '#967058');
   for (let joint = 0; joint < 3; joint++) {
     const y = -.043 + joint * .035;
@@ -435,12 +480,13 @@ function heldGear(weapon) {
   box(mesh, .070, -.35, -.085, .234, -.191, .083, '#2e4145');
   box(mesh, .092, -.51, -.096, .267, -.318, .095, '#344e50');
   box(mesh, .065, -.329, -.09, .236, -.291, .095, '#b39968');
-  const data = new Float32Array(mesh);
-  if (Array.isArray(weapon)) weaponMeshes.set(weapon, data);
-  return data;
+  const result = { vertices: new Float32Array(mesh), gearCount };
+  if (Array.isArray(weapon)) weaponMeshes.set(weapon, result);
+  return result;
 }
 
-const effectStyles = ['arc', 'halo', 'spiral', 'pillar', 'burst', 'orb', 'bolt'];
+const effectStyles = ['arc', 'halo', 'spiral', 'pillar', 'burst', 'orb', 'bolt', 'slash', 'critical', 'slam'];
+const radialEffects = new Set(['halo', 'pillar', 'spiral', 'burst', 'slam', 'critical']);
 const effectMeshes = new Map();
 const tint = intensity => [intensity, intensity, intensity];
 
@@ -450,18 +496,20 @@ function makeEffectMesh(style) {
   const rest = tint(.27);
   const core = tint(1);
 
-  if (style === 'arc') {
+  if (style === 'arc' || style === 'slash') {
+    const melee = style === 'slash';
     const point = (progress, inset) => {
-      const angle = .87 - progress * 3.42;
+      const angle = .87 - progress * (melee ? 2.92 : 3.42);
       const bulge = Math.sin(progress * Math.PI);
       const reach = 1 - inset * (.30 + .58 * bulge);
-      return [Math.cos(angle) * reach, Math.sin(angle) * reach * .42, (bulge * .42 + .15)];
+      return [Math.cos(angle) * reach, Math.sin(angle) * reach * .42, (bulge * .42 + .15) * (melee ? 1.2 : 1)];
     };
     for (let segment = 0; segment < 20; segment++) {
       const a = segment / 20;
       const b = (segment + 1) / 20;
       const alpha = .28 + .70 * Math.sin((a + b) / 2 * Math.PI);
       quad(mesh, point(a, 0), point(a, .12), point(b, .12), point(b, 0), edge, alpha);
+      if (melee) quad(mesh, point(a, .013), point(a, .068), point(b, .068), point(b, .013), core, alpha);
       quad(mesh, point(a, .12), point(a, .36), point(b, .36), point(b, .12), rest, alpha * .57);
       if (segment % 3 === 1) {
         triangle(mesh, point(a, .4), point(b, .34), point(a + .07, .7), core, .54);
@@ -501,6 +549,27 @@ function makeEffectMesh(style) {
         quad(mesh, spiral(a, turn, 0), spiral(a, turn, .048), spiral(b, turn, .048), spiral(b, turn, 0),
           edge, .26 + .61 * Math.sin(((a + b) / 2) * Math.PI));
       }
+    }
+  } else if (style === 'slam') {
+    flatRing(mesh, 0, .017, 0, 1, .948, core, .93, 40);
+    flatRing(mesh, 0, .021, 0, .93, .865, edge, .68, 38);
+    flatRing(mesh, 0, .028, 0, .535, .515, rest, .75, 28);
+    for (let index = 0; index < 12; index++) {
+      const theta = TAU * index / 12;
+      const shard = (r, y, shift = 0) => [Math.cos(theta + shift) * r, y, Math.sin(theta + shift) * r];
+      const ridge = .18 + seed(index, 27) * .63;
+      triangle(mesh, shard(.44, .016, -.07), shard(.44, .016, .07), shard(.78, ridge), edge, .84);
+      triangle(mesh, shard(.43, .018), shard(.78, ridge), shard(.9, .025, .02), core, .67);
+      triangle(mesh, shard(.91, .019, -.09), shard(.96, .025, .1), shard(.97, .085 + ridge * .4), rest, .55);
+    }
+  } else if (style === 'critical') {
+    for (let index = 0; index < 8; index++) {
+      const angle = TAU * index / 8;
+      const y = seed(index, 34) * .73 - .12;
+      const ray = (r, rise, offset = 0) => [r * Math.cos(angle + offset), y + rise, r * Math.sin(angle + offset)];
+      triangle(mesh, ray(.25, -.10, -.22), ray(.28, .02, .15), ray(.96, .23), core, .94);
+      triangle(mesh, ray(.25, -.10, -.22), ray(.96, .23), ray(.47, .04), edge, .86);
+      triangle(mesh, ray(.62, .4, .22), ray(.73, .48, .20), ray(.81, .57, .32), core, .65);
     }
   } else if (style === 'burst') {
     flatRing(mesh, 0, .024, 0, .83, .76, edge, .63, 28);
@@ -694,6 +763,80 @@ function camera(player) {
   };
 }
 
+function cameraObstacle(player, offset, dummy) {
+  const length = Math.hypot(offset.x, offset.z);
+  const along = clamp(((dummy.x - player.x) * offset.x + (dummy.z - player.z) * offset.z) / (length * length), 0, 1);
+  const separation = Math.hypot(player.x + offset.x * along - dummy.x, player.z + offset.z * along - dummy.z);
+  const elevation = player.y + offset.y * along - dummy.y;
+  const smooth = value => {
+    const t = clamp(value, 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  // A soft margin starts retracting before the boom crosses the dummy's silhouette.
+  const influence = (1 - smooth((separation - .61) / .49)) *
+    (1 - smooth((elevation - 1.90) / .52)) * smooth(along * 16);
+  const distance = Math.sqrt(Math.max(0, .72 * .72 - separation * separation)) / length;
+  return 1 - (1 - Math.max(0, along - distance - .042)) * influence;
+}
+
+function chaseOffset(player, dummy) {
+  const yaw = player.yaw || 0;
+  const sin = Math.sin(yaw);
+  const cos = Math.cos(yaw);
+  const pitch = player.pitch || 0;
+  const distance = 3.92 - Math.abs(Math.sin(pitch)) * .55;
+  const offset = {
+    x: -sin * distance + cos * .86,
+    y: clamp(.84 - 2.30 * Math.sin(pitch), -.32, 2.42),
+    z: -cos * distance - sin * .86,
+  };
+  const limit = (position, travel, lower, upper) =>
+    Math.abs(travel) < .00001 ? 1 : ((travel < 0 ? lower : upper) - position) / travel;
+  const clearance = clamp(Math.min(
+    limit(player.x, offset.x, -11.15, 11.15),
+    limit(player.z, offset.z, -5.68, 21.22),
+    limit(player.y, offset.y, .52, Infinity),
+    cameraObstacle(player, offset, dummy),
+  ), 0, 1);
+  return { ...offset, clearance };
+}
+
+function chaseView(player, dummy, offset, length, aimPoint) {
+  const pitch = player.pitch || 0;
+  const yaw = player.yaw || 0;
+  const horizontal = Math.cos(pitch);
+  const forward = [Math.sin(yaw) * horizontal, Math.sin(pitch), Math.cos(yaw) * horizontal];
+  const distance = clamp(
+    (dummy.x - player.x) * forward[0] + (dummy.y + 1.04 - player.y) * forward[1] + (dummy.z - player.z) * forward[2],
+    2.7, 16,
+  );
+  // Looking at the attack ray where the dummy stands keeps the centered sight usable from the shoulder.
+  const focus = aimPoint && [aimPoint.x, aimPoint.y, aimPoint.z].every(Number.isFinite) ? aimPoint : {
+    x: player.x + forward[0] * distance,
+    y: player.y + forward[1] * distance,
+    z: player.z + forward[2] * distance,
+  };
+  const x = player.x + offset.x * length;
+  const y = player.y + offset.y * length;
+  const z = player.z + offset.z * length;
+  return camera({
+    x, y, z,
+    yaw: Math.atan2(focus.x - x, focus.z - z),
+    pitch: Math.atan2(focus.y - y, Math.hypot(focus.x - x, focus.z - z)),
+  });
+}
+
+function worldPose(x, y, z, yaw, height = 1) {
+  const cos = Math.cos(yaw);
+  const sin = Math.sin(yaw);
+  return new Float32Array([
+    cos, 0, -sin, 0,
+    0, height, 0, 0,
+    sin, 0, cos, 0,
+    x, y, z, 1,
+  ]);
+}
+
 function transform(x, y, z, lean, pitch, scale = 1) {
   const c = Math.cos(lean) * scale;
   const s = Math.sin(lean) * scale;
@@ -714,7 +857,7 @@ function meshBuffer(gl, vertices, usage = gl.STATIC_DRAW) {
   return { buffer, count: vertices.length / 7 };
 }
 
-/** Create the first-person renderer for a normalized list of Beryndia weapon boxes. */
+/** Render the courtyard, procedural fighter, and normalized Beryndia weapon boxes. */
 export function createArenaRenderer(canvas, weapon, accent) {
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false, stencil: false });
   if (!gl) throw new Error('WebGL is unavailable for the training arena.');
@@ -760,7 +903,12 @@ export function createArenaRenderer(canvas, weapon, accent) {
   }
   const terrain = meshBuffer(gl, courtyardMesh ||= new Float32Array(courtyard()));
   const dummyMesh = meshBuffer(gl, targetMesh ||= new Float32Array(trainingDummy()));
-  const weaponMesh = meshBuffer(gl, heldGear(weapon));
+  const gear = heldGear(weapon);
+  const weaponMesh = meshBuffer(gl, gear.vertices);
+  const fighter = arenaFighter(accent);
+  const fighterMeshes = {
+    body: meshBuffer(gl, fighter.body), arm: meshBuffer(gl, fighter.arm), leg: meshBuffer(gl, fighter.leg),
+  };
   const shadow = [];
   flatRing(shadow, 0, .013, 0, .46, .21, SHADE, .18, 24);
   flatRing(shadow, 0, .014, 0, .39, 0, SHADE, .27, 24);
@@ -802,6 +950,12 @@ export function createArenaRenderer(canvas, weapon, accent) {
   let lastDraw = 0;
   let slowFrames = 0;
   let fastFrames = 0;
+  let chaseLength = 0;
+  let cameraTime = 0;
+  let strideTime = 0;
+  let lastFighter;
+  let stepPhase = 0;
+  let stepWeight = 0;
 
   gl.clearDepth(1);
   gl.depthFunc(gl.LEQUAL);
@@ -878,7 +1032,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     gl.depthMask(true);
   }
 
-  function drawMesh(mesh, transformMatrix, overlay = clearTint) {
+  function drawMesh(mesh, transformMatrix, overlay = clearTint, count = mesh.count) {
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
     gl.enableVertexAttribArray(position);
     gl.enableVertexAttribArray(color);
@@ -886,7 +1040,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     gl.vertexAttribPointer(color, 4, gl.FLOAT, false, 28, 12);
     gl.uniformMatrix4fv(matrix, false, transformMatrix);
     gl.uniform4fv(tintUniform, overlay);
-    gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+    gl.drawArrays(gl.TRIANGLES, 0, count);
   }
 
   function queueEffect(effect, gentle) {
@@ -898,9 +1052,10 @@ export function createArenaRenderer(canvas, weapon, accent) {
     const pool = pools.get(style);
     if (pool.count >= maxEffects) return false;
     const progress = 1 - life;
-    const radial = style === 'halo' || style === 'pillar' || style === 'spiral' || style === 'burst';
+    const radial = radialEffects.has(style);
     const radius = clamp(effect.radius || (projectile ? .22 : .8), .075, projectile ? .62 : 8);
-    const grow = gentle || projectile ? 1 : radial ? .79 + progress * .23 : .95 + progress * .05;
+    const grow = gentle || projectile ? 1 : style === 'slam' ? .48 + .61 * Math.sqrt(progress) :
+      radial ? .79 + progress * .23 : .95 + progress * .05;
     const height = style === 'pillar' || style === 'spiral' ? Math.min(3.1, .8 + radius * .43) : radius;
     const yaw = (effect.yaw || 0) + (!gentle && style === 'spiral' ? progress * 1.45 : 0);
     const pitch = projectile && effect.vector ? Math.asin(clamp(effect.vector[1], -1, 1)) : 0;
@@ -924,7 +1079,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     return true;
   }
 
-  function drawSceneEffects(frame, worldCamera, gentle) {
+  function drawSceneEffects(frame, worldCamera, gentle, showFighter) {
     for (const pool of pools.values()) pool.count = 0;
     const { dummy, effects = [] } = frame;
     let queued = 0;
@@ -941,6 +1096,10 @@ export function createArenaRenderer(canvas, weapon, accent) {
     gl.depthMask(false);
     beginWorld();
     drawMesh(shadowBuffer, multiply(worldCamera, transform(dummy.x, dummy.y, dummy.z, 0, 0)));
+    if (showFighter) {
+      const { x, z } = frame.player;
+      drawMesh(shadowBuffer, multiply(worldCamera, transform(x, .008, z, 0, 0, .82)));
+    }
     if (queued) {
       gl.useProgram(effectsProgram);
       gl.uniformMatrix4fv(effectsMatrix, false, worldCamera);
@@ -994,13 +1153,68 @@ export function createArenaRenderer(canvas, weapon, accent) {
     return multiply(gunProjection, transform(side, bottom, reach, .27 + arc * .94, .34 + arc * .43, scale));
   }
 
+  function cameraPose(frame, time, gentle) {
+    const dt = cameraTime ? clamp((time - cameraTime) / 1000, 0, .05) : .016;
+    cameraTime = time;
+    const third = frame.view === 'third';
+    if (!third && !chaseLength) return { showFighter: false };
+    const offset = chaseOffset(frame.player, frame.dummy);
+    const goal = third ? offset.clearance : 0;
+    if (gentle || frame.instantView) {
+      chaseLength = goal;
+    } else {
+      chaseLength += (goal - chaseLength) * (1 - Math.exp(-dt * 19));
+      // Retract before touching masonry and ease out when the view has room.
+      chaseLength = Math.min(chaseLength, offset.clearance);
+      if (Math.abs(goal - chaseLength) < .008) chaseLength = goal;
+    }
+    return {
+      offset,
+      showFighter: Math.hypot(offset.x, offset.z) * chaseLength > .84,
+    };
+  }
+
+  function fighterStride(player, time, gentle) {
+    const dt = strideTime ? clamp((time - strideTime) / 1000, 0, .06) : .016;
+    strideTime = time;
+    const distance = lastFighter ? Math.hypot(player.x - lastFighter.x, player.z - lastFighter.z) : 0;
+    lastFighter = { x: player.x, z: player.z };
+    const weight = gentle ? 0 : player.moving === undefined ? clamp(distance / Math.max(dt * 4, .015), 0, 1) :
+      player.moving ? 1 : 0;
+    stepPhase = Number.isFinite(player.gait) ? player.gait : (stepPhase + Math.min(distance, .36) * 5.6) % TAU;
+    stepWeight += (weight - stepWeight) * (1 - Math.exp(-dt * 19));
+    if (stepWeight < .006) stepWeight = 0;
+    return Math.sin(stepPhase) * stepWeight * (player.sprinting ? .72 : .51);
+  }
+
+  function drawFighter(player, worldCamera, pace, arc) {
+    const y = Number.isFinite(player.groundY) ? player.groundY : Math.max(0, player.y - (player.crouch ? 1.28 : 1.62));
+    const anchored = multiply(worldCamera, worldPose(player.x, y, player.z, player.yaw || 0, player.crouch ? .83 : 1));
+    drawMesh(fighterMeshes.body, anchored);
+    drawMesh(fighterMeshes.leg, multiply(anchored, transform(-.112, .746, .01, 0, pace)));
+    drawMesh(fighterMeshes.leg, multiply(anchored, transform(.112, .746, .01, 0, -pace)));
+    drawMesh(fighterMeshes.arm, multiply(anchored, transform(-.285, 1.24, .016, -.076, -pace * .78)));
+    const pitch = -.45 - arc * 1.67 + pace * .20;
+    drawMesh(fighterMeshes.arm, multiply(anchored, transform(.29, 1.24, .027, 0, pitch)));
+    if (gear.gearCount) {
+      const gripY = 1.24 - .435 * Math.cos(pitch);
+      const gripZ = .027 - .435 * Math.sin(pitch);
+      const weaponWorld = multiply(anchored, transform(.30, gripY, gripZ, -.52 + arc * 1.58, .21 + arc * .71, .91));
+      drawMesh(weaponMesh, weaponWorld, clearTint, gear.gearCount);
+    }
+  }
+
   function draw(frame) {
     latestFrame = frame;
     if (disposed || gl.isContextLost() || !resize()) return;
     const { player, dummy, swing, effects } = frame;
     const gentle = Boolean(reducedMotion?.matches);
+    const time = performance.now();
+    const shot = cameraPose(frame, time, gentle);
+    const stride = shot.showFighter ? fighterStride(player, time, gentle) : 0;
     if (!swing && !dummy.hit && !effects?.length) {
-      const pose = [player.x, player.y, player.z, player.yaw, player.pitch, dummy.x, dummy.y, dummy.z];
+      const pose = [player.x, player.y, player.z, player.yaw, player.pitch, dummy.x, dummy.y, dummy.z, chaseLength, stride,
+        player.groundY, player.crouch, frame.aimPoint?.x, frame.aimPoint?.y, frame.aimPoint?.z];
       if (restingPose && pose.every((value, index) => value === restingPose[index])) {
         lastDraw = 0;
         return;
@@ -1009,8 +1223,8 @@ export function createArenaRenderer(canvas, weapon, accent) {
     } else {
       restingPose = undefined;
     }
-    sampleRenderTime(performance.now());
-    const cameraBasis = camera(player);
+    sampleRenderTime(time);
+    const cameraBasis = chaseLength ? chaseView(player, dummy, shot.offset, chaseLength, frame.aimPoint) : camera(player);
     const worldCamera = multiply(projection, cameraBasis.matrix);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     beginWorld();
@@ -1021,15 +1235,18 @@ export function createArenaRenderer(canvas, weapon, accent) {
     const dummyModel = transform(dummy.x, dummy.y, dummy.z + recoil * .035, recoil * .045 * wave, gentle ? 0 : recoil * .065);
     hitTint[3] = recoil * (gentle ? .23 : .48);
     drawMesh(dummyMesh, multiply(worldCamera, dummyModel), hitTint);
+    const arc = swing > 0 ? Math.sin((1 - clamp(swing, 0, 1)) * Math.PI) * (gentle ? .27 : 1) : 0;
+    if (shot.showFighter) drawFighter(player, worldCamera, stride, arc);
     drawSky(cameraBasis);
-    drawSceneEffects(frame, worldCamera, gentle);
+    drawSceneEffects(frame, worldCamera, gentle, shot.showFighter);
 
     // Render the held model in camera space, clear of world clipping.
-    gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(world);
-    gl.uniform2f(fog, 16, 40);
-    const arc = swing > 0 ? Math.sin((1 - clamp(swing, 0, 1)) * Math.PI) * (gentle ? .27 : 1) : 0;
-    drawMesh(weaponMesh, arc ? weaponPose(arc) : restingWeapon);
+    if (!shot.showFighter) {
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(world);
+      gl.uniform2f(fog, 16, 40);
+      drawMesh(weaponMesh, arc ? weaponPose(arc) : restingWeapon);
+    }
   }
 
   function dispose() {
@@ -1038,6 +1255,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     observer?.disconnect();
     latestFrame = undefined;
     for (const mesh of [terrain, dummyMesh, weaponMesh, shadowBuffer]) gl.deleteBuffer(mesh.buffer);
+    for (const mesh of Object.values(fighterMeshes)) gl.deleteBuffer(mesh.buffer);
     for (const { mesh } of pools.values()) gl.deleteBuffer(mesh.buffer);
     if (instances) gl.deleteBuffer(instances);
     gl.deleteBuffer(skyBuffer);

@@ -2322,6 +2322,8 @@ body { position: relative; isolation: isolate; }
 }
 
 body:has(.arena-dialog[open]) { overflow: hidden; }
+body:has(.arena-dialog[open]) .site-atmosphere *,
+body:has(.arena-dialog[open]) .site-atmosphere *::before { animation-play-state: paused; }
 .arena-dialog {
   width: min(1290px, calc(100% - 32px));
   max-width: none;
@@ -2369,6 +2371,7 @@ body:has(.arena-dialog[open]) { overflow: hidden; }
   font-weight: 780;
 }
 .arena-header-actions button:is(:hover, :active), .arena-touch button:active { background: #574428; border-color: #e2b574; }
+.arena-header-actions button[aria-pressed="true"], .arena-touch button[aria-pressed="true"] { border-color: #c2a269; background: #493921; }
 .arena-viewport {
   position: relative;
   height: clamp(290px, 62dvh, 660px);
@@ -2413,6 +2416,11 @@ body:has(.arena-dialog[open]) { overflow: hidden; }
 .arena-target .arena-target-status { color: #ffe9be; }
 .arena-target .arena-protection { color: #bde3ff; font-weight: 750; }
 .arena-target progress { width: 100%; height: 6px; accent-color: #bfe5ae; }
+.arena-melee { display: grid; gap: 2px; margin-top: 3px; padding-top: 4px; border-top: 1px solid #a591664f; }
+.arena-melee span { color: #c7bdab; font-weight: 740; }
+.arena-melee progress { height: 4px; accent-color: #d7ae75; }
+.arena-dialog[data-in-melee-range] .arena-melee span { color: #f6dfac; }
+.arena-dialog[data-critical-ready] .arena-melee span { color: #ffe08a; }
 .arena-crosshair {
   position: absolute;
   top: 50%;
@@ -2431,6 +2439,10 @@ body:has(.arena-dialog[open]) { overflow: hidden; }
 }
 .arena-crosshair::before { left: 7px; top: 2px; width: 3px; height: 13px; }
 .arena-crosshair::after { left: 2px; top: 7px; width: 13px; height: 3px; }
+.arena-dialog[data-in-melee-range] .arena-crosshair::before,
+.arena-dialog[data-in-melee-range] .arena-crosshair::after { background: #e3ffd5; }
+.arena-dialog[data-critical-ready] .arena-crosshair::before,
+.arena-dialog[data-critical-ready] .arena-crosshair::after { background: #ffca6f; }
 .arena-hit {
   position: absolute;
   left: calc(50% + 19px);
@@ -2442,6 +2454,7 @@ body:has(.arena-dialog[open]) { overflow: hidden; }
   text-shadow: 0 2px 3px #33220e, 0 0 12px #983f18;
   pointer-events: none;
 }
+.arena-hit[data-critical] { color: #fff2a9; font-size: clamp(19px, 3vw, 44px); }
 .arena-notice {
   position: absolute;
   left: 50%;

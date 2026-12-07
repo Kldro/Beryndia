@@ -47,80 +47,148 @@
           "damage": 5000,
           "range": 6,
           "delay": 0,
-          "radius": 6
+          "radius": 6,
+          "verticalRadius": 4
         },
         {
           "shape": "area",
           "damage": 5000,
           "range": 6,
           "delay": 250,
-          "radius": 6
+          "radius": 6,
+          "verticalRadius": 4
         },
         {
           "shape": "area",
           "damage": 5000,
           "range": 6,
           "delay": 500,
-          "radius": 6
+          "radius": 6,
+          "verticalRadius": 4
         },
         {
           "shape": "area",
           "damage": 5000,
           "range": 6,
           "delay": 750,
-          "radius": 6
+          "radius": 6,
+          "verticalRadius": 4
         },
         {
           "shape": "area",
           "damage": 5000,
           "range": 6,
           "delay": 1000,
-          "radius": 6
+          "radius": 6,
+          "verticalRadius": 4
         },
         {
           "shape": "area",
           "damage": 2000,
           "range": 8,
           "delay": 1000,
-          "radius": 8
+          "radius": 8,
+          "verticalRadius": 4
         },
         {
           "shape": "area",
           "damage": 5000,
           "range": 6,
           "delay": 1500,
-          "radius": 6
+          "radius": 6,
+          "verticalRadius": 4
         },
         {
           "shape": "area",
           "damage": 5000,
           "range": 6,
           "delay": 1600,
-          "radius": 6
+          "radius": 6,
+          "verticalRadius": 4
         },
         {
           "shape": "area",
           "damage": 5000,
           "range": 6,
           "delay": 1700,
-          "radius": 6
+          "radius": 6,
+          "verticalRadius": 4
         },
         {
           "shape": "area",
           "damage": 5000,
           "range": 6,
           "delay": 1800,
-          "radius": 6
+          "radius": 6,
+          "verticalRadius": 4
         },
         {
           "shape": "area",
           "damage": 5000,
           "range": 6,
           "delay": 1900,
-          "radius": 6
+          "radius": 6,
+          "verticalRadius": 4
         }
       ],
-      "notes": "연속 도약 중 주변 반경 6블록을 공격합니다. 한 번 더 솟아오르는 순간에는 반경 8블록에 피해를 주고 적을 띄웁니다."
+      "notes": "0.25초 간격으로 다섯 번 돌진한 뒤 위로 뛰어오릅니다. 1.5초부터 전방으로 내려가며 0.1초 간격으로 다섯 번 후속 공격을 가합니다.",
+      "motion": [
+        {
+          "delay": 0,
+          "forwardVelocity": 1.0,
+          "upwardVelocity": 0.1
+        },
+        {
+          "delay": 250,
+          "forwardVelocity": 1.0,
+          "upwardVelocity": 0.1
+        },
+        {
+          "delay": 500,
+          "forwardVelocity": 1.0,
+          "upwardVelocity": 0.1
+        },
+        {
+          "delay": 750,
+          "forwardVelocity": 1.0,
+          "upwardVelocity": 0.1
+        },
+        {
+          "delay": 1000,
+          "forwardVelocity": 1.0,
+          "upwardVelocity": 0.1
+        },
+        {
+          "delay": 1000,
+          "forwardVelocity": 0.1,
+          "upwardVelocity": 0.9
+        },
+        {
+          "delay": 1500,
+          "forwardVelocity": 1.0,
+          "upwardVelocity": -0.3
+        },
+        {
+          "delay": 1600,
+          "forwardVelocity": 1.0,
+          "upwardVelocity": -0.3
+        },
+        {
+          "delay": 1700,
+          "forwardVelocity": 1.0,
+          "upwardVelocity": -0.3
+        },
+        {
+          "delay": 1800,
+          "forwardVelocity": 1.0,
+          "upwardVelocity": -0.3
+        },
+        {
+          "delay": 1900,
+          "forwardVelocity": 1.0,
+          "upwardVelocity": -0.3
+        }
+      ]
     },
     "sr": {
       "hits": [
@@ -225,7 +293,34 @@
           "verticalRadius": 6
         }
       ],
-      "notes": "메이스로 적을 띄우고 휘둘러 공격한 뒤 내려찍습니다. 착지할 때 수평 반경 8블록 안의 적에게 피해를 주고 1초 동안 기절시킵니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+      "notes": "메이스로 적을 먼저 세 번 공격하고 0.6초에 올라갔다가 1.35초에 내리꽂힙니다. 착지 순간 반경 8블록 안의 적에게 피해를 주고 1초 동안 기절시킵니다.",
+      "motion": [
+        {
+          "delay": 600,
+          "forwardVelocity": 1.0,
+          "upwardVelocity": 1.5
+        },
+        {
+          "delay": 1350,
+          "forwardVelocity": 1.0,
+          "upwardVelocity": -3.0,
+          "drop": true
+        }
+      ],
+      "onLandingHits": [
+        {
+          "shape": "area",
+          "damage": 7000,
+          "range": 8,
+          "delay": 0,
+          "radius": 8,
+          "verticalRadius": 4,
+          "status": {
+            "label": "기절",
+            "ms": 1000
+          }
+        }
+      ]
     },
     "sr": {
       "hits": [],
@@ -239,7 +334,40 @@
     },
     "r": {
       "hits": [],
-      "notes": "전방으로 돌진해 뛰어오른 뒤 내려찍습니다. 수평 반경 7블록의 적에게 피해와 1.25초 기절 효과를 주고, 좌클릭 연격 단계는 초기화합니다."
+      "onLandingHits": [
+        {
+          "shape": "area",
+          "damage": 2000,
+          "range": 7,
+          "delay": 0,
+          "radius": 7,
+          "verticalRadius": 4,
+          "status": {
+            "label": "기절",
+            "ms": 1250
+          }
+        }
+      ],
+      "motion": [
+        {
+          "delay": 0,
+          "forwardVelocity": 2.2,
+          "upwardVelocity": 0.0
+        },
+        {
+          "delay": 300,
+          "forwardVelocity": 1.0,
+          "upwardVelocity": 1.2
+        },
+        {
+          "delay": 800,
+          "forwardVelocity": 0.5,
+          "upwardVelocity": -10.0,
+          "drop": true,
+          "dropMs": 250
+        }
+      ],
+      "notes": "전방으로 돌진한 뒤 0.3초에 올라가고 0.8초에 내려꽂힙니다. 서버의 공격은 시전 1.05초 뒤, 수련장에서는 착지 순간에 발생하며 반경 7블록 안 적에게 1.25초 기절을 적용합니다."
     },
     "ss": {
       "hits": [],
@@ -852,7 +980,70 @@
     },
     "sl": {
       "hits": [],
-      "notes": "위로 뛰어오른 뒤 약 1초 후 전방으로 내려꽂힙니다. 착지하면 수평 반경 10블록 안에 첫 피해를 주고, 반경 8블록 안에 0.5초 간격으로 후속 피해를 다섯 번 줍니다."
+      "onLandingHits": [
+        {
+          "shape": "area",
+          "damage": 15000,
+          "range": 10,
+          "delay": 0,
+          "radius": 10,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 8,
+          "delay": 0,
+          "radius": 8,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 8,
+          "delay": 500,
+          "radius": 8,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 8,
+          "delay": 1000,
+          "radius": 8,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 8,
+          "delay": 1500,
+          "radius": 8,
+          "verticalRadius": 4
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "range": 8,
+          "delay": 2000,
+          "radius": 8,
+          "verticalRadius": 4
+        }
+      ],
+      "motion": [
+        {
+          "delay": 0,
+          "forwardVelocity": 0.0,
+          "upwardVelocity": 1.5
+        },
+        {
+          "delay": 1000,
+          "forwardVelocity": 2.5,
+          "upwardVelocity": -3.0,
+          "drop": true
+        }
+      ],
+      "notes": "도약 1초 뒤 전방으로 내려꽂힙니다. 착지할 때 반경 10블록으로 내려찍고, 반경 8블록의 후속 공격이 착지와 함께 시작되어 0.5초 간격으로 다섯 번 이어집니다."
     },
     "sr": {
       "hits": [
@@ -871,17 +1062,33 @@
           "delay": 750,
           "radius": 7,
           "verticalRadius": 6
+        }
+      ],
+      "notes": "두 차례 도끼 공격 뒤 0.9초에 도약하고 1.65초에 내려찍습니다. 서버의 마지막 타격은 시전 2초 뒤, 수련장에서는 착지 순간에 발생합니다.",
+      "motion": [
+        {
+          "delay": 900,
+          "forwardVelocity": 0.2,
+          "upwardVelocity": 1.5
         },
+        {
+          "delay": 1650,
+          "forwardVelocity": 0.0,
+          "upwardVelocity": -4.0,
+          "drop": true,
+          "dropMs": 350
+        }
+      ],
+      "onLandingHits": [
         {
           "shape": "area",
           "damage": 20000,
           "range": 8,
-          "delay": 2000,
+          "delay": 0,
           "radius": 8,
           "verticalRadius": 5
         }
-      ],
-      "notes": "도끼를 돌려 주변 적을 띄우며 피해를 주고, 다시 내려쳐 적을 아래로 밀어냅니다. 이어 자신이 위로 뛰어올랐다 내려오며 수평 반경 8블록 안에 마지막 내려찍기 피해를 줍니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+      ]
     }
   },
   "classes:브류나크": {
@@ -1902,16 +2109,32 @@
       "notes": "돌진을 시작하고 0.25초 뒤, 시전자 주변 반경 7.5블록을 공격합니다. 명중한 적을 0.2초 뒤 끌어당깁니다."
     },
     "ss": {
-      "hits": [
+      "hits": [],
+      "onLandingHits": [
         {
           "shape": "area",
           "damage": 15000,
           "range": 10,
-          "delay": 1000,
-          "radius": 10
+          "delay": 0,
+          "radius": 10,
+          "verticalRadius": 5
         }
       ],
-      "notes": "주변 10블록의 적을 여러 번 끌어당기며 수직으로 도약합니다. 시작 1초 뒤 주변 10블록을 공격합니다."
+      "motion": [
+        {
+          "delay": 0,
+          "forwardVelocity": 0.0,
+          "upwardVelocity": 1.5
+        },
+        {
+          "delay": 500,
+          "forwardVelocity": 0.0,
+          "upwardVelocity": -1.0,
+          "drop": true,
+          "dropMs": 500
+        }
+      ],
+      "notes": "서버에서는 도약과 함께 주변 적을 0.15초 간격으로 네 차례 끌어당기고, 0.5초에 내려찍은 뒤 시전 1초에 공격합니다. 수련장에서는 착지 순간에 반경 10블록 공격을 적용합니다."
     },
     "sl": {
       "hits": [
@@ -2111,17 +2334,77 @@
       "notes": "최대 35블록 거리에서 조준한 적을 밀고 등 뒤로 이동합니다. 도착 후 주변에 검격을 가해 기절시킵니다."
     },
     "sr": {
-      "hits": [
+      "hits": [],
+      "notes": "연속 검격으로 전진한 뒤 0.5초에 도약하고 1.2초에 내려깁니다. 서버의 반경 16블록 타격은 시전 1.45초 뒤, 수련장에서는 착지 순간에 발생합니다.",
+      "onLandingHits": [
         {
           "shape": "area",
           "damage": 300000,
           "range": 16,
-          "delay": 1450,
+          "delay": 0,
           "radius": 16,
           "verticalRadius": 8
         }
       ],
-      "notes": "잇따라 도약한 뒤 내려찍어 수평 반경 16블록의 적에게 범위 피해를 줍니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+      "motion": [
+        {
+          "delay": 0,
+          "forwardVelocity": 0.6,
+          "upwardVelocity": 0.0
+        },
+        {
+          "delay": 50,
+          "forwardVelocity": 0.7,
+          "upwardVelocity": 0.0
+        },
+        {
+          "delay": 100,
+          "forwardVelocity": 0.6,
+          "upwardVelocity": 0.0
+        },
+        {
+          "delay": 150,
+          "forwardVelocity": 0.7,
+          "upwardVelocity": 0.0
+        },
+        {
+          "delay": 200,
+          "forwardVelocity": 0.6,
+          "upwardVelocity": 0.0
+        },
+        {
+          "delay": 250,
+          "forwardVelocity": 0.7,
+          "upwardVelocity": 0.0
+        },
+        {
+          "delay": 300,
+          "forwardVelocity": 0.6,
+          "upwardVelocity": 0.0
+        },
+        {
+          "delay": 350,
+          "forwardVelocity": 0.7,
+          "upwardVelocity": 0.0
+        },
+        {
+          "delay": 400,
+          "forwardVelocity": 0.6,
+          "upwardVelocity": 0.0
+        },
+        {
+          "delay": 500,
+          "forwardVelocity": 0.7,
+          "upwardVelocity": 1.2
+        },
+        {
+          "delay": 1200,
+          "forwardVelocity": 2.5,
+          "upwardVelocity": -3.5,
+          "drop": true,
+          "dropMs": 250
+        }
+      ]
     }
   },
   "weapons:bellamos": {
@@ -3140,56 +3423,49 @@
       "notes": "돌진 후 여섯 차례 공격합니다. 기절은 세 번째 타격에 연결됩니다."
     },
     "ss": {
-      "hits": [
-        {
-          "shape": "area",
-          "damage": 7000,
-          "range": 8,
-          "delay": 1250,
-          "radius": 8,
-          "verticalRadius": 2
-        }
-      ],
+      "hits": [],
       "motion": [
         {
           "delay": 0,
-          "forwardVelocity": 0,
+          "forwardVelocity": 0.0,
           "upwardVelocity": 1.2
         },
         {
           "delay": 100,
-          "forwardVelocity": 0,
+          "forwardVelocity": 0.0,
           "upwardVelocity": 1.2
         },
         {
           "delay": 200,
-          "forwardVelocity": 0,
+          "forwardVelocity": 0.0,
           "upwardVelocity": 1.2
         },
         {
           "delay": 300,
-          "forwardVelocity": 0,
+          "forwardVelocity": 0.0,
           "upwardVelocity": 1.2
         },
         {
           "delay": 400,
-          "forwardVelocity": 0,
+          "forwardVelocity": 0.0,
           "upwardVelocity": 1.2
         },
         {
           "delay": 500,
-          "forwardVelocity": 0,
+          "forwardVelocity": 0.0,
           "upwardVelocity": 1.2
         },
         {
           "delay": 600,
-          "forwardVelocity": 0,
+          "forwardVelocity": 0.0,
           "upwardVelocity": 1.2
         },
         {
           "delay": 800,
           "forwardVelocity": 1.5,
-          "upwardVelocity": -3
+          "upwardVelocity": -3.0,
+          "drop": true,
+          "dropMs": 450
         }
       ],
       "status": {
@@ -3198,7 +3474,17 @@
         "target": "self",
         "delay": 800
       },
-      "notes": "상승 후 전방 아래로 이동하고 9틱 뒤 현재 위치를 중심으로 지진을 일으킵니다."
+      "notes": "0.1초 간격으로 일곱 번 상승한 뒤 0.8초에 전방 아래로 이동하고 신속이 붙습니다. 서버의 지진 공격은 그 0.45초 뒤, 수련장에서는 착지 순간에 발생합니다.",
+      "onLandingHits": [
+        {
+          "shape": "area",
+          "damage": 7000,
+          "range": 8,
+          "delay": 0,
+          "radius": 8,
+          "verticalRadius": 2
+        }
+      ]
     },
     "sl": {
       "hits": [

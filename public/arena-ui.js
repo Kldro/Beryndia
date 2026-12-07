@@ -2,7 +2,7 @@ const number = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
 const display = value => number.format(value);
 const controlLabels = { l: '좌클릭', r: '우클릭', ss: '쉬쉬', sl: '쉬좌', sr: '쉬우' };
 
-export function openTrainingArena({ name, color, model, slots, createArenaWorld, createArenaRenderer, bindArenaControls, hasArenaDamage, onClose, escape }) {
+export function openTrainingArena({ name, color, model, slots, meleeProfile, createArenaWorld, createArenaRenderer, bindArenaControls, hasArenaDamage, onClose, escape }) {
   const dialog = document.createElement('dialog');
   dialog.className = 'arena-dialog';
   dialog.setAttribute('aria-labelledby', 'arena-title');
@@ -10,6 +10,7 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
     <header class="arena-header">
       <div class="arena-header-title"><h2 id="arena-title">베르디아 수련장</h2><strong>${escape(name)}</strong></div>
       <div class="arena-header-actions">
+        <button type="button" data-arena-input="view" data-arena-view aria-label="시점 변경" aria-pressed="false" title="F5 또는 V로 시점 변경">1인칭</button>
         <button type="button" data-arena-input="pause" data-arena-pause hidden>멈춤</button>
         <button type="button" data-arena-reset title="T로도 초기화할 수 있어요">초기화</button>
         <button type="button" data-arena-fullscreen aria-pressed="false">전체화면</button>
@@ -25,6 +26,10 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
           <progress aria-label="허수아비 체력" data-arena-health></progress>
           <span class="arena-protection" data-arena-protection hidden></span>
           <span class="arena-target-status" data-arena-state hidden></span>
+          <div class="arena-melee">
+            <span data-arena-melee-state>평타 · 3블록 조준</span>
+            <progress aria-label="일반 평타 충전" data-arena-melee-charge max="1" value="1"></progress>
+          </div>
         </div>
         <div class="arena-score">
           <span>누적 기본 피해</span><strong data-arena-damage>0</strong>
@@ -42,9 +47,10 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
           <button type="button" data-arena-input="right" aria-label="오른쪽">→</button>
         </div>
         <div class="arena-touch-actions">
+          <button type="button" data-arena-input="sprint" aria-pressed="false">달리기</button>
           <button type="button" data-arena-input="crouch">웅크리기</button>
           <button type="button" data-arena-input="jump">점프</button>
-          ${Object.entries(controlLabels).filter(([input]) => slots.some(slot => slot.input === input))
+          ${Object.entries(controlLabels).filter(([input]) => input === 'l' || slots.some(slot => slot.input === input))
             .map(([input, label]) => `<button type="button" data-arena-input="${input}">${label}</button>`).join('')}
         </div>
       </div>
@@ -53,9 +59,11 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
           <h3 id="arena-ready-title">조준하고 스킬을 써 보세요</h3>
           <dl class="arena-desktop-keymap">
             <div><dt><kbd>W A S D</kbd></dt><dd>이동</dd></div>
+            <div><dt><kbd>W ×2</kbd></dt><dd>달리기</dd></div>
             <div><dt><kbd>Space</kbd></dt><dd>점프</dd></div>
             <div><dt><kbd>Shift</kbd></dt><dd>웅크리기 · 두 번 눌러 쉬쉬</dd></div>
             <div><dt><kbd>좌·우클릭</kbd></dt><dd>Shift를 누른 채 클릭하면 쉬좌·쉬우</dd></div>
+            <div><dt><kbd>F5 / V</kbd></dt><dd>1인칭·3인칭 전환</dd></div>
             <div><dt><kbd>Esc</kbd></dt><dd>일시정지</dd></div>
           </dl>
           <p class="arena-touch-hint">화면을 끌어 조준하고 방향키와 스킬 버튼을 사용하세요.</p>
@@ -67,7 +75,7 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
     <div class="arena-skill-strip" aria-label="스킬 쿨타임">${slots.map(slot => `<div class="arena-slot" data-arena-slot="${slot.input}">
       <span>${controlLabels[slot.input]}</span><strong>${escape(slot.name)}</strong><small></small>
     </div>`).join('')}</div>
-    <p class="arena-basis">허수아비는 기본 주문 피해와 10틱(0.5초) 피격 보호를 적용해요. 보호 중 더 강한 타격은 피해 차이만 들어가요.</p>
+    <p class="arena-basis">3블록 안의 허수아비를 맞춰 좌클릭하면 일반 평타가 나가요. 내려오는 중 충전된 평타는 1.5배 크리티컬이 돼요. 모든 피해에는 10틱 피격 보호가 적용돼요.</p>
     <p class="visually-hidden" role="status" data-arena-status></p>`;
 
   const canvas = dialog.querySelector('canvas');
@@ -85,6 +93,9 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
   const health = dialog.querySelector('[data-arena-health]');
   const targetState = dialog.querySelector('[data-arena-state]');
   const protectionLabel = dialog.querySelector('[data-arena-protection]');
+  const meleeLabel = dialog.querySelector('[data-arena-melee-state]');
+  const meleeCharge = dialog.querySelector('[data-arena-melee-charge]');
+  const viewButton = dialog.querySelector('[data-arena-view]');
   const hit = dialog.querySelector('[data-arena-hit]');
   const skillRows = slots.map(slot => {
     const element = dialog.querySelector(`[data-arena-slot="${slot.input}"]`);
@@ -103,6 +114,7 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
   let warp;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const viewPlayer = {};
+  const presentedPlayer = {};
 
   function setText(element, text) {
     if (element.textContent !== text) element.textContent = text;
@@ -115,7 +127,8 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
 
   const world = createArenaWorld(slots, event => {
     if (event.type === 'hit') {
-      hit.textContent = '+' + display(event.amount);
+      hit.textContent = (event.critical ? '크리티컬 +' : '+') + display(event.amount);
+      hit.toggleAttribute('data-critical', Boolean(event.critical));
       hit.hidden = false;
       hitUntil = world.frame.now + .66;
       say(`${event.name} · ${display(event.amount)} 피해${event.partial ? ' · 차이 적용' : ''}`);
@@ -137,15 +150,15 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
       const from = warp && Number.isFinite(viewPlayer.x) ? { ...viewPlayer } : event.from;
       warp = { from, at: performance.now() };
     }
-  });
+  }, meleeProfile);
 
   function drawHud() {
-    const { dummy, totalDamage, strikes, blocked, protection, now, status: targetStatus, playerStatus, marks } = world.frame;
+    const { dummy, melee, player, totalDamage, strikes, blocked, protection, now, status: targetStatus, playerStatus, marks } = world.frame;
     setText(hpLabel, `${display(dummy.hp)} / ${display(dummy.maxHp)}`);
     if (health.max !== dummy.maxHp) health.max = dummy.maxHp;
     if (health.value !== dummy.hp) health.value = dummy.hp;
     setText(damageLabel, display(totalDamage));
-    setText(strikesLabel, `${strikes}회 적중${blocked ? ` · ${blocked}회 차단` : ''}`);
+    setText(strikesLabel, `${strikes}회 적중${melee.hits ? ` · 평타 ${melee.hits}회` : ''}${blocked ? ` · ${blocked}회 차단` : ''}`);
     const protectedNow = dummy.hp > 0 && protection > 0;
     setText(protectionLabel, protectedNow ? `피격 보호 ${protection}틱` : '');
     protectionLabel.toggleAttribute('hidden', !protectedNow);
@@ -154,6 +167,13 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
     setText(targetState, summary);
     targetState.toggleAttribute('hidden', !summary);
     hit.toggleAttribute('hidden', now >= hitUntil);
+    dialog.toggleAttribute('data-sprinting', player.sprinting);
+    dialog.toggleAttribute('data-in-melee-range', melee.inReach);
+    dialog.toggleAttribute('data-critical-ready', melee.canCrit);
+    const charge = Math.round(melee.strength * 100) / 100;
+    if (meleeCharge.value !== charge) meleeCharge.value = charge;
+    setText(meleeLabel, melee.canCrit ? '평타 · 크리티컬 준비' : !melee.inReach ? '평타 · 3블록 조준' :
+      melee.strength >= .99 ? '평타 준비' : `평타 충전 ${Math.round(charge * 100)}%`);
     for (const { slot, element, state, damage } of skillRows) {
       const remaining = world.cooldown(slot.input);
       const next = remaining > 0 ? `${display(Math.ceil(remaining * 100) / 100)}초` : damage ? '준비' : '동작';
@@ -172,22 +192,32 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
   }
 
   function drawScene(time) {
-    const { player } = world.frame;
+    const player = world.presentationPlayer(presentedPlayer);
     const progress = warp ? Math.min(1, Math.max(0, time - warp.at) / 140) : 1;
     if (!warp || progress === 1 || reduceMotion.matches) {
       if (warp) shade.style.opacity = '';
       warp = undefined;
       Object.assign(viewPlayer, player);
-      renderer.draw(world.frame);
+      renderer.draw({ ...world.frame, player: viewPlayer, instantView: !active });
       return;
     }
     const amount = progress * progress * (3 - 2 * progress);
     const { from } = warp;
-    for (const axis of ['x', 'y', 'z', 'pitch']) viewPlayer[axis] = from[axis] + (player[axis] - from[axis]) * amount;
+    Object.assign(viewPlayer, player);
+    for (const axis of ['x', 'y', 'z', 'pitch', 'groundY']) viewPlayer[axis] = from[axis] + (player[axis] - from[axis]) * amount;
     const angle = player.yaw - from.yaw;
     viewPlayer.yaw = from.yaw + Math.atan2(Math.sin(angle), Math.cos(angle)) * amount;
     shade.style.opacity = String(Math.sin(Math.PI * progress) * .36);
-    renderer.draw({ ...world.frame, player: viewPlayer });
+    renderer.draw({ ...world.frame, player: viewPlayer, instantView: !active });
+  }
+
+  function changeView() {
+    const third = world.frame.view !== 'third';
+    world.frame.view = third ? 'third' : 'first';
+    dialog.dataset.view = world.frame.view;
+    setText(viewButton, third ? '3인칭' : '1인칭');
+    viewButton.setAttribute('aria-pressed', String(third));
+    if (!active) drawScene(performance.now());
   }
 
   function draw(time) {
@@ -207,7 +237,7 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
     warp = undefined;
     shade.style.opacity = '';
     drawHud();
-    renderer.draw(world.frame);
+    renderer.draw({ ...world.frame, instantView: true });
     say('수련장과 허수아비를 초기화했어요.');
   }
 
@@ -254,7 +284,7 @@ export function openTrainingArena({ name, color, model, slots, createArenaWorld,
         advanceTo(performance.now());
         world.use(input);
       },
-      onPause: () => setControl('paused'), onReset: resetWorld, onStatus: setControl,
+      onPause: () => setControl('paused'), onReset: resetWorld, onView: changeView, onStatus: setControl,
     });
     dialog.showModal();
     start.focus();
