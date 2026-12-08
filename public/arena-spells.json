@@ -773,7 +773,17 @@
       }
     },
     "ss": {
-      "hits": [],
+      "hits": [
+        {
+          "shape": "projectile",
+          "damage": 1500,
+          "range": 15,
+          "radius": 3,
+          "speed": 50,
+          "originHeight": 2,
+          "delay": 0
+        }
+      ],
       "notes": "바라보는 방향으로 전진하면서 최대 15블록을 나아가는 창격 투사체를 발사합니다."
     },
     "sl": {
@@ -1038,11 +1048,28 @@
     },
     "r": {
       "hits": [],
-      "notes": "전방으로 도약합니다. 이때 생기는 강화 효과가 4초 동안 이어지며, 효과 중 좌클릭을 사용하면 돌진한 뒤 연속 검격을 가합니다."
+      "notes": "전방으로 도약합니다. 이때 생기는 강화 효과가 4초 동안 이어지며, 효과 중 좌클릭을 사용하면 돌진한 뒤 연속 검격을 가합니다.",
+      "motion": [
+        {
+          "delay": 0,
+          "forwardVelocity": 1.6,
+          "upwardVelocity": 0.2
+        }
+      ],
+      "status": {
+        "label": "질풍 돌진 준비",
+        "ms": 4000,
+        "target": "self"
+      }
     },
     "ss": {
       "hits": [],
-      "notes": "8초 동안 정화 효과를 준비합니다. 그동안 피격되면 자신에게 걸린 불과 일부 상태 이상을 해제하고 0.2초 무적을 얻습니다. 피격 후 8초 동안 신속을 얻고 일부 상태 이상을 계속 정화합니다."
+      "notes": "8초 동안 정화 효과를 준비합니다. 그동안 피격되면 자신에게 걸린 불과 일부 상태 이상을 해제하고 0.2초 무적을 얻습니다. 피격 후 8초 동안 신속을 얻고 일부 상태 이상을 계속 정화합니다.",
+      "status": {
+        "label": "정화 준비",
+        "ms": 8000,
+        "target": "self"
+      }
     },
     "sl": {
       "hits": [
@@ -1187,7 +1214,12 @@
     },
     "ss": {
       "hits": [],
-      "notes": "신속 효과를 받고 좌클릭 사격을 강화합니다."
+      "notes": "신속 효과를 받고 좌클릭 사격을 강화합니다.",
+      "status": {
+        "label": "좌클릭 강화 · 신속 IV",
+        "ms": 5000,
+        "target": "self"
+      }
     },
     "sl": {
       "hits": [],
@@ -2120,7 +2152,12 @@
     },
     "ss": {
       "hits": [],
-      "notes": "6초 동안 좌클릭의 모든 연격이 돌진하며 창을 연달아 찌르는 공격으로 바뀝니다."
+      "notes": "6초 동안 좌클릭의 모든 연격이 돌진하며 창을 연달아 찌르는 공격으로 바뀝니다.",
+      "status": {
+        "label": "좌클릭 강화",
+        "ms": 6000,
+        "target": "self"
+      }
     },
     "sl": {
       "hits": [
@@ -5854,12 +5891,240 @@
   },
   "relics:bloody-howler": {
     "r": {
-      "hits": [],
-      "notes": "전방으로 돌진한 뒤 도착 위치 주변의 적을 대검으로 휩씁니다."
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 6,
+          "delay": 250,
+          "radius": 6,
+          "verticalRadius": 6
+        }
+      ],
+      "notes": "전방으로 돌진한 뒤 도착 위치 주변의 적을 대검으로 휩씁니다.",
+      "motion": [
+        {
+          "delay": 0,
+          "forwardVelocity": 2.5,
+          "upwardVelocity": 0
+        }
+      ]
     },
     "sr": {
-      "hits": [],
-      "notes": "주변 적 플레이어를 끌어당기고 장판을 펼친 뒤 수평 반경 11블록, 높이 방향 반경 5블록에 연속 할퀴기 피해를 줍니다. 명중한 적 한 명당 0.2% 흡혈합니다."
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 1,
+          "range": 9,
+          "delay": 0,
+          "radius": 9,
+          "verticalRadius": 4,
+          "originHeight": 0,
+          "placeField": true
+        },
+        {
+          "damage": 1,
+          "delay": 100,
+          "targetFromHit": 0
+        },
+        {
+          "damage": 1,
+          "delay": 200,
+          "targetFromHit": 0
+        },
+        {
+          "damage": 1,
+          "delay": 300,
+          "targetFromHit": 0
+        },
+        {
+          "damage": 1,
+          "delay": 400,
+          "targetFromHit": 0
+        },
+        {
+          "damage": 1,
+          "delay": 500,
+          "targetFromHit": 0
+        },
+        {
+          "damage": 1,
+          "delay": 600,
+          "targetFromHit": 0
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 11,
+          "delay": 700,
+          "radius": 11,
+          "verticalRadius": 5,
+          "center": "field"
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 11,
+          "delay": 900,
+          "radius": 11,
+          "verticalRadius": 5,
+          "center": "field"
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 11,
+          "delay": 1300,
+          "radius": 11,
+          "verticalRadius": 5,
+          "center": "field"
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 11,
+          "delay": 1500,
+          "radius": 11,
+          "verticalRadius": 5,
+          "center": "field"
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 11,
+          "delay": 1900,
+          "radius": 11,
+          "verticalRadius": 5,
+          "center": "field"
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 11,
+          "delay": 2100,
+          "radius": 11,
+          "verticalRadius": 5,
+          "center": "field"
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 11,
+          "delay": 2500,
+          "radius": 11,
+          "verticalRadius": 5,
+          "center": "field"
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 11,
+          "delay": 2700,
+          "radius": 11,
+          "verticalRadius": 5,
+          "center": "field"
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 11,
+          "delay": 3100,
+          "radius": 11,
+          "verticalRadius": 5,
+          "center": "field"
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 11,
+          "delay": 3300,
+          "radius": 11,
+          "verticalRadius": 5,
+          "center": "field"
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 11,
+          "delay": 3700,
+          "radius": 11,
+          "verticalRadius": 5,
+          "center": "field"
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 11,
+          "delay": 3900,
+          "radius": 11,
+          "verticalRadius": 5,
+          "center": "field"
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 11,
+          "delay": 4300,
+          "radius": 11,
+          "verticalRadius": 5,
+          "center": "field"
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 11,
+          "delay": 4500,
+          "radius": 11,
+          "verticalRadius": 5,
+          "center": "field"
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 11,
+          "delay": 4700,
+          "radius": 11,
+          "verticalRadius": 5,
+          "center": "field"
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 11,
+          "delay": 4900,
+          "radius": 11,
+          "verticalRadius": 5,
+          "center": "field"
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 11,
+          "delay": 5100,
+          "radius": 11,
+          "verticalRadius": 5,
+          "center": "field"
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 11,
+          "delay": 5300,
+          "radius": 11,
+          "verticalRadius": 5,
+          "center": "field"
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 11,
+          "delay": 5500,
+          "radius": 11,
+          "verticalRadius": 5,
+          "center": "field"
+        }
+      ],
+      "notes": "주변 적 플레이어를 끌어당기고 장판을 펼칩니다. 0.7초부터 수평 반경 11블록에 연속 할퀴기 피해를 줍니다. v0.6.2에서 명중한 적 한 명당 0.2% 흡혈이 추가됐습니다."
     }
   },
   "relics:solkaris": {
@@ -5953,8 +6218,22 @@
   },
   "relics:sylpherian": {
     "r": {
-      "hits": [],
-      "notes": "3.5초간 신속을 얻습니다. 짧은 준비 후 무작위 위치에 화살 공격이 반복되며 각 착탄점 주변에 범위 피해를 줍니다."
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 6,
+          "delay": 0,
+          "radius": 6,
+          "verticalRadius": 5
+        }
+      ],
+      "notes": "3초간 신속 II를 얻습니다. 0.8초 뒤부터 무작위 위치에 화살 공격이 반복되며 각 착탄점 주변에 범위 피해를 줍니다.",
+      "status": {
+        "label": "신속 II",
+        "ms": 3000,
+        "target": "self"
+      }
     },
     "sr": {
       "hits": [],
