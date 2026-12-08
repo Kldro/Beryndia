@@ -1750,6 +1750,15 @@ body { position: relative; isolation: isolate; }
 .audio-panel label { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; margin-top: 12px; font-size: 13px; }
 .audio-panel output { font-variant-numeric: tabular-nums; color: #b9dbc8; }
 .audio-panel input { grid-column: 1 / -1; width: 100%; height: 26px; margin: 0; accent-color: #cfb483; }
+.audio-import { display: grid; gap: 8px; margin-top: 12px; padding-top: 11px; border-top: 1px solid #64553e; }
+.audio-import p { color: #ccc4b1; font-size: 12px; line-height: 1.55; }
+.audio-import-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.audio-import-actions button {
+  min-height: 36px; padding: 4px 8px; border: 1px solid #836e50; border-radius: 6px;
+  background: #2e3026; color: #f2debe; font-size: 12px; font-weight: 760;
+}
+.audio-import-actions button:hover { border-color: var(--gold); background: #45402e; }
+.audio-import-actions button:disabled { opacity: .65; }
 .header-search {
   padding-inline: 11px;
   border-color: #857153;

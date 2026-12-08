@@ -2,7 +2,7 @@ const number = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
 const display = value => number.format(value);
 const controlLabels = { l: '좌클릭', r: '우클릭', ss: '쉬쉬', sl: '쉬좌', sr: '쉬우' };
 
-export function openTrainingArena({ name, color, model, slots, meleeProfile, createArenaWorld, createArenaRenderer, bindArenaControls, hasArenaDamage, createArenaAudio, siteAudio, soundAssets, onClose, escape }) {
+export function openTrainingArena({ name, color, model, slots, meleeProfile, createArenaWorld, createArenaRenderer, bindArenaControls, hasArenaDamage, createArenaAudio, siteAudio, onClose, escape }) {
   const dialog = document.createElement('dialog');
   dialog.className = 'arena-dialog';
   dialog.setAttribute('aria-labelledby', 'arena-title');
@@ -116,14 +116,21 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const viewPlayer = {};
   const presentedPlayer = {};
-  const audio = createArenaAudio({ assetSource: soundAssets });
-  audio.preload(slots.flatMap(slot => (slot.sounds || []).map(cue => cue.sound)));
-  let soundEnabled = true;
+  const audio = createArenaAudio();
+  const soundNames = ['arena.melee.normal', 'arena.melee.critical', 'arena.melee.blocked',
+    ...slots.flatMap(slot => (slot.sounds || []).map(cue => cue.sound))];
+  let currentAssets;
+  let soundEnabled = false;
   siteAudio?.mount(dialog.querySelector('[data-arena-audio]'), signal);
-  siteAudio?.subscribe(({ muted, effects }) => {
-    soundEnabled = !muted && effects > 0;
+  siteAudio?.subscribe(({ muted, effects, effectAssets }) => {
+    soundEnabled = !muted && effects > 0 && Object.keys(effectAssets).length > 0;
     audio.setVolume(effects / 100);
     audio.setEnabled(soundEnabled);
+    if (currentAssets !== effectAssets) {
+      currentAssets = effectAssets;
+      audio.setAssets(effectAssets);
+      audio.preload(soundNames);
+    }
   }, signal);
 
   function setText(element, text) {

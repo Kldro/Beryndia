@@ -56,10 +56,17 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const pointerEffects = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)');
 const hexColor = /^#[0-9a-f]{6}$/i;
 const localSite = globalThis.beryndiaOffline;
-const siteAudioReady = (localSite
-  ? import('data:text/javascript;charset=utf-8,' + encodeURIComponent(localSite.siteAudioModule))
-  : import('./site-audio.js')).then(({ createSiteAudio }) => {
-  const audio = createSiteAudio(assetUrl);
+const siteAudioReady = Promise.all([
+  localSite ? import('data:text/javascript;charset=utf-8,' + encodeURIComponent(localSite.siteAudioModule)) : import('./site-audio.js'),
+  request('/arena-audio.json').catch(() => ({})),
+]).then(([{ createSiteAudio }, publicEffects]) => {
+  const audio = createSiteAudio(assetUrl, { publicEffects, async importEffects(file) {
+    const [{ importArenaAudio }, reference] = await Promise.all([
+      localSite ? import('data:text/javascript;charset=utf-8,' + encodeURIComponent(localSite.audioImportModule)) : import('./arena-audio-import.js'),
+      request('/arena-audio-paths.json'),
+    ]);
+    return importArenaAudio(file, reference);
+  } });
   audio.mount(document.querySelector('[data-site-audio]'));
   return audio;
 }).catch(error => {
@@ -2243,10 +2250,10 @@ function loadArena() {
   const modules = arenaModules.map(name => localSite
     ? import('data:text/javascript;charset=utf-8,' + encodeURIComponent(localSite.arenaModules[name]))
     : import(`./arena-${name}.js`));
-  const data = ['models', 'spells', 'effects', 'melee', 'sounds', 'audio'].map(name => request(`/arena-${name}.json`));
+  const data = ['models', 'spells', 'effects', 'melee', 'sounds'].map(name => request(`/arena-${name}.json`));
   arenaResources = Promise.all([...modules, ...data])
-    .then(([game, renderer, controls, view, sound, models, spells, effects, melee, sounds, soundAssets]) => ({
-      ...game, ...renderer, ...controls, ...view, ...sound, models, spells, effects, melee, sounds, soundAssets,
+    .then(([game, renderer, controls, view, sound, models, spells, effects, melee, sounds]) => ({
+      ...game, ...renderer, ...controls, ...view, ...sound, models, spells, effects, melee, sounds,
     })).catch(error => {
       arenaResources = undefined;
       throw error;

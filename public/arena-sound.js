@@ -30,7 +30,8 @@ export function createArenaAudio({ assetSource = {}, baseURL = import.meta.url }
   const loading = new Map();
   const active = new Set();
   const warmup = new Set();
-  const fetches = new AbortController();
+  let fetches = new AbortController();
+  let assets = assetSource;
   let enabled = true;
   let volume = .8;
   let generation = 0;
@@ -54,21 +55,33 @@ export function createArenaAudio({ assetSource = {}, baseURL = import.meta.url }
     if (output) output.gain.setTargetAtTime(volume, context.currentTime, .015);
   }
 
+  function setAssets(value) {
+    if (assets === value || closed) return;
+    stop();
+    fetches.abort();
+    fetches = new AbortController();
+    cache.clear();
+    loading.clear();
+    warmup.clear();
+    assets = value;
+  }
+
   function load(src) {
     if (cache.has(src)) return Promise.resolve(cache.get(src));
     if (loading.has(src)) return loading.get(src);
+    const { signal } = fetches;
     const task = (async () => {
       try {
-        const response = await fetch(new URL(src, baseURL), { signal: fetches.signal });
+        const response = await fetch(new URL(src, baseURL), { signal });
         if (!response.ok) return null;
         const buffer = await context.decodeAudioData(await response.arrayBuffer());
-        if (closed) return null;
+        if (closed || signal.aborted) return null;
         cache.set(src, buffer);
         return buffer;
       } catch {
         return null;
       } finally {
-        loading.delete(src);
+        if (!signal.aborted) loading.delete(src);
       }
     })();
     loading.set(src, task);
@@ -77,7 +90,7 @@ export function createArenaAudio({ assetSource = {}, baseURL = import.meta.url }
 
   function preload(sounds) {
     for (const sound of sounds) {
-      for (const variant of variantsFor(assetSource, sound)) {
+      for (const variant of variantsFor(assets, sound)) {
         const src = typeof variant === 'string' ? variant : variant.src;
         if (src) warmup.add(src);
       }
@@ -144,7 +157,7 @@ export function createArenaAudio({ assetSource = {}, baseURL = import.meta.url }
 
   function play({ sound, pitch = 1, volume = 1, pan = 0 }) {
     if (!enabled || closed || !context || volume <= 0) return;
-    const variant = pickVariant(variantsFor(assetSource, sound));
+    const variant = pickVariant(variantsFor(assets, sound));
     if (!variant?.src) return;
     // The Minecraft client clamps the combined event and sample pitch.
     const rate = clamp(numeric(pitch) * numeric(variant.pitch), .5, 2);
@@ -178,5 +191,5 @@ export function createArenaAudio({ assetSource = {}, baseURL = import.meta.url }
     if (context && context.state !== 'closed') void context.close().catch(() => {});
   }
 
-  return { unlock, play, preload, setEnabled, setVolume, stop, dispose };
+  return { unlock, play, preload, setEnabled, setVolume, setAssets, stop, dispose };
 }

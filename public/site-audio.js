@@ -17,14 +17,19 @@ function readPreferences() {
   return preferences;
 }
 
-export function createSiteAudio(assetUrl) {
+export function createSiteAudio(assetUrl, { publicEffects = {}, importEffects } = {}) {
   const preferences = readPreferences();
   const listeners = new Set();
   const tracks = new Map();
+  const hasPublicEffects = Object.keys(publicEffects).length > 0;
   let scene = 'site';
   let activated = false;
   let player;
   let playingScene;
+  let effectAssets = publicEffects;
+  let localEffects;
+  let importingEffects = false;
+  let effectError = '';
 
   function updateMusic() {
     if (!activated || preferences.muted || preferences.music === 0 || document.hidden) {
@@ -55,8 +60,12 @@ export function createSiteAudio(assetUrl) {
     }
   }
 
+  function settingsSnapshot() {
+    return { ...preferences, effectAssets, importingEffects, effectError, localCount: localEffects?.eventCount || 0 };
+  }
+
   function notify() {
-    const settings = { ...preferences };
+    const settings = settingsSnapshot();
     for (const listener of listeners) listener(settings);
   }
 
@@ -70,7 +79,30 @@ export function createSiteAudio(assetUrl) {
   function subscribe(listener, signal) {
     listeners.add(listener);
     signal?.addEventListener('abort', () => listeners.delete(listener), { once: true });
-    listener({ ...preferences });
+    listener(settingsSnapshot());
+  }
+
+  function useLocalEffects(next) {
+    const previous = localEffects;
+    localEffects = next;
+    effectAssets = next ? { ...publicEffects, ...next.assets } : publicEffects;
+    notify();
+    previous?.dispose();
+  }
+
+  async function selectEffects(file) {
+    if (!file || importingEffects) return;
+    importingEffects = true;
+    effectError = '';
+    notify();
+    try {
+      useLocalEffects(await importEffects(file));
+    } catch (error) {
+      effectError = error?.message || '효과음 ZIP을 열 수 없어요.';
+    } finally {
+      importingEffects = false;
+      notify();
+    }
   }
 
   function mount(container, signal) {
@@ -81,12 +113,24 @@ export function createSiteAudio(assetUrl) {
         <header><strong>소리 설정</strong><button type="button" class="audio-mute" aria-pressed="false">전체 음소거</button></header>
         <label><span>배경음악</span><output></output><input type="range" min="0" max="100" value="12" data-volume="music"></label>
         <label><span>스킬 효과음</span><output></output><input type="range" min="0" max="100" value="75" data-volume="effects"></label>
+        ${!hasPublicEffects && importEffects ? `<div class="audio-import">
+          <p data-audio-source role="status"></p>
+          <div class="audio-import-actions">
+            <button type="button" data-audio-select>원본 효과음 ZIP 선택</button>
+            <button type="button" data-audio-remove hidden>해제</button>
+          </div>
+          <input type="file" accept=".zip,application/zip" data-audio-file hidden>
+        </div>` : ''}
       </section>
     </details>`;
     const details = container.firstElementChild;
     const trigger = details.querySelector('summary');
     const mute = details.querySelector('.audio-mute');
     const sliders = [...details.querySelectorAll('[data-volume]')];
+    const sourceStatus = details.querySelector('[data-audio-source]');
+    const sourceSelect = details.querySelector('[data-audio-select]');
+    const sourceRemove = details.querySelector('[data-audio-remove]');
+    const sourceFile = details.querySelector('[data-audio-file]');
     subscribe(settings => {
       details.toggleAttribute('data-muted', settings.muted || (settings.music === 0 && settings.effects === 0));
       mute.setAttribute('aria-pressed', String(settings.muted));
@@ -95,7 +139,28 @@ export function createSiteAudio(assetUrl) {
         slider.value = settings[slider.dataset.volume];
         slider.previousElementSibling.value = `${slider.value}%`;
       }
+      if (sourceStatus) {
+        const muted = settings.muted || settings.effects === 0;
+        sourceStatus.textContent = settings.importingEffects ? '압축에서 효과음을 찾는 중이에요.' : settings.effectError ||
+          (settings.localCount ? `이 탭에 원본 효과음 ${settings.localCount}종을 적용했어요.${muted ? ' 효과음 음소거 중이에요.' : ''}` :
+            '효과음 ZIP을 선택하면 이 탭에서 들을 수 있어요.');
+        sourceSelect.disabled = settings.importingEffects;
+        sourceSelect.textContent = settings.localCount ? 'ZIP 다시 선택' : '원본 효과음 ZIP 선택';
+        sourceRemove.hidden = !settings.localCount;
+        sourceRemove.disabled = settings.importingEffects;
+      }
     }, signal);
+    sourceSelect?.addEventListener('click', () => sourceFile.click(), { signal });
+    sourceRemove?.addEventListener('click', () => {
+      effectError = '';
+      useLocalEffects(undefined);
+      sourceSelect.focus();
+    }, { signal });
+    sourceFile?.addEventListener('change', () => {
+      const [file] = sourceFile.files;
+      sourceFile.value = '';
+      void selectEffects(file);
+    }, { signal });
     mute.addEventListener('click', () => save('muted', !preferences.muted), { signal });
     for (const slider of sliders) {
       slider.addEventListener('input', () => save(slider.dataset.volume, slider.valueAsNumber), { signal });

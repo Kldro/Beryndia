@@ -26,11 +26,13 @@ const [html, css, app, gameDataJson, weaponDataJson, relicDataJson, riftDataJson
 ]);
 const arenaModules = Object.fromEntries(await Promise.all(['game', 'renderer', 'controls', 'ui', 'sound'].map(async name =>
   [name, await readFile(new URL(`arena-${name}.js`, publicDir), 'utf8')])));
-const arenaData = Object.fromEntries(await Promise.all(['models', 'spells', 'effects', 'melee', 'sounds', 'audio'].map(async name => {
+const arenaData = Object.fromEntries(await Promise.all(['models', 'spells', 'effects', 'melee', 'sounds', 'audio', 'audio-paths'].map(async name => {
   const path = `/arena-${name}.json`;
   return [path, JSON.parse(await readFile(new URL(path.slice(1), publicDir), 'utf8'))];
 })));
-const siteAudioModule = await readFile(new URL('site-audio.js', publicDir), 'utf8');
+const [siteAudioModule, audioImportModule] = await Promise.all(
+  ['site-audio.js', 'arena-audio-import.js'].map(name => readFile(new URL(name, publicDir), 'utf8')),
+);
 const audioTypes = { '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
 const audioFiles = new Set(['audio/song12.ogg', 'audio/song32.ogg']);
 for (const variations of Object.values(arenaData['/arena-audio.json'])) {
@@ -160,7 +162,7 @@ const appScript = '<script type="module" src="/app.js"></script>';
 if (!html.includes(stylesheet) || !html.includes(appScript) || !app.includes('beryndiaOffline')) {
   throw new Error('The site entry point is missing the assets or offline adapter required for export.');
 }
-const script = `globalThis.beryndiaOffline = (${offlineSite})(${scriptJson(JSON.parse(gameDataJson))}, ${scriptJson(JSON.parse(weaponDataJson))}, ${scriptJson(JSON.parse(relicDataJson))}, ${scriptJson(JSON.parse(riftDataJson))}, ${scriptJson(JSON.parse(bossDataJson))}, ${scriptJson(JSON.parse(patchNotesJson))}, ${scriptJson(assets)}, ${scriptJson(arenaModules)}, ${scriptJson(arenaData)});\nglobalThis.beryndiaOffline.siteAudioModule = ${scriptJson(siteAudioModule)};`;
+const script = `globalThis.beryndiaOffline = (${offlineSite})(${scriptJson(JSON.parse(gameDataJson))}, ${scriptJson(JSON.parse(weaponDataJson))}, ${scriptJson(JSON.parse(relicDataJson))}, ${scriptJson(JSON.parse(riftDataJson))}, ${scriptJson(JSON.parse(bossDataJson))}, ${scriptJson(JSON.parse(patchNotesJson))}, ${scriptJson(assets)}, ${scriptJson(arenaModules)}, ${scriptJson(arenaData)});\nObject.assign(globalThis.beryndiaOffline, ${scriptJson({ siteAudioModule, audioImportModule })});`;
 const standalone = inlineAssets(html)
   .replace(stylesheet, () => `<style>\n${inlineAssets(css)}\n</style>`)
   .replace(appScript, () => `<script>
