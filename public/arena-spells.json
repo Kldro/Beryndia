@@ -237,44 +237,189 @@
       ]
     },
     "sr": {
+      "field": true,
       "hits": [
         {
+          "force": {
+            "radius": 8,
+            "speed": -8
+          },
+          "delay": 0,
+          "center": "field"
+        },
+        {
           "shape": "area",
-          "damage": 10000,
+          "damage": 9000,
           "range": 10,
+          "radius": 10,
+          "verticalRadius": 5,
           "delay": 250,
-          "radius": 10
+          "center": "field",
+          "areaBox": true,
+          "visual": false
+        },
+        {
+          "force": {
+            "radius": 8,
+            "speed": -8
+          },
+          "delay": 250,
+          "center": "field"
+        },
+        {
+          "force": {
+            "radius": 8,
+            "speed": -8
+          },
+          "delay": 750,
+          "center": "field"
         },
         {
           "shape": "area",
-          "damage": 10000,
+          "damage": 9000,
           "range": 10,
+          "radius": 10,
+          "verticalRadius": 5,
           "delay": 1000,
-          "radius": 10
+          "center": "field",
+          "areaBox": true,
+          "visual": false
+        },
+        {
+          "force": {
+            "radius": 8,
+            "speed": -8
+          },
+          "delay": 1000,
+          "center": "field"
+        },
+        {
+          "force": {
+            "radius": 8,
+            "speed": -8
+          },
+          "delay": 1500,
+          "center": "field"
         },
         {
           "shape": "area",
-          "damage": 10000,
+          "damage": 9000,
           "range": 10,
+          "radius": 10,
+          "verticalRadius": 5,
           "delay": 1750,
-          "radius": 10
+          "center": "field",
+          "areaBox": true,
+          "visual": false
+        },
+        {
+          "force": {
+            "radius": 8,
+            "speed": -8
+          },
+          "delay": 1750,
+          "center": "field"
+        },
+        {
+          "force": {
+            "radius": 8,
+            "speed": -8
+          },
+          "delay": 2250,
+          "center": "field"
         },
         {
           "shape": "area",
-          "damage": 10000,
+          "damage": 9000,
           "range": 10,
+          "radius": 10,
+          "verticalRadius": 5,
           "delay": 2500,
-          "radius": 10
+          "center": "field",
+          "areaBox": true,
+          "visual": false
+        },
+        {
+          "force": {
+            "radius": 8,
+            "speed": -8
+          },
+          "delay": 2500,
+          "center": "field"
+        },
+        {
+          "force": {
+            "radius": 8,
+            "speed": -8
+          },
+          "delay": 2750,
+          "center": "field"
         },
         {
           "shape": "area",
-          "damage": 10000,
+          "damage": 9000,
           "range": 10,
+          "radius": 10,
+          "verticalRadius": 5,
           "delay": 3000,
-          "radius": 10
+          "center": "field",
+          "areaBox": true,
+          "visual": false
+        },
+        {
+          "force": {
+            "radius": 8,
+            "speed": -8
+          },
+          "delay": 3000,
+          "center": "field"
         }
       ],
-      "notes": "주변 8블록의 대상을 반복해서 끌어당기며, 반경 10블록 내에서 다섯 차례 피해를 줍니다."
+      "particles": [
+        {
+          "pattern": "altair-field",
+          "center": "field",
+          "height": 1,
+          "duration": 5000,
+          "delay": 0
+        },
+        {
+          "pattern": "altair-burst",
+          "center": "field",
+          "height": 1,
+          "duration": 450,
+          "delay": 250
+        },
+        {
+          "pattern": "altair-explosion",
+          "center": "field",
+          "height": 1,
+          "duration": 450,
+          "delay": 1000
+        },
+        {
+          "pattern": "altair-burst",
+          "center": "field",
+          "height": 1,
+          "duration": 450,
+          "delay": 1750
+        },
+        {
+          "pattern": "altair-burst",
+          "center": "field",
+          "height": 1,
+          "duration": 450,
+          "delay": 2500
+        },
+        {
+          "pattern": "altair-explosion",
+          "center": "field",
+          "height": 1,
+          "duration": 450,
+          "delay": 3000
+        }
+      ],
+      "notes": "시전 지점에 문양을 펼칩니다. 장판은 이동해도 시전 위치에 남습니다. 주변 8블록의 적을 끌어당기며 수평 10블록, 수직 5블록에 다섯 번 공격합니다."
     }
   },
   "classes:에티델": {
@@ -1185,49 +1330,603 @@
           "shape": "projectile",
           "damage": 1,
           "range": 15,
-          "delay": 0,
           "radius": 2,
-          "speed": 60
+          "verticalRadius": 3,
+          "speed": 60,
+          "originHeight": 1,
+          "forwardOffset": 1,
+          "particleTrail": "david-arrow",
+          "yawOffset": 0,
+          "pierce": true,
+          "visual": false
         },
         {
           "shape": "projectile",
           "damage": 1,
           "range": 15,
-          "delay": 0,
           "radius": 2,
-          "speed": 60
+          "verticalRadius": 3,
+          "speed": 60,
+          "originHeight": 1,
+          "forwardOffset": 1,
+          "particleTrail": "david-arrow",
+          "yawOffset": 10,
+          "pierce": true,
+          "visual": false
         },
         {
           "shape": "projectile",
           "damage": 1,
           "range": 15,
-          "delay": 0,
           "radius": 2,
-          "speed": 60
+          "verticalRadius": 3,
+          "speed": 60,
+          "originHeight": 1,
+          "forwardOffset": 1,
+          "particleTrail": "david-arrow",
+          "yawOffset": -10,
+          "pierce": true,
+          "visual": false
         }
       ],
-      "notes": "전방에 투사체를 여러 개 발사합니다. 신속 강화 상태에서는 사격이 바뀝니다."
+      "buffed": {
+        "requires": "david-sharpshot",
+        "hits": [
+          {
+            "shape": "projectile",
+            "damage": 0,
+            "range": 100,
+            "radius": 1.2,
+            "verticalRadius": 1.2,
+            "speed": 60,
+            "originHeight": 1,
+            "forwardOffset": 1,
+            "particleTrail": "david-powered-arrow",
+            "landing": {
+              "impact": true,
+              "hits": [
+                {
+                  "shape": "area",
+                  "damage": 3000,
+                  "range": 6,
+                  "radius": 6,
+                  "verticalRadius": 6,
+                  "visual": false,
+                  "areaBox": true
+                }
+              ],
+              "sound": {
+                "sound": "entity.generic.explode",
+                "pitch": 0.9,
+                "volume": 1
+              },
+              "particles": [
+                {
+                  "pattern": "david-powered-impact",
+                  "duration": 700
+                }
+              ]
+            },
+            "yawOffset": 0,
+            "visual": false
+          },
+          {
+            "shape": "projectile",
+            "damage": 0,
+            "range": 100,
+            "radius": 1.2,
+            "verticalRadius": 1.2,
+            "speed": 60,
+            "originHeight": 1,
+            "forwardOffset": 1,
+            "particleTrail": "david-powered-arrow",
+            "landing": {
+              "impact": true,
+              "hits": [
+                {
+                  "shape": "area",
+                  "damage": 3000,
+                  "range": 6,
+                  "radius": 6,
+                  "verticalRadius": 6,
+                  "visual": false,
+                  "areaBox": true
+                }
+              ],
+              "sound": {
+                "sound": "entity.generic.explode",
+                "pitch": 0.9,
+                "volume": 1
+              },
+              "particles": [
+                {
+                  "pattern": "david-powered-impact",
+                  "duration": 700
+                }
+              ]
+            },
+            "yawOffset": -10,
+            "visual": false
+          },
+          {
+            "shape": "projectile",
+            "damage": 0,
+            "range": 100,
+            "radius": 1.2,
+            "verticalRadius": 1.2,
+            "speed": 60,
+            "originHeight": 1,
+            "forwardOffset": 1,
+            "particleTrail": "david-powered-arrow",
+            "landing": {
+              "impact": true,
+              "hits": [
+                {
+                  "shape": "area",
+                  "damage": 3000,
+                  "range": 6,
+                  "radius": 6,
+                  "verticalRadius": 6,
+                  "visual": false,
+                  "areaBox": true
+                }
+              ],
+              "sound": {
+                "sound": "entity.generic.explode",
+                "pitch": 0.9,
+                "volume": 1
+              },
+              "particles": [
+                {
+                  "pattern": "david-powered-impact",
+                  "duration": 700
+                }
+              ]
+            },
+            "yawOffset": 10,
+            "visual": false
+          }
+        ],
+        "sounds": [
+          {
+            "phase": "cast",
+            "delay": 0,
+            "sound": "item.totem.use",
+            "pitch": 0.9,
+            "volume": 1
+          }
+        ]
+      },
+      "notes": "전방 0°, 양옆 10°로 관통 사격을 합니다. 쉬쉬가 유지되면 같은 세 방향으로 충돌 시 폭발하는 사격으로 바뀝니다.",
+      "particles": [
+        {
+          "pattern": "david-muzzle",
+          "center": "cast",
+          "duration": 240
+        }
+      ]
     },
     "r": {
-      "hits": [],
-      "notes": "도약하면서 투사체를 연속으로 발사합니다."
+      "motion": [
+        {
+          "forwardVelocity": -1,
+          "upwardVelocity": 0.7,
+          "delay": 0,
+          "physical": true
+        }
+      ],
+      "particles": [
+        {
+          "pattern": "david-dash",
+          "center": "cast",
+          "duration": 450
+        }
+      ],
+      "hits": [
+        {
+          "shape": "projectile",
+          "damage": 1200,
+          "range": 25,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "speed": 50,
+          "originHeight": 1,
+          "forwardOffset": 1,
+          "particleTrail": "david-white-arrow",
+          "yawOffset": 0,
+          "delay": 100,
+          "liveAim": true,
+          "pierce": true,
+          "visual": false
+        },
+        {
+          "shape": "projectile",
+          "damage": 1200,
+          "range": 25,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "speed": 50,
+          "originHeight": 1,
+          "forwardOffset": 1,
+          "particleTrail": "david-white-arrow",
+          "yawOffset": 10,
+          "delay": 100,
+          "liveAim": true,
+          "pierce": true,
+          "visual": false
+        },
+        {
+          "shape": "projectile",
+          "damage": 1200,
+          "range": 25,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "speed": 50,
+          "originHeight": 1,
+          "forwardOffset": 1,
+          "particleTrail": "david-white-arrow",
+          "yawOffset": -10,
+          "delay": 100,
+          "liveAim": true,
+          "pierce": true,
+          "visual": false
+        },
+        {
+          "shape": "projectile",
+          "damage": 1200,
+          "range": 25,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "speed": 50,
+          "originHeight": 1,
+          "forwardOffset": 1,
+          "particleTrail": "david-white-arrow",
+          "yawOffset": 20,
+          "delay": 100,
+          "liveAim": true,
+          "pierce": true,
+          "visual": false
+        },
+        {
+          "shape": "projectile",
+          "damage": 1200,
+          "range": 25,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "speed": 50,
+          "originHeight": 1,
+          "forwardOffset": 1,
+          "particleTrail": "david-white-arrow",
+          "yawOffset": -20,
+          "delay": 100,
+          "liveAim": true,
+          "pierce": true,
+          "visual": false
+        }
+      ],
+      "notes": "뒤쪽으로 도약하고 두 틱 뒤 전방과 양옆 10°, 20°로 다섯 발을 발사합니다."
     },
     "ss": {
       "hits": [],
-      "notes": "신속 효과를 받고 좌클릭 사격을 강화합니다.",
       "status": {
         "label": "좌클릭 강화 · 신속 IV",
         "ms": 5000,
-        "target": "self"
-      }
+        "target": "self",
+        "buff": "david-sharpshot",
+        "speedMultiplier": 1.8
+      },
+      "particles": [
+        {
+          "pattern": "david-buff",
+          "follow": true,
+          "duration": 5000
+        }
+      ],
+      "notes": "5초 동안 신속 IV를 얻고 좌클릭이 폭발 사격으로 바뀝니다."
     },
     "sl": {
-      "hits": [],
-      "notes": "투사체를 발사하면서 도약해 사격 위치를 바꿉니다."
+      "hits": [
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 75,
+          "radius": 1.2,
+          "verticalRadius": 1.2,
+          "speed": 60,
+          "originHeight": 1.3,
+          "forwardOffset": 0,
+          "particleTrail": "david-white-arrow",
+          "flatAim": true,
+          "liveAim": true,
+          "pierce": true,
+          "delay": 1950,
+          "flight": {
+            "interval": 50,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 6000,
+                "range": 3,
+                "radius": 3,
+                "verticalRadius": 3,
+                "visual": false,
+                "areaBox": true
+              },
+              {
+                "targetFromHit": 0,
+                "delay": 500,
+                "damage": 6000,
+                "visual": false
+              },
+              {
+                "targetFromHit": 0,
+                "delay": 1000,
+                "damage": 6000,
+                "visual": false
+              }
+            ]
+          },
+          "landing": {
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 6000,
+                "range": 3,
+                "radius": 3,
+                "verticalRadius": 3,
+                "visual": false,
+                "areaBox": true
+              },
+              {
+                "targetFromHit": 0,
+                "delay": 500,
+                "damage": 6000,
+                "visual": false
+              },
+              {
+                "targetFromHit": 0,
+                "delay": 1000,
+                "damage": 6000,
+                "visual": false
+              }
+            ]
+          },
+          "visual": false
+        }
+      ],
+      "notes": "시전 39틱 뒤 하얀 관통 사격을 발사합니다. 궤적 주변에 0.5초 간격으로 세 번 피해를 줍니다.",
+      "particles": [
+        {
+          "pattern": "david-shift-left-sigil",
+          "duration": 1000,
+          "delay": 950,
+          "follow": true
+        }
+      ]
     },
     "sr": {
-      "hits": [],
-      "notes": "도약과 함께 여러 방향으로 투사체를 발사합니다."
+      "status": {
+        "label": "둔화 IV",
+        "ms": 3000,
+        "target": "self",
+        "speedMultiplier": 0.4
+      },
+      "hits": [
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "speed": 50,
+          "originHeight": 1,
+          "forwardOffset": -1.5,
+          "particleTrail": "david-powered-arrow",
+          "flatAim": true,
+          "pierce": true,
+          "delay": 1750,
+          "repeat": {
+            "count": 22,
+            "interval": 100
+          },
+          "choices": [
+            {
+              "sideOffset": 0,
+              "originHeight": 3
+            },
+            {
+              "sideOffset": -3,
+              "originHeight": 2
+            },
+            {
+              "sideOffset": 3,
+              "originHeight": 2
+            },
+            {
+              "sideOffset": -6,
+              "originHeight": 2
+            },
+            {
+              "sideOffset": 6,
+              "originHeight": 2
+            },
+            {
+              "sideOffset": -3,
+              "originHeight": 5
+            },
+            {
+              "sideOffset": 3,
+              "originHeight": 5
+            },
+            {
+              "sideOffset": 0,
+              "originHeight": 6
+            },
+            {
+              "sideOffset": -3,
+              "originHeight": 8
+            },
+            {
+              "sideOffset": 3,
+              "originHeight": 8
+            },
+            {
+              "sideOffset": 0,
+              "originHeight": 9
+            },
+            {
+              "sideOffset": -5,
+              "originHeight": 5
+            },
+            {
+              "sideOffset": 5,
+              "originHeight": 5
+            }
+          ],
+          "flight": {
+            "interval": 50,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 8000,
+                "range": 6,
+                "radius": 6,
+                "verticalRadius": 6,
+                "visual": false,
+                "areaBox": true
+              }
+            ]
+          },
+          "landing": {
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 8000,
+                "range": 6,
+                "radius": 6,
+                "verticalRadius": 6,
+                "visual": false,
+                "areaBox": true
+              }
+            ]
+          },
+          "snapshotLead": 1750,
+          "particleColor": "#cefbc9",
+          "visual": false,
+          "markerParticles": [
+            {
+              "pattern": "david-ultimate-orb",
+              "duration": 1900
+            }
+          ]
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 13,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "speed": 50,
+          "originHeight": 1,
+          "forwardOffset": 1,
+          "particleTrail": "david-powered-arrow",
+          "liveAim": true,
+          "delay": 2550,
+          "landing": {
+            "impact": true,
+            "hits": [
+              {
+                "force": {
+                  "radius": 10,
+                  "speed": -20
+                },
+                "delay": 0
+              },
+              {
+                "force": {
+                  "radius": 10,
+                  "speed": -20
+                },
+                "delay": 500
+              },
+              {
+                "force": {
+                  "radius": 10,
+                  "speed": -20
+                },
+                "delay": 1000
+              },
+              {
+                "force": {
+                  "radius": 10,
+                  "speed": -20
+                },
+                "delay": 1500
+              },
+              {
+                "force": {
+                  "radius": 10,
+                  "speed": -20
+                },
+                "delay": 2000
+              },
+              {
+                "force": {
+                  "radius": 10,
+                  "speed": -20
+                },
+                "delay": 2500
+              },
+              {
+                "force": {
+                  "radius": 10,
+                  "speed": -20
+                },
+                "delay": 3000
+              },
+              {
+                "force": {
+                  "radius": 10,
+                  "speed": -20
+                },
+                "delay": 3500
+              },
+              {
+                "force": {
+                  "radius": 10,
+                  "speed": -20
+                },
+                "delay": 4000
+              },
+              {
+                "force": {
+                  "radius": 10,
+                  "speed": -20
+                },
+                "delay": 4500
+              }
+            ],
+            "particles": [
+              {
+                "pattern": "david-vortex",
+                "duration": 5000
+              }
+            ]
+          },
+          "particleColor": "#cefbc9",
+          "visual": false
+        }
+      ],
+      "notes": "22개의 사격 지점을 만들고 지점마다 1.75초 뒤 연속 사격이 나갑니다. 시전 2.55초 뒤의 마무리 탄이 도착한 위치에는 5초 동안 끌어당기는 효과가 남습니다.",
+      "particles": [
+        {
+          "pattern": "david-ultimate-charge",
+          "duration": 1000,
+          "center": "cast"
+        }
+      ]
     }
   },
   "classes:드라이어드": {

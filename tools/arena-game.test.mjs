@@ -15,6 +15,13 @@ function trainingWorld(sequence, events = [], spell = {}) {
   return createArenaWorld([{ input: 'l', name: '연습', cooldown: .15, spell: { hits, ...spell } }], event => events.push(event));
 }
 
+function classWorld(id, onEvent) {
+  const key = `classes:${id}`;
+  return createArenaWorld(Object.entries(spells[key]).map(([input, spell]) => ({
+    input, name: input, spell, sounds: soundBank[key][input], cooldown: input === 'l' ? .7 : 10,
+  })), onEvent);
+}
+
 test('the 10-tick protection accepts only an increase and does not restart on a partial hit', () => {
   const events = [];
   const world = trainingWorld([[0, 1000], [250, 1500], [400, 1200], [499, 1500], [500, 1200]], events);
@@ -203,6 +210,63 @@ test('a deployed field keeps its damage centered where it was placed', () => {
   world.frame.player.x = 9;
   world.advance(.3, idle);
   assert.equal(world.frame.totalDamage, 50);
+});
+
+test('David spreads three piercing shots and waits two ticks before a forward shot after backstep', () => {
+  const world = classWorld('데비드');
+  const shots = () => world.frame.effects.filter(effect => effect.kind === 'projectile');
+  const angles = () => shots().map(shot => Math.round(Math.atan2(shot.vector[0], shot.vector[2]) * 180 / Math.PI)).sort((a, b) => a - b);
+  world.use('l');
+  world.advance(.01, idle);
+  assert.deepEqual(angles(), [-10, 0, 10]);
+  assert.ok(shots().every(shot => shot.hitspec.pierce && shot.particleTrail === 'david-arrow'));
+  world.advance(.08, idle);
+  assert.equal(shots().length, 3);
+  assert.equal(world.frame.totalDamage, 1);
+
+  world.reset();
+  const startingZ = world.frame.player.z;
+  world.use('r');
+  world.advance(.09, idle);
+  assert.ok(world.frame.player.z < startingZ && world.frame.player.groundY > 0);
+  assert.equal(shots().length, 0);
+  world.advance(.01, idle);
+  assert.deepEqual(angles(), [-20, -10, 0, 10, 20]);
+});
+
+test('David buffs the shot for five seconds and plays the source buff sound every second', () => {
+  const cues = [];
+  const world = classWorld('데비드', ({ cue }) => {
+    if (cue?.sound === 'entity.player.levelup') cues.push([Math.round(world.frame.now * 1000), cue.pitch, cue.volume]);
+  });
+  world.use('ss');
+  world.use('sr');
+  world.use('l');
+  world.advance(.01, idle);
+  assert.equal(world.frame.effects.filter(effect => effect.particleTrail === 'david-powered-arrow').length, 3);
+  world.advance(5.01, idle);
+  assert.deepEqual(cues, [0, 1000, 2000, 3000, 4000].map(delay => [delay, 0, .7]));
+  world.use('l');
+  world.advance(.01, idle);
+  assert.equal(world.frame.effects.filter(effect => effect.particleTrail === 'david-arrow').length, 3);
+});
+
+test('Altair leaves a fixed five-pulse field and its persistent source particles', () => {
+  const pulses = [];
+  const world = classWorld('알타이르', event => {
+    if (event.type === 'hit') pulses.push([Math.round(world.frame.now * 1000), event.amount]);
+  });
+  const original = { x: world.frame.player.x, z: world.frame.player.z };
+  world.use('sr');
+  world.frame.player.x = 10.5;
+  world.frame.player.z = 12;
+  world.advance(3.01, idle);
+  const field = world.frame.effects.find(effect => effect.pattern === 'altair-field');
+  assert.deepEqual({ x: field.x, y: field.y, z: field.z }, { ...original, y: 1 });
+  assert.deepEqual(pulses, [250, 1000, 1750, 2500, 3000].map(delay => [delay, 9000]));
+  assert.ok(world.frame.dummy.z < 3.1);
+  world.advance(2, idle);
+  assert.ok(!world.frame.effects.some(effect => effect.pattern === 'altair-field'));
 });
 
 test('Lavess swaps with the target and detonates at the original position', () => {

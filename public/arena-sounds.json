@@ -504,140 +504,160 @@
         "delay": 250,
         "sound": "entity.ghast.shoot",
         "pitch": 0.5,
-        "volume": 1
+        "volume": 1,
+        "center": "field"
       },
       {
         "phase": "cast",
         "delay": 250,
         "sound": "entity.irongolem.death",
         "pitch": 1.4,
-        "volume": 1
+        "volume": 1,
+        "center": "field"
       },
       {
         "phase": "cast",
         "delay": 250,
         "sound": "entity.irongolem.hurt",
         "pitch": 1.2,
-        "volume": 0.6
+        "volume": 0.6,
+        "center": "field"
       },
       {
         "phase": "cast",
         "delay": 250,
         "sound": "item.armor.equip_leather",
         "pitch": 0.9,
-        "volume": 1
+        "volume": 1,
+        "center": "field"
       },
       {
         "phase": "cast",
         "delay": 1000,
         "sound": "entity.ghast.shoot",
         "pitch": 0.5,
-        "volume": 1
+        "volume": 1,
+        "center": "field"
       },
       {
         "phase": "cast",
         "delay": 1000,
         "sound": "entity.irongolem.death",
         "pitch": 1.4,
-        "volume": 1
+        "volume": 1,
+        "center": "field"
       },
       {
         "phase": "cast",
         "delay": 1000,
         "sound": "entity.irongolem.hurt",
         "pitch": 1.2,
-        "volume": 0.6
+        "volume": 0.6,
+        "center": "field"
       },
       {
         "phase": "cast",
         "delay": 1000,
         "sound": "item.armor.equip_leather",
         "pitch": 0.9,
-        "volume": 1
+        "volume": 1,
+        "center": "field"
       },
       {
         "phase": "cast",
         "delay": 1750,
         "sound": "entity.ghast.shoot",
         "pitch": 0.5,
-        "volume": 1
+        "volume": 1,
+        "center": "field"
       },
       {
         "phase": "cast",
         "delay": 1750,
         "sound": "entity.irongolem.death",
         "pitch": 1.4,
-        "volume": 1
+        "volume": 1,
+        "center": "field"
       },
       {
         "phase": "cast",
         "delay": 1750,
         "sound": "entity.irongolem.hurt",
         "pitch": 1.2,
-        "volume": 0.6
+        "volume": 0.6,
+        "center": "field"
       },
       {
         "phase": "cast",
         "delay": 1750,
         "sound": "item.armor.equip_leather",
         "pitch": 0.9,
-        "volume": 1
+        "volume": 1,
+        "center": "field"
       },
       {
         "phase": "cast",
         "delay": 2500,
         "sound": "entity.ghast.shoot",
         "pitch": 0.5,
-        "volume": 1
+        "volume": 1,
+        "center": "field"
       },
       {
         "phase": "cast",
         "delay": 2500,
         "sound": "entity.irongolem.death",
         "pitch": 1.4,
-        "volume": 1
+        "volume": 1,
+        "center": "field"
       },
       {
         "phase": "cast",
         "delay": 2500,
         "sound": "entity.irongolem.hurt",
         "pitch": 1.2,
-        "volume": 0.6
+        "volume": 0.6,
+        "center": "field"
       },
       {
         "phase": "cast",
         "delay": 2500,
         "sound": "item.armor.equip_leather",
         "pitch": 0.9,
-        "volume": 1
+        "volume": 1,
+        "center": "field"
       },
       {
         "phase": "cast",
         "delay": 3000,
         "sound": "entity.ghast.shoot",
         "pitch": 0.5,
-        "volume": 1
+        "volume": 1,
+        "center": "field"
       },
       {
         "phase": "cast",
         "delay": 3000,
         "sound": "entity.irongolem.death",
         "pitch": 1.4,
-        "volume": 1
+        "volume": 1,
+        "center": "field"
       },
       {
         "phase": "cast",
         "delay": 3000,
         "sound": "entity.irongolem.hurt",
         "pitch": 1.2,
-        "volume": 0.6
+        "volume": 0.6,
+        "center": "field"
       },
       {
         "phase": "cast",
         "delay": 3000,
         "sound": "item.armor.equip_leather",
         "pitch": 0.9,
-        "volume": 1
+        "volume": 1,
+        "center": "field"
       }
     ]
   },
@@ -1723,20 +1743,6 @@
       {
         "phase": "cast",
         "delay": 0,
-        "sound": "entity.arrow.shoot",
-        "pitch": 1,
-        "volume": 0.5
-      },
-      {
-        "phase": "cast",
-        "delay": 0,
-        "sound": "entity.wither.shoot",
-        "pitch": 1,
-        "volume": 0.15
-      },
-      {
-        "phase": "cast",
-        "delay": 0,
         "sound": "entity.wither.shoot",
         "pitch": 1.4,
         "volume": 0.9
@@ -1754,21 +1760,42 @@
         "phase": "cast",
         "delay": 100,
         "sound": "entity.generic.explode",
-        "pitch": 0,
+        "pitch": -1,
         "volume": 0.3
-      },
-      {
-        "phase": "cast",
-        "delay": 100,
-        "sound": "entity.generic.explode",
-        "pitch": 0,
-        "volume": 0.7
       }
     ],
     "ss": [
       {
         "phase": "cast",
         "delay": 0,
+        "sound": "entity.player.levelup",
+        "pitch": 0,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 1000,
+        "sound": "entity.player.levelup",
+        "pitch": 0,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 2000,
+        "sound": "entity.player.levelup",
+        "pitch": 0,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 3000,
+        "sound": "entity.player.levelup",
+        "pitch": 0,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 4000,
         "sound": "entity.player.levelup",
         "pitch": 0,
         "volume": 0.7
@@ -1800,6 +1827,426 @@
     "sr": [
       {
         "phase": "cast",
+        "delay": 0,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 100,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 100,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 200,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 200,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 300,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 300,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 400,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 400,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 500,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 500,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 600,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 600,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 700,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 700,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 800,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 800,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 900,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 900,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 1000,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 1000,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 1100,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 1100,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 1200,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 1200,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 1300,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 1300,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 1400,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 1400,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 1500,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 1500,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 1600,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 1600,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 1700,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 1700,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 1750,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 1750,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 1800,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 1800,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 1850,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 1850,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 1900,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 1900,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 1950,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 1950,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 2000,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 2000,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 2050,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 2050,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 2100,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 2100,
+        "sound": "entity.wither.shoot",
+        "pitch": -1,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 2150,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 2150,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 2250,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 2250,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 2350,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 2350,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 2450,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 2450,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
         "delay": 2550,
         "sound": "entity.arrow.shoot",
         "pitch": 1,
@@ -1809,15 +2256,15 @@
         "phase": "cast",
         "delay": 2550,
         "sound": "entity.generic.explode",
-        "pitch": 0,
+        "pitch": -1,
         "volume": 0.7
       },
       {
         "phase": "cast",
         "delay": 2550,
-        "sound": "entity.wither.death",
-        "pitch": 0,
-        "volume": 0.7
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
       },
       {
         "phase": "cast",
@@ -1825,6 +2272,202 @@
         "sound": "entity.wither.shoot",
         "pitch": 1,
         "volume": 0.15
+      },
+      {
+        "phase": "cast",
+        "delay": 2550,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 2550,
+        "sound": "entity.wither.death",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 2650,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 2650,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 2750,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 2750,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 2850,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 2850,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 2950,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 2950,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 3050,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 3050,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 3150,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 3150,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 3250,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 3250,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 3350,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 3350,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 3450,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 3450,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 3550,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 3550,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 3650,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 3650,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 3750,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 3750,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 3850,
+        "sound": "entity.arrow.shoot",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 3850,
+        "sound": "entity.generic.explode",
+        "pitch": -1,
+        "volume": 0.7
       }
     ]
   },

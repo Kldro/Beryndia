@@ -273,6 +273,12 @@ class SoundTrace:
                 if position == 'target':
                     if kind != 'ParticleProjectileSpell' and data.get('targeted') is not False:
                         self.collect(effect, 'impact' if phase == 'cast' else phase, time)
+                elif position == 'buff' and str(data.get('spell-class', '')).startswith('.buff.'):
+                    interval = milliseconds(effect.get('effect-interval', 20))
+                    duration = min(MAX_DELAY_MS, round(numeric(data.get('duration')) * 1000))
+                    if interval > 0:
+                        for offset in range(0, max(1, duration), interval):
+                            self.collect(effect, phase, time + offset)
                 elif position == 'delayed' and kind == 'ParticleProjectileSpell':
                     if self.has_arrival:
                         self.collect(effect, 'landing', 0)

@@ -736,6 +736,242 @@ const effectVertex = `
   }
 `;
 
+// Nontransparent pixels from the supplied dro/888.png, using its stepX/stepY of 4.
+const altairGlyph = (
+  '4c300e0330cb50300e001c124434050048ca483400003aff4c34091022ff50341d242cff543420202ae4403808082e21' +
+  '443806044dec483810180dff4c38888d91ff5038131b32f95438100f5bff583800005503403c0d0229a14c3c323136e6' +
+  '503c24231fff543c08081465583c080548f35c3c0b093ede4c40a89ca0dc50403b3128f95840150f1db95c40000758ff' +
+  '60400d1249f950443f393bf95844151e25ff5c44010646ff6044130c44295048403634f8584820201efe5c48000446ff' +
+  '6048070449ff504c36322fee544c0b0015e2584c262133ce5c4c373d6c9a604c060257f244501d3468ff48500f1110d0' +
+  '4c501f1d20ff5050161f1aff54501c2222ff58502c2f34ff5c50000014f7605008002e63405400000001445413337cff' +
+  '4854000812ff4c54020532ff50545f69a6ff5454646488ff5854070713ff5c54383852ff60540d0538ec44581b333dff' +
+  '4858121824ff4c58080c3cff5058030768ff5458262b3fff585830404fff5c5802066aff60580f002c23405c00002e16' +
+  '445c1b3488ff485c0f1b2bff4c5c090a0fff505c1b1b3dff545c62697bff585c0a0e58ff5c5c1016317e4060222e60ff' +
+  '4460000e11ff4860050a0eff4c60000005ff5060333b48ff54602e394fff586007051beb5c60000024074864000102ff' +
+  '4c64181c28ff5064131a24ff5464000361ff5864b8c4ffff5c64afaef2fa4868030107ad4c6824292dff50681c2141ff' +
+  '5468050b6dff5868b9bfffff4c6c0d1017ff506c5e6770ff546c000b65ff586cb7b6f2ff4c70211f24ff507029304cff' +
+  '5470031277ff587000001e224c7400000cff5074090f25ff547400166eff58740c0024154c78151922ff50780b0f2cff' +
+  '5478062077ff4c7c00000009507c07153aff547cb5c2ffff508002134bff5480bebefaff4c8400002008508401115cff' +
+  '5484080033414c88010d61ff50881f308cff4c8c072488ff508ca8b1ecff4c90adc7ffff5090c6bfebff4c94bbcaf5ff' +
+  '50940c0018154c9800001c09'
+).match(/.{12}/g).map(pixel => {
+  const [x, y, red, green, blue, alpha] = pixel.match(/../g).map(value => parseInt(value, 16));
+  return [(82 - x) * .06, (90.5 - y) * .06, [red / 255, green / 255, blue / 255], alpha / 255];
+});
+
+// Static EquationEffect points in the supplied 데비드활도츠PPW2 at .2 block intervals.
+const davidSigilColors = ["#00a33a", "#00f383", "#24ff31", "#24ff9a", "#6bff74", "#91ffd5", "#94ff9a", "#b8ffff", "#c6c6c6", "#d1ffd3", "#d6ffd9", "#e2ffd5"];
+const davidSigil = (
+  '404006404106414206424306434404444504454604454704454804444904444a04434b04434c04424d04' +
+  '424e04414f044050044051044152044253044354044355044256044157044058043f58043e57043d5704' +
+  '3c57043d56023c56023b56023b55023a55023955023855023e5a0a3f5a0a405a0a415a0a42590a43580a' +
+  '44580a45570a3c590a3b590a3a590a39590a38580a37580a36580a3a5b0a395b0a385b0a375c0a365c0a' +
+  '355c0a345c0a345a0a335a0a325a0a315a0a305a0a435600445500455500465400475300475200465100' +
+  '465000464f00454e00454d00454c00444b00444f0044500043510042520043490b424a0b414b0b414c0b' +
+  '454405454305464205474105484105494105494105444101434101424203403f06413e06423d06433c04' +
+  '443b04453a04453904453804443704443604433504433404423304423204413104403004402f04412e04' +
+  '422d04432c04432b04422a044129044028043f28043e29043d29043c29043d2a023c2a023b2a023b2b02' +
+  '3a2b02392b02382b023e260a3f260a40260a41260a42270a43280a44280a45290a3c270a3b270a3a270a' +
+  '39270a38280a37280a36280a3a250a39250a38250a37240a36240a35240a34240a34260a33260a32260a' +
+  '31260a30260a432a00442b00452b00462c00472d00472e00462f00463000463100453200453300453400' +
+  '443500443100443000432f00422e0043370b42360b41350b41340b453c05453d05463e05473f05483f05' +
+  '493f05493f05443f01433f01423e03514007514007'
+).match(/.{6}/g).map(point => {
+  const [forward, side, color] = point.match(/../g).map(value => parseInt(value, 16));
+  return [(forward - 64) / 5, (side - 64) / 5, davidSigilColors[color]];
+});
+
+const particleVertex = `
+  attribute vec3 aPosition;
+  attribute vec4 aColor;
+  attribute float aDiameter;
+  uniform mat4 uMatrix;
+  uniform float uPixelsPerBlock;
+  varying vec4 vColor;
+  varying float vSmoke;
+  void main() {
+    gl_Position = uMatrix * vec4(aPosition, 1.);
+    gl_PointSize = clamp(abs(aDiameter) * uPixelsPerBlock / max(.38, gl_Position.w), 1.5, 44.);
+    vColor = vec4(aColor.rgb, aColor.a * (1. - smoothstep(18., 47., gl_Position.w)));
+    vSmoke = step(aDiameter, 0.);
+  }
+`;
+
+const particleFragment = `
+  precision mediump float;
+  varying vec4 vColor;
+  varying float vSmoke;
+  void main() {
+    vec2 pix = (floor(gl_PointCoord * 5.) + .5) / 5. - .5;
+    float smoke = 1. - smoothstep(.17, .58, length(pix));
+    gl_FragColor = vec4(vColor.rgb, vColor.a * mix(1., smoke, vSmoke));
+  }
+`;
+
+function drawParticleTrail(effect, gentle, point) {
+  const { x, y, z, vector, particleTrail } = effect;
+  if (!vector) return;
+  const white = particleTrail === 'david-white-arrow';
+  const powered = particleTrail === 'david-powered-arrow';
+  const color = effect.particleColor || (white ? '#eeeeee' : '#81de4b');
+  const traveled = Math.max(0, (effect.hitspec?.range || 0) - (effect.remaining || 0));
+  // The white shot has five red-dust points spaced .2 blocks apart. The green shot draws EquationEffect along its forward axis.
+  const points = white ? 5 : gentle ? 9 : 15;
+  for (let index = points - 1; index >= 0; index--) {
+    const offset = white ? -index * .2 : 2 * Math.sin(index);
+    const depth = Math.max(-traveled, offset);
+    point(x + vector[0] * depth, y + vector[1] * depth, z + vector[2] * depth, color, .90, white ? .12 : .105);
+  }
+  const flecks = powered ? 14 : white ? 5 : 3;
+  for (let index = 0; index < flecks; index++) {
+    const depth = -Math.min(traveled, .3 + index * .28);
+    const side = (seed(index, 7) - .5) * .55;
+    const rise = (seed(index, 9) - .5) * .55;
+    const tint = powered ? (index % 2 ? '#b978e9' : '#6834b3') : white ? (index % 2 ? '#b9e455' : '#ffc357') : '#dad9d2';
+    point(x + vector[0] * depth + vector[2] * side, y + vector[1] * depth + rise,
+      z + vector[2] * depth - vector[0] * side, tint, .74 - index / flecks * .39, .10);
+  }
+}
+
+function drawSourceParticles(effect, gentle, point) {
+  const life = clamp(effect.life ?? 1, 0, 1);
+  if (!life) return;
+  const age = Math.max(0, effect.age ?? (effect.duration || 0) * (1 - life));
+  const yaw = effect.yaw || 0;
+  const cos = Math.cos(yaw);
+  const sin = Math.sin(yaw);
+  const { x, y, z, pattern } = effect;
+  function local(forward, height, side, color, alpha, diameter) {
+    point(x + sin * forward + cos * side, y + height, z + cos * forward - sin * side, color, alpha, diameter);
+  }
+
+  if (pattern === 'altair-field') {
+    // EquationEffect increments t once per emitted particle and runs once per tick.
+    const head = Math.floor(Math.min(age, 4) * 20) * 15;
+    const dustFade = 1 - clamp((age - 4) / .29, 0, 1);
+    for (let back = 0; back < 110 && back <= head && dustFade > 0; back += gentle ? 3 : 2) {
+      const t = head - back;
+      const orbit = .03 * t;
+      const forward = 7 * Math.sin(orbit);
+      const side = 7 * Math.cos(orbit);
+      const height = -2 * Math.sin(.01 * t) + 3;
+      const alpha = dustFade * (1 - back / 126);
+      local(forward, height, side, '#1c50b6', alpha, .135);
+      local(forward, height, -side, '#111318', alpha, .122);
+    }
+    const tick = Math.floor(age * 20);
+    for (let back = 0; back < 16 && back <= tick; back += gentle ? 2 : 1) {
+      const t = tick - back;
+      const swing = Math.sin(.1 * t);
+      const cross = Math.cos(.1 * t);
+      const spread = swing * (seed(t, 19) - .5);
+      const alpha = Math.min(.74, life * 4) * (1 - back / 17);
+      local(5 * swing + spread, back * .021, 5 * cross + spread, '#36343b', alpha, -.55 - back * .026);
+      local(-5 * swing + spread, cross + back * .021, -5 * cross + spread, '#35323a', alpha, -.58 - back * .025);
+    }
+    // The stationary carrier lifts the repeated ColoredImageEffect. Its second carrier starts at Y+3.5 on tick 55.
+    const glyphFade = Math.min(1, life * 5);
+    for (const [side, height, color, alpha] of altairGlyph) {
+      local(-2, height - 2 + .5 * age, side, color, alpha * glyphFade, .145);
+      if (age >= 2.75 && age <= 3.95) {
+        const second = Math.min(1, (3.95 - age) * 9);
+        local(-2, height + .5, side, color, alpha * second, .145);
+      }
+    }
+  } else if (pattern === 'altair-burst' || pattern === 'altair-explosion') {
+    const explosion = pattern === 'altair-explosion';
+    for (let index = 0; index < 40; index += gentle ? 2 : 1) {
+      const t = Math.floor(age * 20) * 40 + index;
+      const side = -7 * Math.cos(explosion ? 3 * t : .03 * t);
+      const forward = 7 * Math.sin(explosion ? 3 * t : .03 * t);
+      local(forward, -2 * Math.sin(.01 * t) + 3, side, explosion ? '#bcbcc1' : '#111319', life * .78, explosion ? -.70 : .13);
+    }
+    for (let index = 0; index < 30; index += gentle ? 2 : 1) {
+      const t = Math.floor(age * 20) * 15 + index;
+      const angle = (index < 15 ? .075 : explosion ? .05 : .15) * t;
+      const jitter = (seed(t, 32) - .5) * 7;
+      local((7.5 + jitter) * Math.sin(angle) - 1, Math.cos(angle) + 1, -(7.5 + jitter) * Math.cos(angle),
+        index < 15 ? '#266fff' : '#4d4b56', life * .8, index < 15 ? .16 : -.64);
+    }
+  } else if (pattern === 'david-buff') {
+    for (let echo = 0; echo < 7; echo++) {
+      const elapsed = age - echo * .05;
+      if (elapsed < 0) continue;
+      const angle = Math.PI * elapsed;
+      const tick = Math.floor(elapsed * 20);
+      for (const sign of [-1, 1]) {
+        for (let index = 0; index < 6; index += gentle ? 2 : 1) {
+          const forward = sign * Math.sin(angle) * 2 + (seed(tick + index, 41) - .5) * .6;
+          const side = sign * Math.cos(angle) * 2 + (seed(tick + index, 57) - .5) * .6;
+          local(forward, .2 + (seed(tick + index, 48) - .5) * .6, side, index < 3 ? '#70d04f' : '#fff9df',
+            Math.min(1, life * 4) * (.9 - echo * .102), index < 3 ? .12 : .073);
+        }
+      }
+    }
+  } else if (pattern === 'david-muzzle') {
+    for (let index = 0; index < 30; index += gentle ? 2 : 1) {
+      local(1.5, .5 * Math.sin(index) + 1, .5 * Math.cos(index), '#81de4b', life, .085);
+    }
+  } else if (pattern === 'david-shift-left-sigil') {
+    const alpha = Math.min(.88, life * 5);
+    for (const [forward, side, color] of davidSigil) local(forward, 1.2, side, color, alpha, .13);
+    for (let index = 0; index < 15; index++) {
+      const wave = Math.sin(Math.floor(age * 20) * 15 + index);
+      local(-2.8 + 2.1 * wave, 1.2, 2.1 * wave + 2.1, '#c6c6c6', alpha, .11);
+      local(-2.8 - 2.1 * wave, 1.2, 2.1 * wave - 2.1, '#c6c6c6', alpha, .11);
+      local(-.8 + 4 * wave, 1.2, 0, '#d1ffd3', alpha, .11);
+    }
+  } else if (pattern === 'david-ultimate-charge' || pattern === 'david-ultimate-orb') {
+    const orb = pattern === 'david-ultimate-orb';
+    const count = orb ? 6 : 36;
+    const tick = Math.floor(age * 20);
+    const alpha = Math.min(.9, life * 4);
+    for (let index = 0; index < count * 3; index += gentle ? 2 : 1) {
+      const t = Math.max(0, tick * count - index);
+      const wave = Math.sin(.006 * t);
+      const radius = wave * (orb ? .625 : 3.75);
+      const angle = t * (orb ? 2.5 : 1.5);
+      if (orb) {
+        local(0, radius * Math.sin(angle), radius * Math.cos(angle), '#abf200', alpha, .11);
+      } else {
+        const forward = radius * Math.sin(angle);
+        const side = radius * Math.cos(angle);
+        local(forward, .1, side, '#1ddb16', alpha, .135);
+        local(forward, .1, side, '#ffffff', alpha, .063);
+      }
+    }
+  } else if (pattern === 'david-vortex') {
+    const current = Math.floor(age * 2);
+    for (let ring = Math.max(0, current - 1); ring <= current; ring++) {
+      const elapsed = age - ring * .5;
+      if (elapsed >= .8) continue;
+      const radius = 10 - Math.floor(elapsed * 20) * .6;
+      const alpha = Math.min(.87, life * 8) * (1 - elapsed / .95);
+      for (let index = 0; index < 50; index += gentle ? 2 : 1) {
+        const latitude = (index + .5) / 25 - 1;
+        const angle = index * 2.39996 + ring * 1.03 + elapsed * .35;
+        const flat = radius * Math.sqrt(1 - latitude * latitude);
+        local(flat * Math.sin(angle), radius * latitude, flat * Math.cos(angle), '#cef279', alpha, .13);
+        local(flat * Math.sin(angle + .13), radius * latitude, flat * Math.cos(angle + .13), '#ffffff', alpha, .082);
+      }
+    }
+  } else if (pattern === 'david-dash' || pattern === 'david-powered-impact' || pattern === 'david-shift-impact') {
+    const dash = pattern === 'david-dash';
+    const shift = pattern === 'david-shift-impact';
+    const count = dash ? 25 : shift ? 50 : 135;
+    const horizontal = dash ? .6 : shift ? 2 : 3;
+    const vertical = dash ? .7 : horizontal;
+    for (let index = 0; index < count; index += gentle ? 2 : 1) {
+      const smoke = dash ? !index : !shift && index >= 115;
+      const radius = smoke ? horizontal : horizontal + age * (dash ? .65 : 1.1);
+      const color = dash ? (index < 13 ? '#f6cc54' : '#79d54d') :
+        index < (shift ? 20 : 35) ? '#ac6be2' : index < (shift ? 35 : 60) ? '#f5e6fb' : '#7249b4';
+      local((seed(index, 71) * 2 - 1) * radius, (seed(index, 81) * 2 - 1) * vertical + (dash ? .4 : age * .38),
+        (seed(index, 97) * 2 - 1) * radius, smoke ? '#d8d7d2' : color, life * .83, smoke ? -.91 : .10);
+    }
+  }
+}
+
 const skyFragment = `
   precision mediump float;
   uniform vec3 uForward;
@@ -917,12 +1153,15 @@ export function createArenaRenderer(canvas, weapon, accent) {
   const world = createProgram(gl, vertexShader, fragmentShader(true));
   let sky;
   let effectsProgram;
+  let particleProgram;
   try {
     sky = createProgram(gl, skyVertex, skyFragment);
     effectsProgram = createProgram(gl, effectVertex, fragmentShader());
+    particleProgram = createProgram(gl, particleVertex, particleFragment);
   } catch (error) {
     gl.deleteProgram(world);
     if (sky) gl.deleteProgram(sky);
+    if (effectsProgram) gl.deleteProgram(effectsProgram);
     throw error;
   }
 
@@ -944,6 +1183,18 @@ export function createArenaRenderer(canvas, weapon, accent) {
   const effectsMatrix = gl.getUniformLocation(effectsProgram, 'uMatrix');
   const effectsFog = gl.getUniformLocation(effectsProgram, 'uFogRange');
   const effectsFogColor = gl.getUniformLocation(effectsProgram, 'uFogColor');
+  const particlePosition = gl.getAttribLocation(particleProgram, 'aPosition');
+  const particleColor = gl.getAttribLocation(particleProgram, 'aColor');
+  const particleDiameter = gl.getAttribLocation(particleProgram, 'aDiameter');
+  const particleMatrix = gl.getUniformLocation(particleProgram, 'uMatrix');
+  const particleScale = gl.getUniformLocation(particleProgram, 'uPixelsPerBlock');
+  const particleStride = 8;
+  const maxParticles = 1600;
+  const particleValues = new Float32Array(maxParticles * particleStride);
+  const particleBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, particleBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, particleValues.byteLength, gl.DYNAMIC_DRAW);
+  let particleCount = 0;
   const instancing = gl.getExtension('ANGLE_instanced_arrays');
   const maxEffects = 64;
   const stride = 12;
@@ -1138,8 +1389,42 @@ export function createArenaRenderer(canvas, weapon, accent) {
     return true;
   }
 
+  function queueParticle(x, y, z, color, alpha, diameter) {
+    if (particleCount >= maxParticles || alpha < .03) return;
+    const offset = particleCount++ * particleStride;
+    const tint = rgb(color);
+    particleValues[offset] = x;
+    particleValues[offset + 1] = y;
+    particleValues[offset + 2] = z;
+    particleValues[offset + 3] = tint[0];
+    particleValues[offset + 4] = tint[1];
+    particleValues[offset + 5] = tint[2];
+    particleValues[offset + 6] = alpha;
+    particleValues[offset + 7] = diameter;
+  }
+
+  function drawParticles(worldCamera) {
+    if (!particleCount) return;
+    gl.useProgram(particleProgram);
+    gl.uniformMatrix4fv(particleMatrix, false, worldCamera);
+    gl.uniform1f(particleScale, gl.drawingBufferHeight * projection[5] * .5);
+    gl.bindBuffer(gl.ARRAY_BUFFER, particleBuffer);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, particleValues.subarray(0, particleCount * particleStride));
+    gl.enableVertexAttribArray(particlePosition);
+    gl.enableVertexAttribArray(particleColor);
+    gl.enableVertexAttribArray(particleDiameter);
+    gl.vertexAttribPointer(particlePosition, 3, gl.FLOAT, false, 32, 0);
+    gl.vertexAttribPointer(particleColor, 4, gl.FLOAT, false, 32, 12);
+    gl.vertexAttribPointer(particleDiameter, 1, gl.FLOAT, false, 32, 28);
+    gl.drawArrays(gl.POINTS, 0, particleCount);
+    gl.disableVertexAttribArray(particlePosition);
+    gl.disableVertexAttribArray(particleColor);
+    gl.disableVertexAttribArray(particleDiameter);
+  }
+
   function drawSceneEffects(frame, worldCamera, gentle, showFighter) {
     for (const pool of pools.values()) pool.count = 0;
+    particleCount = 0;
     const { dummy, effects = [] } = frame;
     let queued = 0;
     const strength = clamp(dummy.hit || 0, 0, 1);
@@ -1147,8 +1432,11 @@ export function createArenaRenderer(canvas, weapon, accent) {
       style: 'halo', x: dummy.x, y: dummy.y + .027, z: dummy.z, yaw: 0,
       radius: .42 + (1 - strength) * .49, life: strength, color: hit,
     }, gentle)) queued++;
-    for (let index = effects.length - 1; index >= 0 && queued < maxEffects; index--) {
-      if (queueEffect(effects[index], gentle)) queued++;
+    for (let index = effects.length - 1; index >= 0; index--) {
+      const effect = effects[index];
+      if (effect.kind === 'particles') drawSourceParticles(effect, gentle, queueParticle);
+      else if (effect.kind === 'projectile' && effect.particleTrail) drawParticleTrail(effect, gentle, queueParticle);
+      else if (queued < maxEffects && queueEffect(effect, gentle)) queued++;
     }
 
     gl.enable(gl.BLEND);
@@ -1200,6 +1488,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
       gl.disableVertexAttribArray(effectPosition);
       gl.disableVertexAttribArray(effectShade);
     }
+    drawParticles(worldCamera);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
   }
@@ -1358,9 +1647,11 @@ export function createArenaRenderer(canvas, weapon, accent) {
     for (const { mesh } of pools.values()) gl.deleteBuffer(mesh.buffer);
     if (instances) gl.deleteBuffer(instances);
     gl.deleteBuffer(skyBuffer);
+    gl.deleteBuffer(particleBuffer);
     gl.deleteProgram(world);
     gl.deleteProgram(sky);
     gl.deleteProgram(effectsProgram);
+    gl.deleteProgram(particleProgram);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
 
