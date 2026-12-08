@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createArenaWorld } from '../public/arena-game.js';
+import { arenaMovementSounds, createArenaWorld } from '../public/arena-game.js';
 import spells from '../public/arena-spells.json' with { type: 'json' };
 import soundBank from '../public/arena-sounds.json' with { type: 'json' };
 import gameData from '../public/game-data.json' with { type: 'json' };
@@ -78,11 +78,49 @@ test('sprinting changes forward speed and crouch takes precedence', () => {
   const running = { ...idle, forward: 1, sprint: true };
   const world = trainingWorld([]);
   world.advance(.30, running);
-  assert.ok(world.frame.player.sprinting && world.frame.player.z > .17);
+  assert.ok(world.frame.player.sprinting && world.frame.player.horizontalSpeed > 5.4);
   const before = world.frame.player.z;
   world.advance(.20, { ...running, crouch: true });
   assert.ok(!world.frame.player.sprinting && world.frame.player.crouch);
   assert.ok(Math.abs(world.frame.player.z - before - .26) < .001);
+});
+
+test('ordinary jump follows a 1.25-block profile and reports one landing', () => {
+  const events = [];
+  const world = trainingWorld([], events);
+  const { player } = world.frame;
+  world.advance(.01, { ...idle, jump: true });
+  assert.ok(!player.grounded && player.verticalSpeed > 8);
+  let peak = player.groundY;
+  while (!player.grounded && world.frame.now < .75) {
+    world.advance(.01, idle);
+    peak = Math.max(peak, player.groundY);
+  }
+  assert.ok(Math.abs(peak - 1.252) < .003);
+  assert.ok(player.grounded && player.landingStrength > .4);
+  assert.ok(Math.abs(world.frame.now - .57) < .011);
+  assert.equal(events.filter(event => event.cue?.sound === arenaMovementSounds.step).length, 1);
+});
+
+test('held jump repeats on the ground and release finishes the current jump', () => {
+  const world = trainingWorld([]);
+  world.advance(.62, { ...idle, jumpHeld: true });
+  assert.ok(world.frame.player.groundY > .25 && world.frame.player.verticalSpeed > 0);
+  world.advance(.62, idle);
+  assert.ok(world.frame.player.grounded);
+});
+
+test('movement settles against the wall without emitting stationary footsteps', () => {
+  const events = [];
+  const world = trainingWorld([], events);
+  const toWall = { ...idle, strafe: 1 };
+  world.advance(3, toWall);
+  assert.equal(world.frame.player.x, 10.65);
+  assert.ok(events.some(event => event.cue?.sound === arenaMovementSounds.step));
+  const previous = events.length;
+  world.advance(1, toWall);
+  assert.equal(world.frame.player.horizontalSpeed, 0);
+  assert.equal(events.length, previous);
 });
 
 test('three-block eye ray chooses melee even while the left skill is cooling down', () => {

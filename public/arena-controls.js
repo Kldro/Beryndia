@@ -2,9 +2,10 @@ const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
 const arrows = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 const shifts = new Set(['ShiftLeft', 'ShiftRight']);
 const controlKeys = new Set(['ControlLeft', 'ControlRight']);
-const heldActions = new Set(['forward', 'back', 'left', 'right', 'crouch']);
+const heldActions = new Set(['forward', 'back', 'left', 'right', 'crouch', 'jump']);
 const spellActions = new Set(['l', 'r', 'ss', 'sl', 'sr']);
 const mouseSensitivity = 0.0024;
+const dragThreshold = 4;
 const pointerWarpWindow = 80;
 const shiftTapTime = 260;
 const shiftGapTime = 300;
@@ -17,7 +18,7 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus, 
   const controls = dialog || canvas.parentElement;
   const sprintButton = controls?.querySelector('[data-arena-input="sprint"]');
   const listeners = new AbortController();
-  const input = { forward: 0, strafe: 0, crouch: false, sprint: false, jump: false, yaw: 0, pitch: 0 };
+  const input = { forward: 0, strafe: 0, crouch: false, sprint: false, jump: false, jumpHeld: false, yaw: 0, pitch: 0 };
   const keys = new Set();
   const holds = new Map();
   const tabIndex = canvas.getAttribute('tabindex');
@@ -55,13 +56,16 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus, 
   const ownsFocus = () => canvas === doc.activeElement && doc.hasFocus() && !doc.hidden;
   const holdingShift = () => keys.has('ShiftLeft') || keys.has('ShiftRight');
   const holdingControl = () => keys.has('ControlLeft') || keys.has('ControlRight');
-  const held = (key, action) => keys.has(key) || [...holds.values()].includes(action);
 
   function updateMovement() {
+    const touch = new Set(holds.values());
+    const held = (key, action) => keys.has(key) || touch.has(action);
     input.forward = Number(held('KeyW', 'forward')) - Number(held('KeyS', 'back'));
     input.strafe = Number(held('KeyD', 'right')) - Number(held('KeyA', 'left'));
-    input.crouch = holdingShift() || [...holds.values()].includes('crouch');
-    if (input.forward <= 0 || input.crouch) keySprint = false;
+    input.crouch = holdingShift() || touch.has('crouch');
+    input.jumpHeld = held('Space', 'jump');
+    if (!keys.has('KeyW') || input.forward <= 0 || input.crouch) keySprint = false;
+    else if (holdingControl()) keySprint = true;
     if (input.crouch) forwardTapUntil = 0;
     input.sprint = input.forward > 0 && !input.crouch && (keySprint || touchSprint || holdingControl());
   }
@@ -229,7 +233,8 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus, 
       if (!event.repeat) onView();
       return;
     }
-    if (event.ctrlKey && !movement.has(code) && !controlKeys.has(code)) return;
+    if (event.ctrlKey && !movement.has(code) && !shifts.has(code) && !controlKeys.has(code) &&
+        code !== 'Space' && code !== 'Escape') return;
     if (active && code === 'Escape' && (ownsFocus() || controls?.contains(doc.activeElement))) {
       event.preventDefault();
       pause('escape');
@@ -257,7 +262,6 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus, 
       keySprint = event.ctrlKey || now < forwardTapUntil;
       forwardTapUntil = keySprint ? 0 : now + sprintTapTime;
     }
-    if (controlKeys.has(code) && keys.has('KeyW')) keySprint = true;
     keys.add(code);
     updateMovement();
     if (code === 'Space') input.jump = true;
@@ -297,12 +301,14 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus, 
     if (lockPending) return;
     if (!ownsFocus()) {
       if (event.button === 0) canvas.focus({ preventScroll: true });
-      return;
+      if (event.pointerType !== 'touch' || !ownsFocus()) return;
     }
     if (locked() || event.button === 2) {
       castMouse(event.button, event.shiftKey);
     } else if (!drag) {
-      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, mouse: event.pointerType === 'mouse', shift: event.shiftKey };
+      const mouse = event.pointerType === 'mouse';
+      const sensitivity = mouse ? mouseSensitivity : Math.PI / Math.max(360, Math.min(720, canvas.clientWidth * 1.35));
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, mouse, sensitivity, shift: event.shiftKey };
       capture(canvas, event.pointerId);
     }
   });
@@ -328,9 +334,14 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus, 
     }
     const x = event.clientX - drag.x;
     const y = event.clientY - drag.y;
-    if (!drag.moved && Math.hypot(x, y) < 4) return;
-    input.yaw += x * mouseSensitivity;
-    input.pitch -= y * mouseSensitivity;
+    let sensitivity = drag.sensitivity;
+    if (!drag.moved) {
+      const distance = Math.hypot(x, y);
+      if (distance < dragThreshold) return;
+      if (!drag.mouse) sensitivity *= (distance - dragThreshold) / distance;
+    }
+    input.yaw += x * sensitivity;
+    input.pitch -= y * sensitivity;
     drag.x = event.clientX;
     drag.y = event.clientY;
     drag.moved = true;
@@ -342,7 +353,7 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus, 
     const aim = drag;
     drag = undefined;
     if (event.type === 'pointerup' && active && ownsFocus() && aim.mouse && !aim.moved &&
-        Math.hypot(event.clientX - aim.x, event.clientY - aim.y) < 4) castMouse(0, aim.shift);
+        Math.hypot(event.clientX - aim.x, event.clientY - aim.y) < dragThreshold) castMouse(0, aim.shift);
   }
 
   listen(doc, 'pointerup', releasePointer);
@@ -380,6 +391,7 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus, 
       if (!active) start(false);
       holds.set(event.pointerId, action);
       capture(button, event.pointerId);
+      if (action === 'jump') input.jump = true;
       updateMovement();
     } else {
       tapAction(action);

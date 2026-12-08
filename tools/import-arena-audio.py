@@ -12,6 +12,7 @@ from zipfile import ZipFile
 
 AUDIO_EXTENSIONS = (".ogg", ".wav", ".mp3")
 MAX_CLIP_BYTES = 12 * 1024 * 1024
+MOVEMENT_EVENTS = ('block.stone.step', 'entity.player.small_fall')
 ALIASES = {
     "arena.melee.normal": "entity.player.attack.strong",
     "arena.melee.critical": "entity.player.attack.crit",
@@ -136,6 +137,7 @@ def main():
         for cue in cues
     }
     events.update(alias for alias in ALIASES if alias.startswith("arena."))
+    events.update(MOVEMENT_EVENTS)
     registry = json.loads(args.registry.read_text(encoding="utf8")) if args.registry else {}
 
     with ExitStack() as stack:

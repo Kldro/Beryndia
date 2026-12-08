@@ -110,26 +110,19 @@ function seed(a, b) {
 }
 
 function courtyardFloor(mesh) {
-  const clay = '#897867';
-  const joint = '#66574d';
-  box(mesh, -44, -.25, -43, 44, -.07, 49, '#56534e');
+  const clay = '#998673';
+  const joint = '#514842';
+  box(mesh, -44, -.25, -43, 44, -.07, 49, '#4e584e');
   box(mesh, -12.2, -.08, -6.2, 12.2, -.028, 22.1, joint);
   for (let row = 0; row < 20; row++) {
     for (let col = 0; col < 16; col++) {
       const x = -12 + col * 1.5;
       const z = -6 + row * 1.4;
       const edge = col < 2 || col > 13 || row < 1 || row > 17;
-      const seedValue = seed(col, row);
-      const shadeA = edge ? '#b09173' : '#ac9d85';
-      const shadeB = edge ? '#685951' : '#75665b';
-      const stone = mix(mix(clay, shadeB, .34), shadeA, seedValue * .66);
+      const shadeA = edge ? '#9f9984' : '#c6b39a';
+      const shadeB = edge ? '#566264' : '#807063';
+      const stone = mix(edge ? shadeB : clay, shadeA, .12 + seed(col, row) * .46);
       box(mesh, x + .021, -.065, z + .021, x + 1.479, 0, z + 1.379, stone);
-      if (seedValue < .32) {
-        const hx = x + .18 + seed(row, col) * .48;
-        const hz = z + .14 + seed(col, row + 22) * .77;
-        const fleck = mix(stone, '#362e2a', .105);
-        quad(mesh, [hx, .002, hz], [hx + .08, .002, hz + .04], [hx + .49, .002, hz + .094], [hx + .32, .002, hz + .058], fleck);
-      }
     }
   }
   for (const side of [-1, 1]) {
@@ -137,9 +130,9 @@ function courtyardFloor(mesh) {
     box(mesh, x - .063, 0, -5.98, x + .063, .013, 21.98, '#b19d78');
     box(mesh, x + side * .18 - .028, 0, -5.98, x + side * .18 + .028, .011, 21.98, '#584f45');
   }
-  const ink = '#6a665d';
-  const brass = '#ba9a64';
-  for (const [outer, inner, color, segments] of [[3.12, 3.02, brass, 64], [2.91, 2.875, ink, 64], [1.85, 1.805, brass, 48]]) {
+  const ink = '#635c57';
+  const brass = '#d2ae6b';
+  for (const [outer, inner, color, segments] of [[3.12, 3.02, brass, 48], [2.91, 2.875, ink, 48], [1.85, 1.805, brass, 40]]) {
     flatRing(mesh, 0, .006, 3.1, outer, inner, color, 1, segments);
   }
   for (let notch = 0; notch < 12; notch++) {
@@ -296,17 +289,30 @@ function pavilion(mesh, x, z) {
   }
 }
 
+function courtyardFir(mesh, x, z, height) {
+  box(mesh, x - .19, -.12, z - .18, x + .19, height * .77, z + .18, '#5d5040');
+  for (let tier = 0; tier < 5; tier++) {
+    const width = (1.19 - tier * .21) * height / 5.4;
+    const y = height * (.39 + tier * .122);
+    const foliage = mix('#254f4b', '#687763', tier * .09 + seed(Math.round(z), tier) * .17);
+    box(mesh, x - width, y, z - width * .72, x + width, y + height * .14, z + width * .72, foliage);
+  }
+}
+
 function ridge(mesh, z, height, color, offset) {
-  for (let i = 0; i < 12; i++) {
-    const x0 = -63 + i * 10.5;
-    const x1 = x0 + 10.5;
-    const y0 = height * (.46 + seed(i, offset) * .54);
-    const y1 = height * (.46 + seed(i + 1, offset) * .54);
-    const mid = [x0 + 5.25, Math.max(y0, y1) + seed(i, offset + 1) * height * .48, z];
-    const a = [x0, y0, z];
-    const b = [x1, y1, z];
-    triangle(mesh, a, [x0, -4, z], mid, mix(color, '#737a87', .13));
-    quad(mesh, mid, [x0, -4, z], [x1, -4, z], b, color);
+  const peakWidth = z > 40 ? 12 : 9;
+  for (let index = 0; index < 88; index++) {
+    const x0 = -66 + index * 1.5;
+    const x1 = x0 + 1.5;
+    const segment = Math.floor((index + offset) / peakWidth);
+    const phase = (index + offset) % peakWidth / peakWidth;
+    const summit = .33 + seed(segment, offset) * .31;
+    const profile = Math.min(phase / summit, (1 - phase) / (1 - summit));
+    const peak = .47 + seed(segment, offset + 3) * .36;
+    const level = Math.round(height * (.31 + peak * profile + .09 * seed(index, offset + 1)) / .68) * .68;
+    const tint = mix(color, '#828591', .05 + seed(index, offset + 2) * .13);
+    quad(mesh, [x0, -4, z], [x1, -4, z], [x1, level, z], [x0, level, z], tint);
+    quad(mesh, [x0, level, z], [x1, level, z], [x1, level, z + 1.2], [x0, level, z + 1.2], mix(tint, '#a19ea0', .15));
   }
 }
 
@@ -317,6 +323,9 @@ function courtyard() {
     sideWall(mesh, side);
     tower(mesh, 7.1 * side, 24.1);
     pavilion(mesh, 14.95 * side, 8.6);
+    courtyardFir(mesh, 15.85 * side, 1.7, side > 0 ? 5.8 : 6.7);
+    courtyardFir(mesh, side > 0 ? 16.2 : -16.6, side > 0 ? 17.6 : 19.4, side > 0 ? 6.8 : 5.7);
+    courtyardFir(mesh, side > 0 ? 18.6 : -19.8, side > 0 ? 19.6 : 21.1, side > 0 ? 7.4 : 7.9);
     pennant(mesh, side * 4.25, 21.47, 4.77, side === 1 ? '#426368' : '#594651');
     lantern(mesh, side * 2.77, 1.95, 21.08);
     for (const z of [-2.45, 9.4, 16.4]) {
@@ -647,22 +656,50 @@ const vertexShader = `
   uniform vec4 uTint;
   varying vec4 vColor;
   varying float vDepth;
+  varying vec3 vSurface;
   void main() {
     gl_Position = uMatrix * vec4(aPosition, 1.0);
     vColor = vec4(mix(aColor.rgb, uTint.rgb, uTint.a), aColor.a);
     vDepth = gl_Position.w;
+    vSurface = aPosition;
   }
 `;
 
-const fragmentShader = `
+const fragmentShader = (materials = false) => `
   precision mediump float;
   uniform vec3 uFogColor;
   uniform vec2 uFogRange;
   varying vec4 vColor;
   varying float vDepth;
+  ${materials ? `
+  uniform float uTerrain;
+  varying vec3 vSurface;
+  float stoneCell(vec3 cell) {
+    vec3 point = fract(cell * vec3(.1031, .1169, .0973));
+    point += dot(point, point.yzx + 19.19);
+    return fract((point.x + point.y) * point.z);
+  }
+  ` : ''}
   void main() {
+    vec3 color = vColor.rgb;
+    ${materials ? `
+    if (uTerrain > .5) {
+      vec3 position = vSurface + .021;
+      float broad = stoneCell(floor(position * 5.)) - .5;
+      float fleck = stoneCell(floor(position * 16.)) - .5;
+      float closeDetail = 1. - smoothstep(5., 16., vDepth);
+      float stone = 1. + broad * .18 * (1. - smoothstep(15., 33., vDepth)) + fleck * .22 * closeDetail;
+      float rim = min(11.85 - abs(position.x), min(position.z + 5.95, 21.63 - position.z));
+      float shade = smoothstep(0., 2.8, rim + position.y * .67);
+      float lampZ = min(abs(position.z + 2.45), min(abs(position.z - 9.4), abs(position.z - 16.4)));
+      vec3 sideLamp = vec3(abs(position.x) - 11.96, position.y - 1.83, lampZ);
+      vec3 gateLamp = vec3(abs(position.x) - 2.77, position.y - 2.18, position.z - 21.08);
+      float glow = 1. - smoothstep(.32, 3.15, min(length(sideLamp), length(gateLamp)));
+      color = color * stone * mix(vec3(.80, .84, .92), vec3(1.), shade) + vec3(.20, .096, .027) * glow;
+    }
+    ` : ''}
     float fog = smoothstep(uFogRange.x, uFogRange.y, vDepth);
-    gl_FragColor = vec4(mix(vColor.rgb, uFogColor, fog), vColor.a);
+    gl_FragColor = vec4(mix(color, uFogColor, fog), vColor.a);
   }
 `;
 
@@ -763,6 +800,17 @@ function camera(player) {
   };
 }
 
+function usableAim(point) {
+  return Number.isFinite(point?.x) && Number.isFinite(point.y) && Number.isFinite(point.z);
+}
+
+function sightCamera(x, y, z, focus) {
+  const dx = focus.x - x;
+  const dy = focus.y - y;
+  const dz = focus.z - z;
+  return camera({ x, y, z, yaw: Math.atan2(dx, dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) });
+}
+
 function cameraObstacle(player, offset, dummy) {
   const length = Math.hypot(offset.x, offset.z);
   const along = clamp(((dummy.x - player.x) * offset.x + (dummy.z - player.z) * offset.z) / (length * length), 0, 1);
@@ -811,19 +859,24 @@ function chaseView(player, dummy, offset, length, aimPoint) {
     2.7, 16,
   );
   // Looking at the attack ray where the dummy stands keeps the centered sight usable from the shoulder.
-  const focus = aimPoint && [aimPoint.x, aimPoint.y, aimPoint.z].every(Number.isFinite) ? aimPoint : {
+  const focus = usableAim(aimPoint) ? aimPoint : {
     x: player.x + forward[0] * distance,
     y: player.y + forward[1] * distance,
     z: player.z + forward[2] * distance,
   };
-  const x = player.x + offset.x * length;
-  const y = player.y + offset.y * length;
-  const z = player.z + offset.z * length;
-  return camera({
-    x, y, z,
-    yaw: Math.atan2(focus.x - x, focus.z - z),
-    pitch: Math.atan2(focus.y - y, Math.hypot(focus.x - x, focus.z - z)),
-  });
+  return sightCamera(player.x + offset.x * length, player.y + offset.y * length, player.z + offset.z * length, focus);
+}
+
+const weaponMoves = {
+  sweep: { side: -.94, lift: -.09, depth: .24, roll: 1.08, pitch: .47, readyLift: .08, arm: 1.67 },
+  thrust: { side: -.43, lift: .14, depth: .41, roll: -.15, pitch: .68, readyLift: .04, arm: 1.37 },
+  cast: { side: -.31, lift: .39, depth: .15, roll: -.44, pitch: .34, readyLift: .03, arm: .92 },
+  slam: { side: -.55, lift: -.38, depth: .28, roll: .31, pitch: 1.2, readyLift: .61, arm: 1.95 },
+};
+
+function easePose(value, goal, delta, speed) {
+  const next = value + (goal - value) * (1 - Math.exp(-delta * speed));
+  return Math.abs(goal - next) < .001 ? goal : next;
 }
 
 function worldPose(x, y, z, yaw, height = 1) {
@@ -861,12 +914,12 @@ function meshBuffer(gl, vertices, usage = gl.STATIC_DRAW) {
 export function createArenaRenderer(canvas, weapon, accent) {
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false, stencil: false });
   if (!gl) throw new Error('WebGL is unavailable for the training arena.');
-  const world = createProgram(gl, vertexShader, fragmentShader);
+  const world = createProgram(gl, vertexShader, fragmentShader(true));
   let sky;
   let effectsProgram;
   try {
     sky = createProgram(gl, skyVertex, skyFragment);
-    effectsProgram = createProgram(gl, effectVertex, fragmentShader);
+    effectsProgram = createProgram(gl, effectVertex, fragmentShader());
   } catch (error) {
     gl.deleteProgram(world);
     if (sky) gl.deleteProgram(sky);
@@ -877,6 +930,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
   const color = gl.getAttribLocation(world, 'aColor');
   const matrix = gl.getUniformLocation(world, 'uMatrix');
   const tintUniform = gl.getUniformLocation(world, 'uTint');
+  const terrainUniform = gl.getUniformLocation(world, 'uTerrain');
   const fog = gl.getUniformLocation(world, 'uFogRange');
   const fogColor = gl.getUniformLocation(world, 'uFogColor');
   const skyCorner = gl.getAttribLocation(sky, 'aCorner');
@@ -939,7 +993,6 @@ export function createArenaRenderer(canvas, weapon, accent) {
   let disposed = false;
   let projection;
   let gunProjection;
-  let restingWeapon;
   let restingPose;
   let cssWidth = 0;
   let cssHeight = 0;
@@ -951,12 +1004,14 @@ export function createArenaRenderer(canvas, weapon, accent) {
   let slowFrames = 0;
   let fastFrames = 0;
   let chaseLength = 0;
-  let cameraTime = 0;
-  let strideTime = 0;
   let lastFighter;
   let stepPhase = 0;
   let stepWeight = 0;
   let plungePose = 0;
+  let sprintFov = 0;
+  let swayX = 0;
+  let swayY = 0;
+  let midairHand = 0;
   let poseTime = 0;
 
   gl.clearDepth(1);
@@ -986,7 +1041,6 @@ export function createArenaRenderer(canvas, weapon, accent) {
     aspect = nextAspect;
     projection = perspective(aspect);
     gunProjection = multiply(projection, eyeSpace);
-    restingWeapon = weaponPose(0);
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     restingPose = undefined;
     return true;
@@ -1014,10 +1068,10 @@ export function createArenaRenderer(canvas, weapon, accent) {
   function beginWorld() {
     gl.useProgram(world);
     gl.uniform3fv(fogColor, haze);
-    gl.uniform2f(fog, 12, 47);
+    gl.uniform2f(fog, 12, 60);
   }
 
-  function drawSky(cameraBasis) {
+  function drawSky(cameraBasis, scale) {
     gl.depthMask(false);
     gl.useProgram(sky);
     if (position !== skyCorner) gl.disableVertexAttribArray(position);
@@ -1028,13 +1082,15 @@ export function createArenaRenderer(canvas, weapon, accent) {
     gl.uniform3fv(skyRight, cameraBasis.right);
     gl.uniform3fv(skyUp, cameraBasis.up);
     gl.uniform3fv(skyForward, cameraBasis.forward);
-    gl.uniform2f(skySpread, aspect / FOV_SCALE, 1 / FOV_SCALE);
+    gl.uniform2f(skySpread, aspect / scale, 1 / scale);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (skyCorner !== position && skyCorner !== color) gl.disableVertexAttribArray(skyCorner);
     gl.depthMask(true);
   }
 
   function drawMesh(mesh, transformMatrix, overlay = clearTint, count = mesh.count) {
+    const terrainSurface = mesh === terrain;
+    if (terrainSurface) gl.uniform1f(terrainUniform, 1);
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
     gl.enableVertexAttribArray(position);
     gl.enableVertexAttribArray(color);
@@ -1043,6 +1099,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     gl.uniformMatrix4fv(matrix, false, transformMatrix);
     gl.uniform4fv(tintUniform, overlay);
     gl.drawArrays(gl.TRIANGLES, 0, count);
+    if (terrainSurface) gl.uniform1f(terrainUniform, 0);
   }
 
   function queueEffect(effect, gentle) {
@@ -1147,63 +1204,78 @@ export function createArenaRenderer(canvas, weapon, accent) {
     gl.disable(gl.BLEND);
   }
 
-  function weaponPose(arc, plunge = 0) {
-    const reach = .98 + .28 * arc + .29 * plunge;
-    const side = reach * aspect / FOV_SCALE * (.68 - .91 * arc - .22 * plunge);
-    const bottom = reach / FOV_SCALE * (-.74 - .13 * arc - .04 * plunge);
+  function weaponPose(move, strike, windup, step, dip, landing, viewShift) {
+    const reach = .98 + move.depth * strike + .29 * plungePose;
+    const side = reach * aspect / FOV_SCALE * (.68 + move.side * strike - .22 * plungePose + step * .115 + swayX);
+    const bottom = reach / FOV_SCALE * (-.74 + move.lift * strike + move.readyLift * windup - .04 * plungePose
+      + dip * .12 + swayY + midairHand - landing * .17 - viewShift);
     const scale = clamp(.56 + .13 * aspect, .65, .82);
-    return multiply(gunProjection, transform(side, bottom, reach, .27 + arc * .94 - .28 * plunge,
-      .34 + arc * .43 + 1.05 * plunge, scale));
+    return multiply(gunProjection, transform(side, bottom, reach,
+      .27 + move.roll * strike - .28 * plungePose + step * .078 + swayX * .5,
+      .34 + move.pitch * strike - .24 * windup + 1.05 * plungePose + dip * .11 - midairHand * .6, scale));
   }
 
-  function cameraPose(frame, time, gentle) {
-    const dt = cameraTime ? clamp((time - cameraTime) / 1000, 0, .05) : .016;
-    cameraTime = time;
+  function cameraPose(frame, delta, gentle) {
     const third = frame.view === 'third';
-    if (!third && !chaseLength) return { showFighter: false };
+    if (!third && !chaseLength) return { showFighter: false, weaponShift: 0 };
     const offset = chaseOffset(frame.player, frame.dummy);
     const goal = third ? offset.clearance : 0;
     if (gentle || frame.instantView) {
       chaseLength = goal;
     } else {
-      chaseLength += (goal - chaseLength) * (1 - Math.exp(-dt * 19));
+      chaseLength = easePose(chaseLength, goal, delta, 19);
       // Retract before touching masonry and ease out when the view has room.
       chaseLength = Math.min(chaseLength, offset.clearance);
       if (Math.abs(goal - chaseLength) < .008) chaseLength = goal;
     }
+    const boom = Math.hypot(offset.x, offset.z);
     return {
       offset,
-      showFighter: Math.hypot(offset.x, offset.z) * chaseLength > .84,
+      showFighter: boom * chaseLength > .84,
+      weaponShift: !gentle && (!third || boom * goal > .84) ? Math.min(1.1, boom * chaseLength * 1.3) : 0,
     };
   }
 
-  function fighterStride(player, time, gentle) {
-    const dt = strideTime ? clamp((time - strideTime) / 1000, 0, .06) : .016;
-    strideTime = time;
-    const distance = lastFighter ? Math.hypot(player.x - lastFighter.x, player.z - lastFighter.z) : 0;
-    lastFighter = { x: player.x, z: player.z };
-    const weight = gentle ? 0 : player.moving === undefined ? clamp(distance / Math.max(dt * 4, .015), 0, 1) :
-      player.moving ? 1 : 0;
-    stepPhase = Number.isFinite(player.gait) ? player.gait : (stepPhase + Math.min(distance, .36) * 5.6) % TAU;
-    stepWeight += (weight - stepWeight) * (1 - Math.exp(-dt * 19));
-    if (stepWeight < .006) stepWeight = 0;
-    return Math.sin(stepPhase) * stepWeight * (player.sprinting ? .72 : .51);
+  function animateMovement({ player, plunging, instantView }, delta, gentle) {
+    const previous = lastFighter;
+    const distance = previous ? Math.hypot(player.x - previous.x, player.z - previous.z) : 0;
+    const grounded = player.grounded ?? !(player.groundY > .02);
+    const speed = player.horizontalSpeed ?? (player.moving === false ? 0 : distance / Math.max(delta, .008));
+    const travel = clamp(speed / (player.crouch ? 1.3 : player.sprinting ? 5.61 : 4.32), 0, 1);
+    const yaw = player.yaw || 0;
+    const pitch = player.pitch || 0;
+    lastFighter = { x: player.x, z: player.z, yaw, pitch };
+    stepPhase = Number.isFinite(player.gait) ? player.gait : (stepPhase + Math.min(distance, .36) * 2.7) % TAU;
+    const weight = gentle || !grounded ? 0 : travel * (player.crouch ? .45 : 1);
+    const widening = gentle || !player.sprinting ? 0 : travel;
+    const lift = gentle || grounded ? 0 : clamp(-(player.verticalSpeed || 0) * .018, -.13, .16);
+    const plunge = plunging ? gentle ? .35 : 1 : 0;
+    const turn = previous ? Math.atan2(Math.sin(yaw - previous.yaw), Math.cos(yaw - previous.yaw)) : 0;
+    const tilt = previous ? pitch - previous.pitch : 0;
+    const aimSpeed = .036 / Math.max(delta, .012);
+    const still = gentle || instantView;
+    stepWeight = still ? weight : easePose(stepWeight, weight, delta, 16);
+    sprintFov = still ? widening : easePose(sprintFov, widening, delta, 9);
+    midairHand = still ? lift : easePose(midairHand, lift, delta, 12);
+    plungePose = still ? plunge : easePose(plungePose, plunge, delta, 32);
+    swayX = still ? 0 : easePose(swayX, clamp(-turn * aimSpeed, -.14, .14), delta, 15);
+    swayY = still ? 0 : easePose(swayY, clamp(-tilt * aimSpeed, -.12, .12), delta, 15);
   }
 
-  function drawFighter(player, worldCamera, pace, arc, plunge) {
+  function drawFighter(player, worldCamera, pace, move, strike, windup) {
     const y = Number.isFinite(player.groundY) ? player.groundY : Math.max(0, player.y - (player.crouch ? 1.28 : 1.62));
     const anchored = multiply(worldCamera, worldPose(player.x, y, player.z, player.yaw || 0, player.crouch ? .83 : 1));
     drawMesh(fighterMeshes.body, anchored);
     drawMesh(fighterMeshes.leg, multiply(anchored, transform(-.112, .746, .01, 0, pace)));
     drawMesh(fighterMeshes.leg, multiply(anchored, transform(.112, .746, .01, 0, -pace)));
     drawMesh(fighterMeshes.arm, multiply(anchored, transform(-.285, 1.24, .016, -.076, -pace * .78)));
-    const pitch = -.45 - arc * 1.67 - plunge * .9 + pace * .20;
+    const pitch = -.45 - strike * move.arm - plungePose * .9 + pace * .20 + windup * .35;
     drawMesh(fighterMeshes.arm, multiply(anchored, transform(.29, 1.24, .027, 0, pitch)));
     if (gear.gearCount) {
       const gripY = 1.24 - .435 * Math.cos(pitch);
       const gripZ = .027 - .435 * Math.sin(pitch);
-      const weaponWorld = multiply(anchored, transform(.30, gripY, gripZ, -.52 + arc * 1.58,
-        .21 + arc * .71 - plunge * 1.15, .91));
+      const weaponWorld = multiply(anchored, transform(.30, gripY, gripZ, -.52 + strike * move.roll * 1.4,
+        .21 + strike * move.pitch - plungePose * 1.15, .91));
       drawMesh(weaponMesh, weaponWorld, clearTint, gear.gearCount);
     }
   }
@@ -1214,16 +1286,17 @@ export function createArenaRenderer(canvas, weapon, accent) {
     const { player, dummy, swing, effects } = frame;
     const gentle = Boolean(reducedMotion?.matches);
     const time = performance.now();
-    const delta = poseTime ? Math.min((time - poseTime) / 1000, .06) : .016;
+    const delta = poseTime ? clamp((time - poseTime) / 1000, 0, .06) : .016;
     poseTime = time;
-    const goal = frame.plunging ? gentle ? .35 : 1 : 0;
-    plungePose += (goal - plungePose) * (1 - Math.exp(-delta * 32));
-    if (Math.abs(plungePose - goal) < .002) plungePose = goal;
-    const shot = cameraPose(frame, time, gentle);
-    const stride = shot.showFighter ? fighterStride(player, time, gentle) : 0;
+    animateMovement(frame, delta, gentle);
+    const shot = cameraPose(frame, delta, gentle);
+    const step = Math.sin(stepPhase) * stepWeight;
+    const dip = (Math.cos(stepPhase * 2) * .5 - .5) * stepWeight;
+    const landing = gentle ? 0 : clamp(player.landingStrength || 0, 0, 1);
     if (!swing && !dummy.hit && !effects?.length) {
-      const pose = [player.x, player.y, player.z, player.yaw, player.pitch, dummy.x, dummy.y, dummy.z, chaseLength, stride,
-        player.groundY, player.crouch, plungePose, frame.aimPoint?.x, frame.aimPoint?.y, frame.aimPoint?.z];
+      const pose = [player.x, player.y, player.z, player.yaw, player.pitch, dummy.x, dummy.y, dummy.z, chaseLength, step, dip,
+        player.groundY, player.crouch, plungePose, sprintFov, swayX, swayY, midairHand, landing, shot.weaponShift,
+        frame.aimPoint?.x, frame.aimPoint?.y, frame.aimPoint?.z];
       if (restingPose && pose.every((value, index) => value === restingPose[index])) {
         lastDraw = 0;
         return;
@@ -1233,7 +1306,19 @@ export function createArenaRenderer(canvas, weapon, accent) {
       restingPose = undefined;
     }
     sampleRenderTime(time);
-    const cameraBasis = chaseLength ? chaseView(player, dummy, shot.offset, chaseLength, frame.aimPoint) : camera(player);
+    const cameraScale = FOV_SCALE / (1 + sprintFov * .125);
+    projection[0] = cameraScale / aspect;
+    projection[5] = cameraScale;
+    let cameraBasis;
+    if (chaseLength) {
+      cameraBasis = chaseView(player, dummy, shot.offset, chaseLength, frame.aimPoint);
+    } else if (usableAim(frame.aimPoint) && (step || dip || landing)) {
+      const lateral = step * .022;
+      cameraBasis = sightCamera(player.x + Math.cos(player.yaw) * lateral, player.y + dip * .029 - landing * .041,
+        player.z - Math.sin(player.yaw) * lateral, frame.aimPoint);
+    } else {
+      cameraBasis = camera(player);
+    }
     const worldCamera = multiply(projection, cameraBasis.matrix);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     beginWorld();
@@ -1244,9 +1329,14 @@ export function createArenaRenderer(canvas, weapon, accent) {
     const dummyModel = transform(dummy.x, dummy.y, dummy.z + recoil * .035, recoil * .045 * wave, gentle ? 0 : recoil * .065);
     hitTint[3] = recoil * (gentle ? .23 : .48);
     drawMesh(dummyMesh, multiply(worldCamera, dummyModel), hitTint);
-    const arc = swing > 0 ? Math.sin((1 - clamp(swing, 0, 1)) * Math.PI) * (gentle ? .27 : 1) : 0;
-    if (shot.showFighter) drawFighter(player, worldCamera, stride, arc, plungePose);
-    drawSky(cameraBasis);
+    const move = weaponMoves[frame.swingStyle] || weaponMoves.sweep;
+    const progress = 1 - clamp(swing || 0, 0, 1);
+    const strike = (progress < .40 ? Math.sin(progress / .40 * Math.PI / 2) :
+      Math.cos((progress - .40) / .60 * Math.PI / 2) ** 2) * (gentle ? .27 : 1);
+    const windup = progress < .40 && !gentle ? Math.sin(progress / .40 * Math.PI) * (1 - strike) : 0;
+    const pace = step * (player.sprinting ? .72 : .51);
+    if (shot.showFighter) drawFighter(player, worldCamera, pace, move, strike, windup);
+    drawSky(cameraBasis, cameraScale);
     drawSceneEffects(frame, worldCamera, gentle, shot.showFighter);
 
     // Render the held model in camera space, clear of world clipping.
@@ -1254,7 +1344,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
       gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.useProgram(world);
       gl.uniform2f(fog, 16, 40);
-      drawMesh(weaponMesh, arc || plungePose ? weaponPose(arc, plungePose) : restingWeapon);
+      drawMesh(weaponMesh, weaponPose(move, strike, windup, step, dip, landing, shot.weaponShift));
     }
   }
 

@@ -130,6 +130,26 @@
       "src": "audio/effects/travel-2a78858744fa.ogg"
     }
   ],
+  "block.stone.step": [
+    {
+      "src": "audio/effects/stone1-e94a295a8764.ogg"
+    },
+    {
+      "src": "audio/effects/stone2-2cfbf8787436.ogg"
+    },
+    {
+      "src": "audio/effects/stone3-c5d71e8d3251.ogg"
+    },
+    {
+      "src": "audio/effects/stone4-95820d0b75e8.ogg"
+    },
+    {
+      "src": "audio/effects/stone5-67b1e50426b2.ogg"
+    },
+    {
+      "src": "audio/effects/stone6-2b65e1bdb942.ogg"
+    }
+  ],
   "block.wood.hit": [
     {
       "src": "audio/effects/wood1-758bb16b7d13.ogg"
@@ -534,6 +554,11 @@
   "entity.player.levelup": [
     {
       "src": "audio/effects/levelup-22cc3fe0419f.ogg"
+    }
+  ],
+  "entity.player.small_fall": [
+    {
+      "src": "audio/effects/fallsmall-f6c607669ba7.ogg"
     }
   ],
   "entity.player.swim": [

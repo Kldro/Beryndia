@@ -2,7 +2,7 @@ const number = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
 const display = value => number.format(value);
 const controlLabels = { l: '좌클릭', r: '우클릭', ss: '쉬쉬', sl: '쉬좌', sr: '쉬우' };
 
-export function openTrainingArena({ name, color, model, slots, meleeProfile, createArenaWorld, createArenaRenderer, bindArenaControls, hasArenaDamage, createArenaAudio, siteAudio, onClose, escape }) {
+export function openTrainingArena({ name, color, model, slots, meleeProfile, createArenaWorld, createArenaRenderer, bindArenaControls, hasArenaDamage, arenaMovementSounds, createArenaAudio, siteAudio, onClose, escape }) {
   const dialog = document.createElement('dialog');
   dialog.className = 'arena-dialog';
   dialog.setAttribute('aria-labelledby', 'arena-title');
@@ -29,7 +29,6 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
           <span class="arena-target-status" data-arena-state hidden></span>
           <div class="arena-melee">
             <span data-arena-melee-state>평타 · 3블록 조준</span>
-            <progress aria-label="일반 평타 충전" data-arena-melee-charge max="1" value="1"></progress>
           </div>
         </div>
         <div class="arena-score">
@@ -37,7 +36,10 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
           <small data-arena-strikes>0회 적중</small>
         </div>
       </div>
-      <div class="arena-crosshair" aria-hidden="true"></div>
+      <div class="arena-crosshair" aria-hidden="true">
+        <span class="arena-contact-mark"></span>
+        <progress class="arena-reticle-charge" data-arena-melee-charge max="1" value="1"></progress>
+      </div>
       <output class="arena-hit" data-arena-hit aria-hidden="true" hidden></output>
       <p class="arena-notice" data-arena-message>허수아비에 조준해 보세요.</p>
       <div class="arena-touch" aria-label="터치 조작">
@@ -61,7 +63,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
           <dl class="arena-desktop-keymap">
             <div><dt><kbd>W A S D</kbd></dt><dd>이동</dd></div>
             <div><dt><kbd>W ×2</kbd></dt><dd>달리기</dd></div>
-            <div><dt><kbd>Space</kbd></dt><dd>점프</dd></div>
+            <div><dt><kbd>Space</kbd></dt><dd>점프 · 길게 누르면 연속 점프</dd></div>
             <div><dt><kbd>Shift</kbd></dt><dd>웅크리기 · 두 번 눌러 쉬쉬</dd></div>
             <div><dt><kbd>좌·우클릭</kbd></dt><dd>Shift를 누른 채 클릭하면 쉬좌·쉬우</dd></div>
             <div><dt><kbd>F5 / V</kbd></dt><dd>1인칭·3인칭 전환</dd></div>
@@ -110,6 +112,10 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
   let previous = 0;
   let lastHud = -1;
   let hitUntil = 0;
+  let contactUntil = 0;
+  let castUntil = 0;
+  let castInput;
+  let numberMotion;
   let renderer;
   let controls;
   let warp;
@@ -118,6 +124,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
   const presentedPlayer = {};
   const audio = createArenaAudio();
   const soundNames = ['arena.melee.normal', 'arena.melee.critical', 'arena.melee.blocked',
+    ...Object.values(arenaMovementSounds),
     ...slots.flatMap(slot => (slot.sounds || []).map(cue => cue.sound))];
   let currentAssets;
   let soundEnabled = false;
@@ -142,18 +149,36 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     setText(status, message);
   }
 
+  function markContact(kind) {
+    dialog.dataset.contact = kind;
+    contactUntil = world.frame.now + .18;
+  }
+
   const world = createArenaWorld(slots, event => {
     if (event.type === 'sound') {
       audio.play(event.cue);
     } else if (event.type === 'hit') {
+      markContact(event.critical ? 'critical' : 'hit');
       hit.textContent = (event.critical ? '크리티컬 +' : '+') + display(event.amount);
       hit.toggleAttribute('data-critical', Boolean(event.critical));
       hit.hidden = false;
       hitUntil = world.frame.now + .66;
+      numberMotion?.cancel();
+      if (!reduceMotion.matches) {
+        numberMotion = hit.animate([
+          { transform: 'translateY(4px) scale(.90)', opacity: .88 },
+          { transform: 'translateY(-3px) scale(1)', opacity: 1, offset: .18 },
+          { transform: 'translateY(-17px) scale(1)', opacity: 1, offset: .68 },
+          { transform: 'translateY(-25px) scale(.98)', opacity: 0 },
+        ], { duration: 660, easing: 'ease-out', fill: 'forwards' });
+      }
       say(`${event.name} · ${display(event.amount)} 피해${event.partial ? ' · 차이 적용' : ''}`);
     } else if (event.type === 'blocked') {
+      markContact('blocked');
       say(`${event.name} · 피격 보호로 차단`);
     } else if (event.type === 'cast') {
+      castInput = event.input;
+      castUntil = world.frame.now + .24;
       say(event.recorded ? event.name : `${event.name} · 동작 연습`);
     } else if (event.type === 'miss') {
       say(`${event.name} · 빗나감`);
@@ -186,6 +211,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     setText(targetState, summary);
     targetState.toggleAttribute('hidden', !summary);
     hit.toggleAttribute('hidden', now >= hitUntil);
+    if (dialog.hasAttribute('data-contact') && now >= contactUntil) delete dialog.dataset.contact;
     dialog.toggleAttribute('data-sprinting', player.sprinting);
     dialog.toggleAttribute('data-in-melee-range', melee.inReach);
     dialog.toggleAttribute('data-critical-ready', melee.canCrit);
@@ -197,6 +223,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
       const remaining = world.cooldown(slot.input);
       const next = remaining > 0 ? `${display(Math.ceil(remaining * 100) / 100)}초` : damage ? '준비' : '동작';
       element.toggleAttribute('data-cooling', remaining > 0);
+      element.toggleAttribute('data-recent-cast', now < castUntil && castInput === slot.input);
       setText(state, next);
     }
   }
@@ -253,7 +280,8 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
   function resetWorld() {
     audio.stop();
     world.reset();
-    hitUntil = 0;
+    hitUntil = contactUntil = castUntil = 0;
+    numberMotion?.cancel();
     warp = undefined;
     shade.style.opacity = '';
     drawHud();
@@ -288,6 +316,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     closed = true;
     cancelAnimationFrame(raf);
     events.abort();
+    numberMotion?.cancel();
     controls?.dispose();
     renderer?.dispose();
     audio.dispose();

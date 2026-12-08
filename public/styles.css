@@ -2461,7 +2461,6 @@ body:has(.arena-dialog[open]) .site-atmosphere *::before { animation-play-state:
 .arena-target progress { width: 100%; height: 6px; accent-color: #bfe5ae; }
 .arena-melee { display: grid; gap: 2px; margin-top: 3px; padding-top: 4px; border-top: 1px solid #a591664f; }
 .arena-melee span { color: #c7bdab; font-weight: 740; }
-.arena-melee progress { height: 4px; accent-color: #d7ae75; }
 .arena-dialog[data-in-melee-range] .arena-melee span { color: #f6dfac; }
 .arena-dialog[data-critical-ready] .arena-melee span { color: #ffe08a; }
 .arena-crosshair {
@@ -2486,6 +2485,22 @@ body:has(.arena-dialog[open]) .site-atmosphere *::before { animation-play-state:
 .arena-dialog[data-in-melee-range] .arena-crosshair::after { background: #e3ffd5; }
 .arena-dialog[data-critical-ready] .arena-crosshair::before,
 .arena-dialog[data-critical-ready] .arena-crosshair::after { background: #ffca6f; }
+.arena-contact-mark {
+  position: absolute; inset: -5px; border: 1.5px solid currentColor;
+  border-radius: 5px; color: #e4f7bd; opacity: 0; transform: rotate(45deg) scale(.8);
+}
+.arena-dialog[data-contact] .arena-contact-mark { opacity: 1; transform: rotate(45deg) scale(1); }
+.arena-dialog[data-contact="critical"] .arena-contact-mark { color: #ffd583; }
+.arena-dialog[data-contact="blocked"] .arena-contact-mark { color: #a2bddc; border-style: dashed; }
+.arena-reticle-charge {
+  position: absolute; left: 50%; top: calc(100% + 10px); transform: translateX(-50%);
+  display: none; appearance: none; width: 28px; height: 3px; overflow: hidden; border: 0; border-radius: 3px;
+  background: #121a19cf; color: #e8d390;
+}
+.arena-dialog[data-in-melee-range] .arena-reticle-charge { display: block; }
+.arena-reticle-charge::-webkit-progress-bar { background: #121a19cf; }
+.arena-reticle-charge::-webkit-progress-value { background: currentColor; }
+.arena-reticle-charge::-moz-progress-bar { background: currentColor; }
 .arena-hit {
   position: absolute;
   left: calc(50% + 19px);
@@ -2581,6 +2596,7 @@ body:has(.arena-dialog[open]) .site-atmosphere *::before { animation-play-state:
   background: #242e23;
 }
 .arena-slot[data-cooling] { background: #33291c; border-color: #927347; }
+.arena-slot[data-recent-cast] { border-color: #e4b677; box-shadow: inset 0 0 16px #d3a46835; }
 .arena-slot span, .arena-slot small { color: #d0dfbc; font-size: 12px; font-weight: 730; }
 .arena-slot[data-cooling] small { color: #ffcf8b; }
 .arena-slot strong { grid-column: 1 / -1; grid-row: 2; font-size: 14px; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
