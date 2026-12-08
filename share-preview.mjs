@@ -3,6 +3,7 @@ import patchNotes from './public/patch-notes.json' with { type: 'json' };
 import weapons from './public/weapons.json' with { type: 'json' };
 import relics from './public/relics.json' with { type: 'json' };
 import rifts from './public/rifts.json' with { type: 'json' };
+import bosses from './public/bosses.json' with { type: 'json' };
 
 const origin = 'https://beryndia.tierroom-bb8916c91d92.workers.dev';
 const siteName = '미니베르디아';
@@ -11,6 +12,7 @@ const equipmentArt = {
   weapons: { items: weapons.weapons, prefix: 'final-', label: '신화 유물' },
   relics: { items: relics.weapons, prefix: 'relic-', label: '고대 유물' },
   rifts: { items: rifts.weapons, prefix: 'rift-', label: '균열 무기' },
+  bosses: { items: bosses.weapons, prefix: 'boss-', label: '보스 무기' },
 };
 const lists = {
   home: ['미니베르디아 | 시즌 5 연습 가이드', '미니베르디아 직업, 스킬, 공략과 경기 규칙을 한곳에서 확인하세요.', 'vale'],
@@ -20,6 +22,7 @@ const lists = {
   weapons: ['신화 유물 도감', '신화 유물의 조작별 스킬과 쿨타임을 확인하세요.', 'forge'],
   relics: ['고대 유물 도감', '고대 유물의 스킬과 착용 효과를 확인하세요.', 'ruins'],
   rifts: ['균열 무기 도감', '균열 무기의 스킬과 특징을 확인하세요.', 'rift'],
+  bosses: ['보스 무기 도감', '보스 무기의 조작별 스킬과 쿨타임을 확인하세요.', 'boss-den'],
   rules: ['미니베르디아 룰북', '경기 진행부터 장비 성장, 보스와 전쟁까지 필요한 규칙을 확인하세요.', 'archive'],
   compare: ['직업·장비 비교', '직업과 장비의 조작별 스킬, 쿨타임을 비교하세요.', 'training'],
   practice: ['스킬 연습장', '직업 무기나 유물을 들고 1인칭 수련장의 허수아비를 상대하세요.', 'training'],
@@ -55,7 +58,7 @@ function itemArt({ section, item }) {
   const label = section === 'classes' ? '직업' : equipmentArt[section].label;
   return {
     image: `${origin}/assets/previews/${encodeURIComponent(`${section}-${item.id}.png`)}`,
-    imageAlt: `${item.name} ${label} 무기`,
+    imageAlt: `${item.name} ${label === '직업' ? '직업 무기' : label}`,
     card: 'summary',
     imageProperties: { 'og:image:type': 'image/png', 'og:image:width': '520', 'og:image:height': '426' },
   };
@@ -96,7 +99,7 @@ function listMetadata(section, url) {
 }
 
 function changeImage(route) {
-  const match = route?.match(/^#?\/(classes|weapons|relics|rifts)\/([^/?#]+)\/?$/);
+  const match = route?.match(/^#?\/(classes|weapons|relics|rifts|bosses)\/([^/?#]+)\/?$/);
   if (!match) return;
 
   const [, catalog, encodedId] = match;
@@ -207,7 +210,7 @@ function practiceMetadata(query) {
   const { item, section } = selection;
   return {
     title: `${item.name} 스킬 연습장 | ${siteName}`,
-    description: `${item.name} 무기를 들고 1인칭 수련장에서 스킬을 사용해 보세요.`,
+    description: `1인칭 수련장에서 ${item.name} 스킬을 사용해 보세요.`,
     url: canonicalUrl('practice', undefined, new URLSearchParams({ item: `${section}:${item.id}` })),
     ...itemArt(selection),
   };

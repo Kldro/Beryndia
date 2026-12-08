@@ -2,12 +2,14 @@ import gameData from './public/game-data.json' with { type: 'json' };
 import weapons from './public/weapons.json' with { type: 'json' };
 import relics from './public/relics.json' with { type: 'json' };
 import rifts from './public/rifts.json' with { type: 'json' };
+import bosses from './public/bosses.json' with { type: 'json' };
 
 const catalogs = new Map([
   ['classes', gameData.classes],
   ['weapons', weapons.weapons],
   ['relics', relics.weapons],
   ['rifts', rifts.weapons],
+  ['bosses', bosses.weapons],
 ]);
 const assetFolder = '/assets/previews/';
 const signature = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);

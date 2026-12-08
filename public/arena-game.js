@@ -60,16 +60,19 @@ function leapPosition(leap, now) {
 
 export function hasArenaDamage(spell) {
   const damaging = hit => hit.damage > 0 || hit.landing?.hits?.some(stage => stage.damage > 0);
-  return Boolean(spell?.hits?.some(damaging) || spell?.onLandingHits?.some(damaging) || spell?.recall?.damageByStack.length);
+  return Boolean(spell?.hits?.some(damaging) || spell?.onLandingHits?.some(damaging) || spell?.recall?.damageByStack.length
+    || spell?.combo?.some(stage => stage.hits?.some(damaging)));
 }
 
 export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   const commands = new Map(slots.map(slot => [slot.input, slot]));
   const readyAt = new Map();
+  const combos = new Map();
   const startingPose = { x: 0, y: eyeHeight, z: -1.5, yaw: 0, pitch: 0, groundY: 0, gait: 0, moving: false, crouch: false, sprinting: false };
   const player = { ...startingPose };
   const oldPose = { ...player };
-  const dummy = { x: 0, y: 0, z: 3.1, hp: dummyHealth, maxHp: dummyHealth, hit: 0 };
+  const dummyStart = { x: 0, y: 0, z: 3.1 };
+  const dummy = { ...dummyStart, hp: dummyHealth, maxHp: dummyHealth, hit: 0 };
   const melee = { strength: 1, inReach: false, canCrit: false, hits: 0 };
   const frame = { player, dummy, melee, effects: [], swing: 0, now: 0, totalDamage: 0, strikes: 0, blocked: 0, protection: 0,
     status: '', playerStatus: '', marks: 0, view: 'first', plunging: false };
@@ -100,11 +103,12 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     Object.assign(player, startingPose);
     Object.assign(oldPose, startingPose);
     Object.assign(melee, { strength: 1, inReach: false, canCrit: false, hits: 0 });
-    Object.assign(dummy, { hp: dummyHealth, hit: 0 });
+    Object.assign(dummy, dummyStart, { hp: dummyHealth, hit: 0 });
     Object.assign(frame, { now: 0, swing: 0, totalDamage: 0, strikes: 0, blocked: 0, protection: 0,
       status: '', playerStatus: '', marks: 0, plunging: false });
     frame.effects.length = 0;
     readyAt.clear();
+    combos.clear();
     hits.length = motions.length = selfStatuses.length = projectiles.length = effects.length = pendingSounds.length = 0;
     height = jumpSpeed = targetReturnsAt = statusUntil = protectedUntil = lastDamage = 0;
     stepDebt = 0;
@@ -278,20 +282,24 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       }
       return;
     }
-    const origin = center === 'cast' ? { ...cast.start } : { ...(cast.origin || attackOrigin()) };
+    const centerPoint = center === 'cast' ? cast.start : center === 'field' ? cast.field : cast.origin || attackOrigin();
+    if (!centerPoint) return;
+    const origin = { ...centerPoint };
     if (Number.isFinite(hitspec.originHeight)) origin.y = player.groundY + hitspec.originHeight;
-    const vector = direction(cast.yaw, cast.pitch);
+    const yaw = cast.yaw + (hitspec.yawOffset || 0) * Math.PI / 180;
+    const vector = direction(yaw, cast.pitch);
     if (center === 'forward' && Number.isFinite(offset)) {
       origin.x += Math.sin(cast.yaw) * offset;
       origin.z += Math.cos(cast.yaw) * offset;
     }
+    if (hitspec.placeField) cast.field = { ...origin };
     const theme = cast.effect || slot.effect;
     const tint = theme?.color || slot.color || '#98e2d4';
     if (shape === 'projectile') {
       if (projectiles.length >= 24) projectiles.shift();
       projectiles.push({
         ...origin, vector, speed: speed > 0 ? speed : 22, remaining: range,
-        radius: radius || .27, kind: 'projectile', yaw: cast.yaw, color: tint, secondary: theme?.secondary,
+        radius: radius || .27, kind: 'projectile', yaw, color: tint, secondary: theme?.secondary,
         style: theme?.style, life: 1, hitspec, slot, cast, index,
       });
       return;
@@ -351,23 +359,32 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   }
 
   function use(input) {
-    if (input === 'l' && useMelee()) return;
-    const slot = commands.get(input);
-    if (!slot) return;
+    const meleeUsed = input === 'l' && useMelee();
+    const command = commands.get(input);
+    if (!command) return;
     const remaining = cooldown(input);
     if (remaining > 0) {
-      onEvent({ type: 'cooldown', name: slot.name, remaining });
+      if (!meleeUsed) onEvent({ type: 'cooldown', name: command.name, remaining });
       return;
     }
+    const stages = command.spell?.combo;
+    const previousCombo = combos.get(input);
+    const stage = previousCombo && previousCombo.expires > frame.now ? previousCombo.next : 0;
+    const slot = stages?.length ? { ...command, spell: { ...command.spell, ...stages[stage] } } : command;
     const spell = slot.spell;
     const cast = { yaw: player.yaw, pitch: player.pitch, start: attackOrigin(), connected: new Set() };
     const targetRange = spell?.targetRange || spell?.teleport;
-    const aimed = targetRange > 0 && aimAtDummy(player, dummyRadius, targetRange, direction(cast.yaw, cast.pitch));
+    const aim = direction(cast.yaw, cast.pitch);
+    const aimed = dummy.hp > 0 && targetRange > 0 && aimAtDummy(player, dummyRadius, targetRange, aim);
     if (spell?.requireTarget && !aimed) {
-      onEvent({ type: 'aim-needed', name: slot.name });
+      if (!meleeUsed) onEvent({ type: 'aim-needed', name: slot.name });
       return;
     }
-    readyAt.set(input, frame.now + Math.max(slot.cooldown || 0, .15));
+    readyAt.set(input, frame.now + Math.max(slot.cooldown || 0, spell?.nextCooldown || 0, .15));
+    if (stages?.length) {
+      const expires = spell.comboResetMs > 0 ? frame.now + spell.comboResetMs / 1000 : Infinity;
+      combos.set(input, { next: (stage + 1) % stages.length, expires });
+    }
     swingAt = frame.now;
     onEvent({
       type: 'cast', name: slot.name,
@@ -378,7 +395,12 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     if (slot.effect && !spell.hits?.some(hit => !hit.soundOnly)) {
       fx('ring', { x: player.x, y: .08, z: player.z }, 1.5, slot.color, .42, cast.yaw, slot.effect);
     }
-    if (aimed && spell.teleport > 0) {
+    if (aimed && spell.swapTarget) {
+      const { x, z } = dummy;
+      Object.assign(dummy, { x: player.x, z: player.z });
+      relocate(x, z);
+      playPhase(slot, cast, 'impact');
+    } else if (aimed && spell.teleport > 0 && (targetRange === spell.teleport || aimAtDummy(player, dummyRadius, spell.teleport, aim))) {
       const side = spell.teleportMode === 'to-target' ? -1 : 1;
       const distance = (spell.teleportOffset || 1.13) * side;
       relocate(dummy.x + Math.sin(cast.yaw) * distance, dummy.z + Math.cos(cast.yaw) * distance);

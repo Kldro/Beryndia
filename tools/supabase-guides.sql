@@ -32,7 +32,7 @@ alter table public.beryndia_guides add constraint beryndia_guides_equipment_vali
     else equipment ?& array['catalog', 'id']
       and equipment - array['catalog', 'id'] = '{}'::jsonb
       and jsonb_typeof(equipment->'catalog') = 'string'
-      and equipment->>'catalog' in ('weapons', 'relics', 'rifts')
+      and equipment->>'catalog' in ('weapons', 'relics', 'rifts', 'bosses')
       and (equipment->>'catalog' <> 'weapons' or class_id = '')
       and jsonb_typeof(equipment->'id') = 'string'
       and equipment->>'id' ~ '^[a-z0-9][a-z0-9-]{0,99}$'

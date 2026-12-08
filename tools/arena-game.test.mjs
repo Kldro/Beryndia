@@ -3,6 +3,10 @@ import test from 'node:test';
 import { createArenaWorld } from '../public/arena-game.js';
 import spells from '../public/arena-spells.json' with { type: 'json' };
 import soundBank from '../public/arena-sounds.json' with { type: 'json' };
+import gameData from '../public/game-data.json' with { type: 'json' };
+import mythicRelics from '../public/weapons.json' with { type: 'json' };
+import ancientRelics from '../public/relics.json' with { type: 'json' };
+import patchNotes from '../public/patch-notes.json' with { type: 'json' };
 
 const idle = { forward: 0, strafe: 0, crouch: false, jump: false, yaw: 0, pitch: 0 };
 
@@ -118,6 +122,88 @@ test('a falling charged critical lands immediately and every melee impact deals 
   assert.deepEqual(hitAfterJump(.48), [1, 1, true]);
   assert.deepEqual(hitAfterJump(.18), [0, 1, false]);
   assert.deepEqual(hitAfterJump(.48, true), [0, 1, false]);
+});
+
+test('a ready left-click spell still casts inside the melee reach', () => {
+  const events = [];
+  const world = trainingWorld([[150, 100]], events);
+  world.frame.player.z = world.frame.dummy.z - 1.6;
+  world.use('l');
+  assert.deepEqual(events.map(event => event.type), ['cast']);
+  world.advance(.2, idle);
+  assert.ok(events.some(event => event.type === 'hit' && event.melee && event.amount === 1));
+  assert.ok(events.some(event => event.type === 'hit' && !event.melee && event.amount === 99));
+  assert.equal(world.frame.totalDamage, 100);
+});
+
+test('a left-click sequence advances on a successful cast and honors its reset window', () => {
+  const hits = damage => [{ shape: 'area', range: 6, delay: 0, damage }];
+  const spell = { comboResetMs: 2000, combo: [{ hits: hits(10) }, { hits: hits(20) }, { hits: hits(30) }] };
+  const world = createArenaWorld([{ input: 'l', name: '연속 공격', cooldown: .55, spell }]);
+  world.use('l');
+  world.use('l');
+  world.advance(.56, idle);
+  world.use('l');
+  world.advance(.56, idle);
+  world.use('l');
+  assert.equal(world.frame.totalDamage, 60);
+  world.advance(.56, idle);
+  world.use('l');
+  world.advance(2.01, idle);
+  world.use('l');
+  assert.equal(world.frame.totalDamage, 80);
+});
+
+test('a deployed field keeps its damage centered where it was placed', () => {
+  const spell = { hits: [
+    { shape: 'area', range: .5, delay: 100, placeField: true, damage: 0 },
+    { shape: 'area', range: 5, delay: 400, center: 'field', damage: 50 },
+  ] };
+  const world = createArenaWorld([{ input: 'r', name: '설치기', spell }]);
+  world.use('r');
+  world.advance(.15, idle);
+  world.frame.player.x = 9;
+  world.advance(.3, idle);
+  assert.equal(world.frame.totalDamage, 50);
+});
+
+test('Lavess swaps with the target and detonates at the original position', () => {
+  const spell = spells['classes:라베스'].sl;
+  const world = createArenaWorld([{ input: 'sl', name: '위치 교환', spell }]);
+  const { player, dummy } = world.frame;
+  const playerStart = player.z;
+  const targetStart = dummy.z;
+  world.use('sl');
+  assert.equal(player.z, targetStart);
+  assert.equal(dummy.z, playerStart);
+  world.advance(4.99, idle);
+  assert.equal(world.frame.totalDamage, 0);
+  world.advance(.02, idle);
+  assert.equal(world.frame.totalDamage, 8000);
+  world.reset();
+  assert.equal(player.z, playerStart);
+  assert.equal(dummy.z, targetStart);
+});
+
+test('catalog and arena keep the exact values published in v0.6.2', () => {
+  const controls = { 우클릭: ['R', '우클릭'], 쉬쉬: ['SS', '웅크리기 두 번'],
+    쉬좌: ['SL', '웅크리기 + 좌클릭'], 쉬우: ['SR', '웅크리기 + 우클릭'] };
+  const catalogs = { classes: gameData.classes, weapons: mythicRelics.weapons, relics: ancientRelics.weapons };
+  const patch = patchNotes.entries.find(entry => entry.id === 'v0.6.2');
+  for (const { changes } of patch.sections) {
+    for (const { route, items } of changes) {
+      const [catalog, id] = route.slice(2).split('/');
+      const record = catalogs[catalog].find(item => item.id === id);
+      for (const { label, to } of items) {
+        if (!label?.endsWith(' 쿨타임')) continue;
+        const [control] = label.split(' ');
+        const skill = record.skills.find(skill => !['기본', '고대'].includes(skill.stage)
+          && controls[control].includes(skill.trigger || skill.input));
+        assert.equal(skill.cooldown, Number.parseFloat(to), `${record.name} ${label}`);
+      }
+    }
+  }
+  assert.equal(spells['relics:ercanis'].r.status.ms, 1250);
 });
 
 test('the sword applies the Leap velocities at 0 and 10 ticks and damages on the scripted twentieth tick', () => {

@@ -977,5 +977,69 @@
       "secondary": "#f5f558",
       "duration": 0.5
     }
+  },
+  "bosses:greymore": {
+    "r": {
+      "style": "slash",
+      "color": "#c6d7ec",
+      "secondary": "#6885ad",
+      "duration": 0.46
+    },
+    "sr": {
+      "style": "slam",
+      "color": "#b4a1ec",
+      "secondary": "#63729b",
+      "duration": 0.62
+    }
+  },
+  "bosses:frozen-dragon": {
+    "r": {
+      "style": "slash",
+      "color": "#c9fcff",
+      "secondary": "#58ccf3",
+      "duration": 0.4
+    },
+    "sr": {
+      "style": "halo",
+      "color": "#95eaff",
+      "secondary": "#4595ce",
+      "duration": 0.74
+    }
+  },
+  "bosses:ignir": {
+    "r": {
+      "style": "slash",
+      "color": "#ffa477",
+      "secondary": "#d94235",
+      "duration": 0.43
+    },
+    "sr": {
+      "style": "slam",
+      "color": "#ffbd76",
+      "secondary": "#e24c30",
+      "duration": 0.72
+    }
+  },
+  "bosses:beryndia-oath": {
+    "r": {
+      "style": "halo",
+      "color": "#ffe4a2",
+      "secondary": "#c28344",
+      "duration": 1.4
+    }
+  },
+  "relics:libellus": {
+    "r": {
+      "style": "vortex",
+      "color": "#c6a9ff",
+      "secondary": "#7056ba",
+      "duration": 0.62
+    },
+    "sr": {
+      "style": "halo",
+      "color": "#c8a2fb",
+      "secondary": "#8466dc",
+      "duration": 1.25
+    }
   }
 }

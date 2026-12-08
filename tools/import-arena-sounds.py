@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract configured practice-arena sound cues from the MagicSpells and Skript ZIPs."""
+"""Extract practice-arena sound cues from MagicSpells and Skript configuration."""
 
 import argparse
 from collections import defaultdict
@@ -47,11 +47,19 @@ AWAKENED_ROOTS = {
     'solkaris': ('-솔카리스', '솔카리스더미연계'),
     'sylpherian': ('실페리안', '실페리안_우클각'),
     'ardelon': ('-아르델론', '아르델론멀티_각'),
+    'libellus': ('-리벨루스', '리벨루스멀티_각'),
 }
 RIFT_ROOTS = {
     'steelline': '나태', 'pisura': '증오', 'marevidia': '질투', 'primalukis': '오만',
 }
+BOSS_ROOTS = {
+    'greymore': ('spells-그레이모어', {'r': '그레이모어_0_RM', 'sr': '그레이모어SR'}),
+    'frozen-dragon': ('spells-얼어붙은드래곤', {'r': '얼어붙은드래곤RM', 'sr': '얼어붙은드래곤끌기'}),
+    'beryndia-oath': ('spells-무적', {'r': '무적스킬우클릭'}),
+    'ignir': ('spells-월드-이그니르', {'r': '이그니르_0_RM', 'sr': '파이어끌기'}),
+}
 SOUND_NAME = re.compile(r'^[a-z0-9_.:-]+$', re.I)
+BUKKIT_SOUND_NAMES = {'block_enchantment_table_use': 'block.enchantment_table.use'}
 SPELL_HEADER = re.compile(r'^([^\s#][^:\n]*?):[ \t]*(?:#[^\n]*)?$', re.M)
 
 
@@ -62,6 +70,17 @@ def archive_files(file, extension):
             for member in archive.namelist()
             if member.endswith(extension)
         }
+
+
+def spell_files(archive, overrides):
+    sources = archive_files(archive, '.yml')
+    if overrides is not None:
+        for path in sorted(overrides.iterdir()):
+            if path.is_file() and path.suffix in ('.yml', '.yaml'):
+                # Put the override last for helper references shared with another source file.
+                sources.pop(path.stem, None)
+                sources[path.stem] = path.read_text(encoding='utf-8-sig')
+    return {name: spell_blocks(text) for name, text in sources.items()}
 
 
 def bindings(script):
@@ -79,7 +98,7 @@ def sound_commands(script):
         sound = re.search(r'play sound "([a-z0-9_.]+)" with volume (\d+(?:\.\d+)?) and pitch (\d+(?:\.\d+)?)', body, re.I)
         if sound:
             name, volume, pitch = sound.groups()
-            name = name.replace('_', '.', 2) if '.' not in name else name
+            name = BUKKIT_SOUND_NAMES.get(name.lower(), name.lower())
             result[command] = dict(sound=name, pitch=float(pitch), volume=float(volume))
     return result
 
@@ -337,6 +356,8 @@ def skill_roots(catalog, item, slots, files):
         suffix, right = AWAKENED_ROOTS[item]
         file = next(name for name in files if name.startswith('spell') and name.endswith('고대유물' + suffix))
         return file, {'r': right, 'sr': right}
+    if catalog == 'bosses':
+        return BOSS_ROOTS[item]
     prefix = RIFT_ROOTS[item]
     return 'spell-균열-' + prefix, {
         'r': '오만균열_rc_각' if prefix == '오만' else f'{prefix}균열_우클_각',
@@ -349,14 +370,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('magicspells', type=Path)
     parser.add_argument('skript', type=Path)
+    parser.add_argument('--overrides', type=Path, help='Directory of newer YAML files that supersede ZIP members by filename')
+    parser.add_argument('--catalog', type=Path, default=PUBLIC / 'arena-spells.json')
     parser.add_argument('--output', type=Path, default=PUBLIC / 'arena-sounds.json')
     options = parser.parse_args()
-    files = {name: spell_blocks(text) for name, text in archive_files(options.magicspells, '.yml').items()}
+    if options.overrides is not None and not options.overrides.is_dir():
+        parser.error('--overrides must point to a directory of MagicSpells YAML files')
+    files = spell_files(options.magicspells, options.overrides)
     all_spells = {name: block for file in files.values() for name, block in file.items()}
     scripts = archive_files(options.skript, '.sk')
     slots = bindings(scripts['쿨타임'])
     commands = sound_commands(scripts.get('사운드', ''))
-    catalog = json.loads((PUBLIC / 'arena-spells.json').read_text(encoding='utf-8'))
+    catalog = json.loads(options.catalog.read_text(encoding='utf-8'))
     result = {}
     capped = []
     for key, controls in catalog.items():

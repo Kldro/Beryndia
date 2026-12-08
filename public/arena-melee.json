@@ -41,5 +41,10 @@
   "rifts:steelline": {"damage": 1, "speed": 4},
   "rifts:pisura": {"damage": 1, "speed": 4},
   "rifts:marevidia": {"damage": 1, "speed": 4},
-  "rifts:primalukis": {"damage": 1, "speed": 4}
+  "rifts:primalukis": {"damage": 1, "speed": 4},
+  "bosses:greymore": {"speed": 1.6},
+  "bosses:frozen-dragon": {"speed": 1.6},
+  "bosses:ignir": {"speed": 1.6},
+  "bosses:beryndia-oath": {"speed": 4},
+  "relics:libellus": {"speed": 1.6}
 }

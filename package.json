@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "check": "node --check server.mjs && node --check public/app.js && node --check public/arena-game.js && node --check public/arena-renderer.js && node --check public/arena-controls.js && node --check public/arena-ui.js && node --check public/arena-sound.js && node --check tools/export.mjs && node --check cloudflare/worker.mjs && node --check tools/deploy-cloudflare.mjs && node --test tools/arena-game.test.mjs",
+    "check": "node --check server.mjs && node --check public/app.js && node --check public/site-audio.js && node --check public/arena-game.js && node --check public/arena-renderer.js && node --check public/arena-controls.js && node --check public/arena-ui.js && node --check public/arena-sound.js && node --check tools/export.mjs && node --check cloudflare/worker.mjs && node --check tools/deploy-cloudflare.mjs && node --test tools/arena-game.test.mjs",
     "export": "node tools/export.mjs",
     "cloudflare:login": "wrangler login",
     "cloudflare:deploy": "node tools/deploy-cloudflare.mjs",

@@ -10,7 +10,7 @@ const imageTypes = {
   '.webp': 'image/webp',
 };
 
-const [html, css, app, gameDataJson, weaponDataJson, relicDataJson, riftDataJson, patchNotesJson, sharedGuidesScript, guideStoreScript, assetFiles] = await Promise.all([
+const [html, css, app, gameDataJson, weaponDataJson, relicDataJson, riftDataJson, bossDataJson, patchNotesJson, sharedGuidesScript, guideStoreScript, assetFiles] = await Promise.all([
   readFile(new URL('index.html', publicDir), 'utf8'),
   readFile(new URL('styles.css', publicDir), 'utf8'),
   readFile(new URL('app.js', publicDir), 'utf8'),
@@ -18,6 +18,7 @@ const [html, css, app, gameDataJson, weaponDataJson, relicDataJson, riftDataJson
   readFile(new URL('weapons.json', publicDir), 'utf8'),
   readFile(new URL('relics.json', publicDir), 'utf8'),
   readFile(new URL('rifts.json', publicDir), 'utf8'),
+  readFile(new URL('bosses.json', publicDir), 'utf8'),
   readFile(new URL('patch-notes.json', publicDir), 'utf8'),
   readFile(new URL('shared-guides.js', publicDir), 'utf8'),
   readFile(new URL('guide-store.js', publicDir), 'utf8'),
@@ -25,17 +26,32 @@ const [html, css, app, gameDataJson, weaponDataJson, relicDataJson, riftDataJson
 ]);
 const arenaModules = Object.fromEntries(await Promise.all(['game', 'renderer', 'controls', 'ui', 'sound'].map(async name =>
   [name, await readFile(new URL(`arena-${name}.js`, publicDir), 'utf8')])));
-const arenaData = Object.fromEntries(await Promise.all(['models', 'spells', 'effects', 'melee', 'sounds'].map(async name => {
+const arenaData = Object.fromEntries(await Promise.all(['models', 'spells', 'effects', 'melee', 'sounds', 'audio'].map(async name => {
   const path = `/arena-${name}.json`;
   return [path, JSON.parse(await readFile(new URL(path.slice(1), publicDir), 'utf8'))];
 })));
+const siteAudioModule = await readFile(new URL('site-audio.js', publicDir), 'utf8');
+const audioTypes = { '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
+const audioFiles = new Set(['audio/song12.ogg', 'audio/song32.ogg']);
+for (const variations of Object.values(arenaData['/arena-audio.json'])) {
+  for (const variation of variations) {
+    const src = typeof variation === 'string' ? variation : variation.src;
+    audioFiles.add(src.replace(/^\//, ''));
+  }
+}
+const audioEntries = await Promise.all([...audioFiles].map(async file => {
+  const source = new URL(file, publicDir);
+  if (!source.href.startsWith(publicDir.href)) throw new Error(`Invalid audio file path: ${file}`);
+  const clip = await readFile(source);
+  return [`/${file}`, `data:${audioTypes[extname(file)]};base64,${clip.toString('base64')}`];
+}));
 
 const assetEntries = await Promise.all(assetFiles.filter((name) => imageTypes[extname(name)]).map(async (name) => {
   const image = await readFile(new URL(encodeURIComponent(name), assetsDir));
   const uri = `data:${imageTypes[extname(name)]};base64,${image.toString('base64')}`;
   return [`/assets/${name}`, uri];
 }));
-const assets = Object.fromEntries(assetEntries);
+const assets = Object.fromEntries([...assetEntries, ...audioEntries]);
 
 function inlineAssets(markup) {
   return markup.replace(/\/assets\/[\w.-]+/g, (path) => {
@@ -48,9 +64,9 @@ function scriptJson(value) {
   return JSON.stringify(value).replaceAll('<', '\\u003c');
 }
 
-function offlineSite(gameData, weaponData, relicData, riftData, patchData, imageAssets, arenaModules, arenaData) {
+function offlineSite(gameData, weaponData, relicData, riftData, bossData, patchData, imageAssets, arenaModules, arenaData) {
   const storageKey = 'beryndia-offline-guides-v1';
-  const catalogs = { weapons: weaponData, relics: relicData, rifts: riftData };
+  const catalogs = { weapons: weaponData, relics: relicData, rifts: riftData, bosses: bossData };
 
   function readGuides() {
     try {
@@ -85,6 +101,7 @@ function offlineSite(gameData, weaponData, relicData, riftData, patchData, image
     if (path === '/weapons.json') return weaponData;
     if (path === '/relics.json') return relicData;
     if (path === '/rifts.json') return riftData;
+    if (path === '/bosses.json') return bossData;
     if (path === '/patch-notes.json') return patchData;
     if (Object.hasOwn(arenaData, path)) return arenaData[path];
     if (path !== '/api/guides') throw new Error('다운로드한 사이트에서 사용할 수 없는 기능입니다.');
@@ -119,6 +136,12 @@ function offlineSite(gameData, weaponData, relicData, riftData, patchData, image
     return { guide };
   }
 
+  const clips = arenaData['/arena-audio.json'];
+  const clipUrl = src => imageAssets['/' + src.replace(/^\//, '')] || src;
+  for (const [sound, variations] of Object.entries(clips)) {
+    clips[sound] = variations.map(variation => typeof variation === 'string'
+      ? clipUrl(variation) : { ...variation, src: clipUrl(variation.src) });
+  }
   return { assets: imageAssets, arenaModules, request };
 }
 
@@ -137,7 +160,7 @@ const appScript = '<script type="module" src="/app.js"></script>';
 if (!html.includes(stylesheet) || !html.includes(appScript) || !app.includes('beryndiaOffline')) {
   throw new Error('The site entry point is missing the assets or offline adapter required for export.');
 }
-const script = `globalThis.beryndiaOffline = (${offlineSite})(${scriptJson(JSON.parse(gameDataJson))}, ${scriptJson(JSON.parse(weaponDataJson))}, ${scriptJson(JSON.parse(relicDataJson))}, ${scriptJson(JSON.parse(riftDataJson))}, ${scriptJson(JSON.parse(patchNotesJson))}, ${scriptJson(assets)}, ${scriptJson(arenaModules)}, ${scriptJson(arenaData)});`;
+const script = `globalThis.beryndiaOffline = (${offlineSite})(${scriptJson(JSON.parse(gameDataJson))}, ${scriptJson(JSON.parse(weaponDataJson))}, ${scriptJson(JSON.parse(relicDataJson))}, ${scriptJson(JSON.parse(riftDataJson))}, ${scriptJson(JSON.parse(bossDataJson))}, ${scriptJson(JSON.parse(patchNotesJson))}, ${scriptJson(assets)}, ${scriptJson(arenaModules)}, ${scriptJson(arenaData)});\nglobalThis.beryndiaOffline.siteAudioModule = ${scriptJson(siteAudioModule)};`;
 const standalone = inlineAssets(html)
   .replace(stylesheet, () => `<style>\n${inlineAssets(css)}\n</style>`)
   .replace(appScript, () => `<script>

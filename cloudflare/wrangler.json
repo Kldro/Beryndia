@@ -15,6 +15,7 @@
       "/weapons", "/weapons/*",
       "/relics", "/relics/*",
       "/rifts", "/rifts/*",
+      "/bosses", "/bosses/*",
       "/rules", "/rules/*",
       "/patches", "/patches/*",
       "/compare", "/compare/*",

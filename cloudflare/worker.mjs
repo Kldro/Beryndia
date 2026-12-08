@@ -1,12 +1,13 @@
 import weapons from '../public/weapons.json' with { type: 'json' };
 import relics from '../public/relics.json' with { type: 'json' };
 import rifts from '../public/rifts.json' with { type: 'json' };
+import bosses from '../public/bosses.json' with { type: 'json' };
 import { renderSharePreview, sharePage } from '../share-preview.mjs';
 import { renderComparisonPreview } from '../share-comparison-image.mjs';
 
 const maxRequestBytes = 48 * 1024;
 const statFields = { strength: '힘', agility: '민첩', adventure: '모험' };
-const equipmentIds = new Map(Object.entries({ weapons, relics, rifts })
+const equipmentIds = new Map(Object.entries({ weapons, relics, rifts, bosses })
   .map(([catalog, data]) => [catalog, new Set(data.weapons.map(item => item.id))]));
 
 class RequestError extends Error {

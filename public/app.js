@@ -35,7 +35,7 @@ const homeLibrary = [
   { path: '#/class-guides', title: '직업 공략', description: '직업별 빌드', image: 'beryndia-training.webp', scene: true },
   { path: '#/guides', title: '공략 게시판', description: '유저 빌드와 스탯', image: 'beryndia-strategy.webp', scene: true },
   { path: '#/classes', title: '직업 도감', description: '스킬 효과와 쿨타임', image: 'weapon-etidel.webp' },
-  { path: '#/weapons', title: '장비 도감', description: '신화 · 고대 · 균열', image: 'final-sea-axe.webp' },
+  { path: '#/weapons', title: '장비 도감', description: '신화 · 고대 · 균열 · 보스', image: 'final-sea-axe.webp' },
   { path: '#/rules', title: '룰북', description: '전직부터 전쟁까지', image: 'beryndia-archive.webp', scene: true },
   { path: '#/patches', title: '패치노트', description: '최신 밸런스 변경', image: 'beryndia-observatory.webp', scene: true },
 ];
@@ -56,9 +56,18 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const pointerEffects = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)');
 const hexColor = /^#[0-9a-f]{6}$/i;
 const localSite = globalThis.beryndiaOffline;
+const siteAudioReady = (localSite
+  ? import('data:text/javascript;charset=utf-8,' + encodeURIComponent(localSite.siteAudioModule))
+  : import('./site-audio.js')).then(({ createSiteAudio }) => {
+  const audio = createSiteAudio(assetUrl);
+  audio.mount(document.querySelector('[data-site-audio]'));
+  return audio;
+}).catch(error => {
+  console.error('소리 설정을 불러오지 못했어요.', error);
+});
 const publicSite = 'https://beryndia.tierroom-bb8916c91d92.workers.dev';
 const siteTitle = '미니베르디아 | 시즌 5 연습 가이드';
-const sharePathPattern = /^(?:\/|\/(?:(?:classes|class-guides|weapons|relics|rifts|guides|patches)(?:\/[^/]+)?|rules|compare|practice)\/?)$/;
+const sharePathPattern = /^(?:\/|\/(?:(?:classes|class-guides|weapons|relics|rifts|bosses|guides|patches)(?:\/[^/]+)?|rules|compare|practice)\/?)$/;
 const useSharePaths = !localSite && (location.origin === publicSite || ['localhost', '127.0.0.1'].includes(location.hostname));
 const sharedGuides = location.hostname === 'kldro.github.io' ? globalThis.beryndiaSharedGuides : undefined;
 const directGuides = location.protocol === 'https:' ? globalThis.beryndiaGuideStore : undefined;
@@ -69,6 +78,7 @@ const equipmentCatalogs = {
   weapons: { route: '#/weapons', label: '신화 유물', asset: 'final-', featured: 'sea-axe' },
   relics: { route: '#/relics', label: '고대 유물', asset: 'relic-', featured: 'ercanis' },
   rifts: { route: '#/rifts', label: '균열 무기', asset: 'rift-', featured: 'steelline' },
+  bosses: { route: '#/bosses', label: '보스 무기', asset: 'boss-', featured: 'greymore', rule: 'bosses' },
 };
 const atmosphericPages = new Set(['home', 'guides', 'classes', 'class-guides', 'rules', 'patches', 'compare', 'practice', ...Object.keys(equipmentCatalogs)]);
 const equipmentData = new Map();
@@ -1245,7 +1255,7 @@ function weaponsIndex({ weapons, note }, query, catalog) {
   const options = values => ['전체', ...values].map(value => `<option>${escape(value)}</option>`).join('');
   main.innerHTML = `<section class="page catalog-page">
     ${titleBlock(catalog.label + ' 도감', '스킬 효과, 발동 방식과 재사용 시간을 확인하세요.',
-      `<div class="page-heading-actions">${compareAction()}<a class="button button-outline" href="#/rules?chapter=advanced-paths">획득 방법</a></div>`)}
+      `<div class="page-heading-actions">${compareAction()}<a class="button button-outline" href="${ruleChapterPath(catalog.rule || 'advanced-paths')}">획득 방법</a></div>`)}
     ${equipmentNavigation(catalog)}
     ${note ? `<p class="equipment-note">${escape(note)}</p>` : ''}
     <div class="catalog-controls equipment-controls">
@@ -1971,6 +1981,7 @@ function rulesPage(query) {
         </header>
         <div class="rulebook-actions">${shareControls({ linkOnly: true })}</div>
         ${selected.id === 'advanced-paths' ? '<div class="rulebook-actions"><a class="button button-accent" href="#/relics">고대 유물 도감</a><a class="button button-outline" href="#/weapons">신화 유물 도감</a><a class="button button-outline" href="#/rifts">균열 무기 도감</a></div>' : ''}
+        ${selected.id === 'bosses' ? '<div class="rulebook-actions"><a class="button button-accent" href="#/bosses">보스 무기 도감</a></div>' : ''}
         ${selected.id === 'war' ? `<div class="rulebook-actions"><a class="button button-outline" href="${ruleChapterPath('war-law')}">전쟁 법전 보기 ${icon('right')}</a></div>` : ''}
         <div class="rulebook-sections">
           ${selected.sections.map(section => {
@@ -2232,10 +2243,10 @@ function loadArena() {
   const modules = arenaModules.map(name => localSite
     ? import('data:text/javascript;charset=utf-8,' + encodeURIComponent(localSite.arenaModules[name]))
     : import(`./arena-${name}.js`));
-  const data = ['models', 'spells', 'effects', 'melee', 'sounds'].map(name => request(`/arena-${name}.json`));
+  const data = ['models', 'spells', 'effects', 'melee', 'sounds', 'audio'].map(name => request(`/arena-${name}.json`));
   arenaResources = Promise.all([...modules, ...data])
-    .then(([game, renderer, controls, view, sound, models, spells, effects, melee, sounds]) => ({
-      ...game, ...renderer, ...controls, ...view, ...sound, models, spells, effects, melee, sounds,
+    .then(([game, renderer, controls, view, sound, models, spells, effects, melee, sounds, soundAssets]) => ({
+      ...game, ...renderer, ...controls, ...view, ...sound, models, spells, effects, melee, sounds, soundAssets,
     })).catch(error => {
       arenaResources = undefined;
       throw error;
@@ -2316,13 +2327,13 @@ function practicePage(query) {
     launch.disabled = true;
     status.textContent = '수련장을 불러오는 중이에요.';
     try {
-      const arena = await loadArena();
+      const [arena, siteAudio] = await Promise.all([loadArena(), siteAudioReady]);
       if (!page.isConnected) return;
       if (!arena.models[key]?.length) throw new Error('무기 모델을 찾을 수 없어요.');
       const color = hexColor.test(item.nameColor) ? item.nameColor : '#91d7c4';
       closeArena = arena.openTrainingArena({
         name: item.name, color, model: arena.models[key], slots: arenaSlots(skills, arena.spells[key], arena.effects[key], arena.sounds[key], color),
-        escape, ...arena, meleeProfile: arena.melee[key], onClose() {
+        escape, ...arena, siteAudio, meleeProfile: arena.melee[key], onClose() {
           closeArena = undefined;
           if (page.isConnected) launch.focus({ preventScroll: true });
         },

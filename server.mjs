@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import weapons from './public/weapons.json' with { type: 'json' };
 import relics from './public/relics.json' with { type: 'json' };
 import rifts from './public/rifts.json' with { type: 'json' };
+import bosses from './public/bosses.json' with { type: 'json' };
 import { renderComparisonPreview } from './share-comparison-image.mjs';
 import { renderSharePreview, sharePage } from './share-preview.mjs';
 
@@ -15,7 +16,7 @@ const dataDir = resolve(process.env.BERYNDIA_DATA_DIR || join(projectDir, '.bery
 const guideDir = join(dataDir, 'guides');
 const statsFile = join(dataDir, 'stats.json');
 const emptyStats = { source: null, updatedAt: null, players: [], classes: [] };
-const equipmentIds = new Map(Object.entries({ weapons, relics, rifts })
+const equipmentIds = new Map(Object.entries({ weapons, relics, rifts, bosses })
   .map(([catalog, data]) => [catalog, new Set(data.weapons.map(item => item.id))]));
 
 const contentTypes = {
@@ -28,9 +29,12 @@ const contentTypes = {
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
   '.pdf': 'application/pdf',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
+  '.wav': 'audio/wav',
   '.webp': 'image/webp',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',

@@ -1105,7 +1105,7 @@ main.shell:focus { outline: none; }
   background: #40324c; color: #ead8ff; font-size: 11px; font-weight: 750; line-height: 1.35;
 }
 .passive-tag .icon { width: 12px; height: 12px; }
-.catalog-navigation { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; margin-bottom: 17px; }
+.catalog-navigation { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; margin-bottom: 17px; }
 .catalog-category {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 11px;
   padding: 9px 13px; border: 1px solid #64573f; border-radius: 11px;
@@ -1490,6 +1490,11 @@ body { position: relative; isolation: isolate; }
   --scene-tone: #ff9d76;
   --scene-ember: #f8bd85;
 }
+.site-atmosphere[data-scene="bosses"] {
+  --scene-image: url("/assets/boss-den.webp");
+  --scene-tone: #d4a3ef;
+  --scene-ember: #ffa770;
+}
 .site-atmosphere[data-scene="compare"] {
   --scene-image: radial-gradient(ellipse at 23% 29%, #2347699c, transparent 51%),
     radial-gradient(ellipse at 90% 27%, #75502baf, transparent 50%),
@@ -1723,6 +1728,28 @@ body { position: relative; isolation: isolate; }
 
 /* Global search entry and dialog. */
 .header-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; }
+.audio-settings { position: relative; }
+.audio-trigger { width: 44px; padding: 0; list-style: none; cursor: pointer; }
+.audio-trigger::-webkit-details-marker { display: none; }
+.audio-trigger:focus-visible { outline: 3px solid var(--gold-bright); outline-offset: 3px; }
+.audio-settings[open] .audio-trigger { background: #453722; border-color: #c4a16c; }
+.audio-settings [data-audio-muted], .audio-settings[data-muted] [data-audio-waves] { display: none; }
+.audio-settings[data-muted] [data-audio-muted] { display: inline; }
+.audio-panel {
+  position: absolute; z-index: 8; inset-block-start: calc(100% + 7px); inset-inline-end: 0;
+  width: min(272px, calc(100vw - 40px)); padding: 13px;
+  border: 1px solid #927c59; border-radius: 10px;
+  background: #23241e; color: #f1ebdb; box-shadow: 0 12px 32px #0b0d0a90;
+}
+.audio-panel header { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--gold-bright); }
+.audio-panel .audio-mute {
+  min-height: 36px; padding: 4px 8px; border: 1px solid #836e50; border-radius: 6px;
+  color: #f2debe; background: #3d3125; font-size: 12px; font-weight: 760;
+}
+.audio-panel .audio-mute:hover { border-color: var(--gold); background: #53422d; }
+.audio-panel label { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; margin-top: 12px; font-size: 13px; }
+.audio-panel output { font-variant-numeric: tabular-nums; color: #b9dbc8; }
+.audio-panel input { grid-column: 1 / -1; width: 100%; height: 26px; margin: 0; accent-color: #cfb483; }
 .header-search {
   padding-inline: 11px;
   border-color: #857153;
@@ -1899,7 +1926,9 @@ body { position: relative; isolation: isolate; }
   .global-search-results { flex-shrink: 0; overflow: visible; }
 }
 @media (max-width: 390px) {
-  .topbar-inner { column-gap: 7px; }
+  .topbar-inner { position: relative; column-gap: 7px; }
+  .topbar .audio-settings { position: static; }
+  .topbar .audio-panel { inset-block-start: auto; inset-inline-end: 0; margin-block-start: 7px; }
   .topbar .brand, .header-actions { gap: 6px; }
   .topbar .brand img { width: 30px; height: 30px; }
   .topbar .brand > span { font-size: 12px; letter-spacing: .06em; }
@@ -1912,6 +1941,8 @@ body { position: relative; isolation: isolate; }
   .topbar .header-actions { gap: 4px; }
   .header-search { min-width: 44px; }
   .header-search > span:nth-child(2) { display: none; }
+  .header-actions .header-action { min-width: 44px; }
+  .header-actions .header-action > span:last-child { display: none; }
 }
 
 .page-heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -2359,6 +2390,9 @@ body:has(.arena-dialog[open]) .site-atmosphere *::before { animation-play-state:
 .arena-header-title h2 { color: var(--gold-bright); font-size: clamp(18px, 2.45vw, 28px); line-height: 1.2; }
 .arena-header-title strong { color: #b3dfce; font-size: clamp(13px, 1.7vw, 18px); }
 .arena-header-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.arena-header { position: relative; z-index: 3; }
+.arena-header .audio-settings { position: static; }
+.arena-header .audio-panel { inset-inline-end: 10px; }
 .arena-header-actions button, .arena-touch button {
   min-height: 44px;
   min-width: 44px;

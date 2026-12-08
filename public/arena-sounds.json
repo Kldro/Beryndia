@@ -3257,28 +3257,14 @@
       },
       {
         "phase": "landing",
-        "delay": 500,
+        "delay": 750,
         "sound": "entity.wither.death",
         "pitch": 2.0,
         "volume": 0.3
       },
       {
         "phase": "landing",
-        "delay": 500,
-        "sound": "item.totem.use",
-        "pitch": 1.1,
-        "volume": 1
-      },
-      {
-        "phase": "landing",
-        "delay": 1000,
-        "sound": "entity.wither.death",
-        "pitch": 2.0,
-        "volume": 0.3
-      },
-      {
-        "phase": "landing",
-        "delay": 1000,
+        "delay": 750,
         "sound": "item.totem.use",
         "pitch": 1.1,
         "volume": 1
@@ -3299,14 +3285,28 @@
       },
       {
         "phase": "landing",
-        "delay": 2000,
+        "delay": 2250,
         "sound": "entity.wither.death",
         "pitch": 2.0,
         "volume": 0.3
       },
       {
         "phase": "landing",
-        "delay": 2000,
+        "delay": 2250,
+        "sound": "item.totem.use",
+        "pitch": 1.1,
+        "volume": 1
+      },
+      {
+        "phase": "landing",
+        "delay": 3000,
+        "sound": "entity.wither.death",
+        "pitch": 2.0,
+        "volume": 0.3
+      },
+      {
+        "phase": "landing",
+        "delay": 3000,
         "sound": "item.totem.use",
         "pitch": 1.1,
         "volume": 1
@@ -3451,24 +3451,10 @@
       },
       {
         "phase": "cast",
-        "delay": 0,
+        "delay": 350,
         "sound": "entity.wither.shoot",
         "pitch": 1.3,
         "volume": 1.0
-      },
-      {
-        "phase": "cast",
-        "delay": 350,
-        "sound": "entity.blaze.hurt",
-        "pitch": 1.2,
-        "volume": 1
-      },
-      {
-        "phase": "cast",
-        "delay": 400,
-        "sound": "entity.blaze.hurt",
-        "pitch": 1.2,
-        "volume": 1
       },
       {
         "phase": "cast",
@@ -3500,42 +3486,42 @@
       },
       {
         "phase": "cast",
-        "delay": 1000,
+        "delay": 900,
         "sound": "entity.blaze.hurt",
         "pitch": 0.4,
         "volume": 1.0
       },
       {
         "phase": "cast",
-        "delay": 1000,
+        "delay": 1250,
         "sound": "entity.wither.shoot",
         "pitch": 1.3,
         "volume": 1.0
       },
       {
         "phase": "cast",
-        "delay": 1300,
-        "sound": "entity.enderdragon.flap",
-        "pitch": 0.3,
-        "volume": 1
-      },
-      {
-        "phase": "cast",
-        "delay": 1350,
+        "delay": 1700,
         "sound": "entity.blaze.hurt",
         "pitch": 1.2,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 1800,
+        "delay": 1700,
+        "sound": "entity.enderdragon.flap",
+        "pitch": 0.3,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 2200,
         "sound": "entity.wither.shoot",
         "pitch": 0.3,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 2050,
+        "delay": 2450,
         "sound": "entity.generic.explode",
         "pitch": 0.8,
         "volume": 1.0
@@ -3544,56 +3530,56 @@
     "sr": [
       {
         "phase": "cast",
-        "delay": 100,
+        "delay": 450,
         "sound": "entity.generic.explode",
         "pitch": 1,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 150,
+        "delay": 500,
         "sound": "block.end_portal.spawn",
         "pitch": 0.5,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 150,
+        "delay": 500,
         "sound": "entity.wither.shoot",
         "pitch": 0.5,
         "volume": 2
       },
       {
         "phase": "cast",
-        "delay": 150,
+        "delay": 500,
         "sound": "entity.wither.spawn",
         "pitch": 2,
         "volume": 0.5
       },
       {
         "phase": "cast",
-        "delay": 1000,
+        "delay": 1350,
         "sound": "entity.wither.shoot",
         "pitch": 0.5,
         "volume": 2
       },
       {
         "phase": "cast",
-        "delay": 2000,
+        "delay": 2350,
         "sound": "entity.wither.shoot",
         "pitch": 0.5,
         "volume": 2
       },
       {
         "phase": "cast",
-        "delay": 3000,
+        "delay": 3350,
         "sound": "entity.wither.shoot",
         "pitch": 0.5,
         "volume": 2
       },
       {
         "phase": "cast",
-        "delay": 4000,
+        "delay": 4350,
         "sound": "entity.wither.shoot",
         "pitch": 0.5,
         "volume": 2
@@ -3931,240 +3917,107 @@
       {
         "phase": "cast",
         "delay": 0,
-        "sound": "entity.wither.spawn",
-        "pitch": 0.78,
-        "volume": 0.85
-      },
-      {
-        "phase": "cast",
-        "delay": 100,
-        "sound": "block.end_portal.spawn",
-        "pitch": 1.35,
-        "volume": 0.95
-      },
-      {
-        "phase": "cast",
-        "delay": 250,
-        "sound": "entity.player.levelup",
-        "pitch": 0.58,
-        "volume": 1.15
-      },
-      {
-        "phase": "cast",
-        "delay": 400,
-        "sound": "entity.enderdragon.flap",
-        "pitch": 1.5,
-        "volume": 0.9
-      },
-      {
-        "phase": "cast",
-        "delay": 500,
-        "sound": "entity.enderdragon.flap",
-        "pitch": 1.63,
-        "volume": 0.42
-      },
-      {
-        "phase": "cast",
-        "delay": 500,
-        "sound": "entity.wither.shoot",
-        "pitch": 1.55,
-        "volume": 0.95
-      },
-      {
-        "phase": "impact",
-        "delay": 500,
-        "sound": "entity.player.attack.sweep",
-        "pitch": 1.72,
-        "volume": 0.9
-      },
-      {
-        "phase": "cast",
-        "delay": 1000,
-        "sound": "entity.enderdragon.flap",
-        "pitch": 1.83,
-        "volume": 0.42
-      },
-      {
-        "phase": "cast",
-        "delay": 1000,
-        "sound": "entity.ghast.shoot",
-        "pitch": 1.75,
-        "volume": 0.95
-      },
-      {
-        "phase": "impact",
-        "delay": 1000,
-        "sound": "entity.player.attack.sweep",
-        "pitch": 1.82,
-        "volume": 0.9
-      },
-      {
-        "phase": "cast",
-        "delay": 1500,
-        "sound": "entity.enderdragon.flap",
-        "pitch": 1.93,
-        "volume": 0.42
-      },
-      {
-        "phase": "cast",
-        "delay": 1500,
-        "sound": "entity.wither.shoot",
-        "pitch": 1.85,
-        "volume": 0.95
-      },
-      {
-        "phase": "impact",
-        "delay": 1500,
-        "sound": "entity.player.attack.sweep",
-        "pitch": 1.92,
-        "volume": 0.9
-      },
-      {
-        "phase": "cast",
-        "delay": 2000,
-        "sound": "entity.enderdragon.flap",
-        "pitch": 2.0,
-        "volume": 0.42
-      },
-      {
-        "phase": "cast",
-        "delay": 2000,
-        "sound": "entity.ghast.shoot",
-        "pitch": 1.95,
-        "volume": 0.95
-      },
-      {
-        "phase": "impact",
-        "delay": 2000,
-        "sound": "entity.player.attack.sweep",
-        "pitch": 2.02,
-        "volume": 0.9
-      },
-      {
-        "phase": "cast",
-        "delay": 2500,
-        "sound": "entity.enderdragon.flap",
-        "pitch": 2.0,
-        "volume": 0.42
-      },
-      {
-        "phase": "cast",
-        "delay": 2500,
-        "sound": "entity.wither.shoot",
-        "pitch": 2.0,
-        "volume": 0.95
-      },
-      {
-        "phase": "impact",
-        "delay": 2500,
-        "sound": "entity.player.attack.sweep",
-        "pitch": 2.12,
-        "volume": 0.9
-      },
-      {
-        "phase": "cast",
-        "delay": 3000,
-        "sound": "entity.enderdragon.flap",
-        "pitch": 1.93,
-        "volume": 0.42
-      },
-      {
-        "phase": "cast",
-        "delay": 3000,
-        "sound": "entity.ghast.shoot",
-        "pitch": 1.85,
-        "volume": 0.95
-      },
-      {
-        "phase": "impact",
-        "delay": 3000,
-        "sound": "entity.player.attack.sweep",
-        "pitch": 2.22,
-        "volume": 0.9
-      },
-      {
-        "phase": "cast",
-        "delay": 3500,
-        "sound": "entity.enderdragon.flap",
-        "pitch": 1.78,
-        "volume": 0.42
-      },
-      {
-        "phase": "cast",
-        "delay": 3500,
-        "sound": "entity.wither.shoot",
-        "pitch": 1.7,
-        "volume": 0.95
-      },
-      {
-        "phase": "impact",
-        "delay": 3500,
-        "sound": "entity.player.attack.sweep",
-        "pitch": 2.32,
-        "volume": 0.9
-      },
-      {
-        "phase": "cast",
-        "delay": 4000,
-        "sound": "entity.enderdragon.flap",
-        "pitch": 1.68,
-        "volume": 0.42
-      },
-      {
-        "phase": "cast",
-        "delay": 4000,
-        "sound": "entity.ghast.shoot",
-        "pitch": 1.6,
-        "volume": 0.95
-      },
-      {
-        "phase": "impact",
-        "delay": 4000,
-        "sound": "entity.player.attack.sweep",
-        "pitch": 2.42,
-        "volume": 0.9
-      },
-      {
-        "phase": "cast",
-        "delay": 5000,
-        "sound": "block.end_portal.spawn",
-        "pitch": 0.65,
-        "volume": 0.95
-      },
-      {
-        "phase": "cast",
-        "delay": 5000,
-        "sound": "entity.wither.hurt",
-        "pitch": 1.65,
-        "volume": 0.85
-      },
-      {
-        "phase": "cast",
-        "delay": 5400,
-        "sound": "entity.enderdragon.flap",
-        "pitch": 1.2,
-        "volume": 1.0
-      },
-      {
-        "phase": "cast",
-        "delay": 5400,
-        "sound": "entity.wither.shoot",
-        "pitch": 0.72,
-        "volume": 1.35
-      },
-      {
-        "phase": "impact",
-        "delay": 5400,
-        "sound": "entity.generic.explode",
-        "pitch": 0.68,
-        "volume": 1.3
-      },
-      {
-        "phase": "impact",
-        "delay": 5400,
         "sound": "entity.wither.death",
-        "pitch": 1.35,
-        "volume": 0.75
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.wither.death",
+        "pitch": 1.5,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.wither.death",
+        "pitch": 2,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.zombie.attack_iron_door",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 500,
+        "sound": "entity.wither.death",
+        "pitch": 2,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 1000,
+        "sound": "entity.wither.death",
+        "pitch": 2,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 1500,
+        "sound": "entity.wither.death",
+        "pitch": 2,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 2000,
+        "sound": "entity.wither.death",
+        "pitch": 2,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 2500,
+        "sound": "entity.wither.death",
+        "pitch": 2,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 3000,
+        "sound": "entity.wither.death",
+        "pitch": 2,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 3500,
+        "sound": "entity.wither.death",
+        "pitch": 2,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 4000,
+        "sound": "entity.wither.death",
+        "pitch": 2,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 4500,
+        "sound": "entity.wither.death",
+        "pitch": 2,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 5000,
+        "sound": "entity.wither.death",
+        "pitch": 2,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 5500,
+        "sound": "entity.wither.death",
+        "pitch": 2,
+        "volume": 0.5
       }
     ]
   },
@@ -4892,51 +4745,58 @@
       {
         "phase": "cast",
         "delay": 0,
-        "sound": "block.fire.extinguish",
-        "pitch": 0.74,
-        "volume": 0.24
-      },
-      {
-        "phase": "cast",
-        "delay": 0,
-        "sound": "entity.endermen.teleport",
-        "pitch": 0.82,
-        "volume": 0.11
-      },
-      {
-        "phase": "cast",
-        "delay": 0,
-        "sound": "entity.illusion_illager.prepare_blindness",
-        "pitch": 0.62,
-        "volume": 0.44
-      },
-      {
-        "phase": "cast",
-        "delay": 50,
-        "sound": "block.fire.extinguish",
-        "pitch": 0.66,
-        "volume": 0.24
-      },
-      {
-        "phase": "cast",
-        "delay": 50,
-        "sound": "entity.evocation_illager.cast_spell",
-        "pitch": 0.76,
-        "volume": 0.26
-      },
-      {
-        "phase": "cast",
-        "delay": 50,
         "sound": "entity.player.attack.sweep",
-        "pitch": 0.6,
-        "volume": 1.68
+        "pitch": 1.2,
+        "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 50,
-        "sound": "entity.shulker_bullet.hit",
-        "pitch": 0.56,
-        "volume": 0.34
+        "delay": 0,
+        "sound": "entity.wither.shoot",
+        "pitch": 1.8,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 250,
+        "sound": "entity.player.attack.sweep",
+        "pitch": 1.2,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 250,
+        "sound": "entity.wither.shoot",
+        "pitch": 1.8,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 500,
+        "sound": "entity.player.attack.sweep",
+        "pitch": 1.2,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 500,
+        "sound": "entity.wither.shoot",
+        "pitch": 1.8,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 750,
+        "sound": "entity.player.attack.sweep",
+        "pitch": 1.2,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 750,
+        "sound": "entity.wither.shoot",
+        "pitch": 1.8,
+        "volume": 1
       }
     ],
     "ss": [
@@ -4993,27 +4853,6 @@
       }
     ],
     "sr": [
-      {
-        "phase": "cast",
-        "delay": 0,
-        "sound": "block.portal.trigger",
-        "pitch": 0.58,
-        "volume": 0.22
-      },
-      {
-        "phase": "cast",
-        "delay": 0,
-        "sound": "entity.evocation_illager.cast_spell",
-        "pitch": 0.78,
-        "volume": 0.42
-      },
-      {
-        "phase": "cast",
-        "delay": 0,
-        "sound": "entity.wither.ambient",
-        "pitch": 0.82,
-        "volume": 0.28
-      },
       {
         "phase": "impact",
         "delay": 0,
@@ -6043,23 +5882,9 @@
       {
         "phase": "cast",
         "delay": 0,
-        "sound": "entity.generic.explode",
-        "pitch": 0,
-        "volume": 2
-      },
-      {
-        "phase": "cast",
-        "delay": 0,
         "sound": "entity.wither.spawn",
         "pitch": 0,
         "volume": 4
-      },
-      {
-        "phase": "cast",
-        "delay": 0,
-        "sound": "entity.zombie_villager.cure",
-        "pitch": 0,
-        "volume": 2
       },
       {
         "phase": "cast",
@@ -8692,21 +8517,21 @@
       },
       {
         "phase": "cast",
-        "delay": 1000,
+        "delay": 1300,
         "sound": "block.end_portal.spawn",
         "pitch": 0.5,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 1000,
+        "delay": 1300,
         "sound": "entity.enderdragon.shoot",
         "pitch": 0,
         "volume": 2
       },
       {
         "phase": "cast",
-        "delay": 1000,
+        "delay": 1300,
         "sound": "entity.irongolem.death",
         "pitch": 0,
         "volume": 1.0
@@ -9632,14 +9457,14 @@
       {
         "phase": "cast",
         "delay": 0,
-        "sound": "block.enchantment.table_use",
+        "sound": "block.enchantment_table.use",
         "pitch": 1.5,
         "volume": 20.0
       },
       {
         "phase": "cast",
         "delay": 0,
-        "sound": "block.enchantment.table_use",
+        "sound": "block.enchantment_table.use",
         "pitch": 2.0,
         "volume": 20.0
       },
@@ -9671,14 +9496,14 @@
       {
         "phase": "cast",
         "delay": 0,
-        "sound": "block.enchantment.table_use",
+        "sound": "block.enchantment_table.use",
         "pitch": 0,
         "volume": 20.0
       },
       {
         "phase": "cast",
         "delay": 0,
-        "sound": "block.enchantment.table_use",
+        "sound": "block.enchantment_table.use",
         "pitch": 2.0,
         "volume": 20.0
       },
@@ -9722,7 +9547,7 @@
       {
         "phase": "cast",
         "delay": 0,
-        "sound": "block.enchantment.table_use",
+        "sound": "block.enchantment_table.use",
         "pitch": 1.5,
         "volume": 20.0
       },
@@ -9743,7 +9568,7 @@
       {
         "phase": "cast",
         "delay": 150,
-        "sound": "block.enchantment.table_use",
+        "sound": "block.enchantment_table.use",
         "pitch": 1.5,
         "volume": 20.0
       },
@@ -9764,7 +9589,7 @@
       {
         "phase": "cast",
         "delay": 300,
-        "sound": "block.enchantment.table_use",
+        "sound": "block.enchantment_table.use",
         "pitch": 1.5,
         "volume": 20.0
       },
@@ -9785,7 +9610,7 @@
       {
         "phase": "cast",
         "delay": 450,
-        "sound": "block.enchantment.table_use",
+        "sound": "block.enchantment_table.use",
         "pitch": 1.5,
         "volume": 20.0
       },
@@ -9806,7 +9631,7 @@
       {
         "phase": "cast",
         "delay": 600,
-        "sound": "block.enchantment.table_use",
+        "sound": "block.enchantment_table.use",
         "pitch": 1.5,
         "volume": 20.0
       },
@@ -9827,7 +9652,7 @@
       {
         "phase": "cast",
         "delay": 750,
-        "sound": "block.enchantment.table_use",
+        "sound": "block.enchantment_table.use",
         "pitch": 1.5,
         "volume": 20.0
       },
@@ -9848,7 +9673,7 @@
       {
         "phase": "cast",
         "delay": 900,
-        "sound": "block.enchantment.table_use",
+        "sound": "block.enchantment_table.use",
         "pitch": 1.5,
         "volume": 20.0
       },
@@ -9869,7 +9694,7 @@
       {
         "phase": "cast",
         "delay": 1050,
-        "sound": "block.enchantment.table_use",
+        "sound": "block.enchantment_table.use",
         "pitch": 1.5,
         "volume": 20.0
       },
@@ -9890,7 +9715,7 @@
       {
         "phase": "cast",
         "delay": 1200,
-        "sound": "block.enchantment.table_use",
+        "sound": "block.enchantment_table.use",
         "pitch": 1.5,
         "volume": 20.0
       },
@@ -9911,7 +9736,7 @@
       {
         "phase": "cast",
         "delay": 1350,
-        "sound": "block.enchantment.table_use",
+        "sound": "block.enchantment_table.use",
         "pitch": 1.5,
         "volume": 20.0
       },
@@ -9955,21 +9780,21 @@
       {
         "phase": "cast",
         "delay": 0,
-        "sound": "block.enchantment.table_use",
+        "sound": "block.enchantment_table.use",
         "pitch": 0,
         "volume": 20.0
       },
       {
         "phase": "cast",
         "delay": 300,
-        "sound": "block.enchantment.table_use",
+        "sound": "block.enchantment_table.use",
         "pitch": 1.5,
         "volume": 20.0
       },
       {
         "phase": "cast",
         "delay": 300,
-        "sound": "block.enchantment.table_use",
+        "sound": "block.enchantment_table.use",
         "pitch": 2.0,
         "volume": 20.0
       },
@@ -10194,48 +10019,6 @@
       {
         "phase": "impact",
         "delay": 1650,
-        "sound": "entity.squid.hurt",
-        "pitch": 1,
-        "volume": 1
-      },
-      {
-        "phase": "impact",
-        "delay": 1750,
-        "sound": "entity.squid.hurt",
-        "pitch": 1,
-        "volume": 1
-      },
-      {
-        "phase": "impact",
-        "delay": 1850,
-        "sound": "entity.squid.hurt",
-        "pitch": 1,
-        "volume": 1
-      },
-      {
-        "phase": "impact",
-        "delay": 1950,
-        "sound": "entity.squid.hurt",
-        "pitch": 1,
-        "volume": 1
-      },
-      {
-        "phase": "impact",
-        "delay": 2050,
-        "sound": "entity.squid.hurt",
-        "pitch": 1,
-        "volume": 1
-      },
-      {
-        "phase": "impact",
-        "delay": 2150,
-        "sound": "entity.squid.hurt",
-        "pitch": 1,
-        "volume": 1
-      },
-      {
-        "phase": "impact",
-        "delay": 2250,
         "sound": "entity.squid.hurt",
         "pitch": 1,
         "volume": 1
@@ -10801,28 +10584,21 @@
     "r": [
       {
         "phase": "cast",
-        "delay": 0,
+        "delay": 500,
         "sound": "entity.enderdragon.flap",
         "pitch": 0.2,
         "volume": 2
       },
       {
         "phase": "cast",
-        "delay": 0,
-        "sound": "entity.generic.explode",
-        "pitch": 1,
-        "volume": 1
-      },
-      {
-        "phase": "cast",
-        "delay": 0,
+        "delay": 500,
         "sound": "entity.wither.shoot",
         "pitch": 1.2,
         "volume": 0.8
       },
       {
         "phase": "cast",
-        "delay": 500,
+        "delay": 1200,
         "sound": "entity.generic.explode",
         "pitch": 1,
         "volume": 1
@@ -10928,21 +10704,28 @@
       },
       {
         "phase": "cast",
-        "delay": 500,
+        "delay": 350,
         "sound": "entity.wither.shoot",
         "pitch": 0.9,
         "volume": 0.6
       },
       {
         "phase": "cast",
-        "delay": 1000,
+        "delay": 1050,
         "sound": "entity.wither.shoot",
         "pitch": 0.9,
         "volume": 0.6
       },
       {
         "phase": "cast",
-        "delay": 1500,
+        "delay": 1400,
+        "sound": "entity.wither.shoot",
+        "pitch": 2,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 1650,
         "sound": "entity.wither.shoot",
         "pitch": 2,
         "volume": 0.5
@@ -10950,20 +10733,13 @@
       {
         "phase": "cast",
         "delay": 1750,
-        "sound": "entity.wither.shoot",
-        "pitch": 2,
-        "volume": 0.5
-      },
-      {
-        "phase": "cast",
-        "delay": 2000,
         "sound": "block.end_portal.spawn",
         "pitch": 2,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 2000,
+        "delay": 1750,
         "sound": "entity.irongolem.death",
         "pitch": 0.5,
         "volume": 1.0
@@ -11004,14 +10780,14 @@
       },
       {
         "phase": "cast",
-        "delay": 500,
+        "delay": 600,
         "sound": "minecraft:entity.zombie_villager.cure",
         "pitch": 1.5,
         "volume": 1.0
       },
       {
         "phase": "cast",
-        "delay": 1000,
+        "delay": 1200,
         "sound": "minecraft:entity.zombie_villager.cure",
         "pitch": 1.5,
         "volume": 1
@@ -11329,6 +11105,62 @@
       },
       {
         "phase": "cast",
+        "delay": 1150,
+        "sound": "entity.irongolem.dead",
+        "pitch": 2,
+        "volume": 1.0
+      },
+      {
+        "phase": "cast",
+        "delay": 1150,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0,
+        "volume": 1.0
+      },
+      {
+        "phase": "impact",
+        "delay": 1150,
+        "sound": "entity.irongolem.dead",
+        "pitch": 2,
+        "volume": 1.0
+      },
+      {
+        "phase": "impact",
+        "delay": 1150,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0,
+        "volume": 1.0
+      },
+      {
+        "phase": "cast",
+        "delay": 1250,
+        "sound": "entity.irongolem.dead",
+        "pitch": 2,
+        "volume": 1.0
+      },
+      {
+        "phase": "cast",
+        "delay": 1250,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0,
+        "volume": 1.0
+      },
+      {
+        "phase": "impact",
+        "delay": 1250,
+        "sound": "entity.irongolem.dead",
+        "pitch": 2,
+        "volume": 1.0
+      },
+      {
+        "phase": "impact",
+        "delay": 1250,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0,
+        "volume": 1.0
+      },
+      {
+        "phase": "cast",
         "delay": 1400,
         "sound": "entity.irongolem.dead",
         "pitch": 2,
@@ -11337,6 +11169,27 @@
       {
         "phase": "cast",
         "delay": 1400,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0,
+        "volume": 1.0
+      },
+      {
+        "phase": "cast",
+        "delay": 1500,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0,
+        "volume": 1.0
+      },
+      {
+        "phase": "impact",
+        "delay": 1500,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0,
+        "volume": 1.0
+      },
+      {
+        "phase": "cast",
+        "delay": 1600,
         "sound": "entity.irongolem.hurt",
         "pitch": 0,
         "volume": 1.0
@@ -11349,6 +11202,13 @@
         "volume": 1
       },
       {
+        "phase": "impact",
+        "delay": 1600,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0,
+        "volume": 1.0
+      },
+      {
         "phase": "cast",
         "delay": 1800,
         "sound": "entity.irongolem.dead",
@@ -11368,6 +11228,20 @@
         "sound": "entity.wither.shoot",
         "pitch": 1,
         "volume": 1
+      },
+      {
+        "phase": "impact",
+        "delay": 1800,
+        "sound": "entity.irongolem.dead",
+        "pitch": 2,
+        "volume": 1.0
+      },
+      {
+        "phase": "impact",
+        "delay": 1800,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0,
+        "volume": 1.0
       },
       {
         "phase": "cast",
@@ -11407,6 +11281,62 @@
       {
         "phase": "cast",
         "delay": 2500,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0,
+        "volume": 1.0
+      },
+      {
+        "phase": "cast",
+        "delay": 2550,
+        "sound": "entity.irongolem.dead",
+        "pitch": 2,
+        "volume": 1.0
+      },
+      {
+        "phase": "cast",
+        "delay": 2550,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0,
+        "volume": 1.0
+      },
+      {
+        "phase": "cast",
+        "delay": 2650,
+        "sound": "entity.irongolem.dead",
+        "pitch": 2,
+        "volume": 1.0
+      },
+      {
+        "phase": "cast",
+        "delay": 2650,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0,
+        "volume": 1.0
+      },
+      {
+        "phase": "cast",
+        "delay": 2900,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0,
+        "volume": 1.0
+      },
+      {
+        "phase": "cast",
+        "delay": 3000,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0,
+        "volume": 1.0
+      },
+      {
+        "phase": "cast",
+        "delay": 3200,
+        "sound": "entity.irongolem.dead",
+        "pitch": 2,
+        "volume": 1.0
+      },
+      {
+        "phase": "cast",
+        "delay": 3200,
         "sound": "entity.irongolem.hurt",
         "pitch": 0,
         "volume": 1.0
@@ -12041,63 +11971,42 @@
       },
       {
         "phase": "cast",
-        "delay": 500,
+        "delay": 600,
         "sound": "entity.irongolem.dead",
         "pitch": 2,
         "volume": 1.0
       },
       {
         "phase": "cast",
-        "delay": 500,
+        "delay": 600,
         "sound": "entity.irongolem.hurt",
         "pitch": 2,
         "volume": 1.0
       },
       {
         "phase": "cast",
-        "delay": 500,
+        "delay": 600,
         "sound": "entity.wither.shoot",
         "pitch": 2,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 700,
+        "delay": 800,
         "sound": "entity.irongolem.dead",
         "pitch": 2,
         "volume": 1.0
       },
       {
         "phase": "cast",
-        "delay": 700,
+        "delay": 800,
         "sound": "entity.irongolem.hurt",
         "pitch": 2,
         "volume": 1.0
       },
       {
         "phase": "cast",
-        "delay": 700,
-        "sound": "entity.wither.shoot",
-        "pitch": 2,
-        "volume": 1
-      },
-      {
-        "phase": "cast",
-        "delay": 1000,
-        "sound": "entity.irongolem.dead",
-        "pitch": 2,
-        "volume": 1.0
-      },
-      {
-        "phase": "cast",
-        "delay": 1000,
-        "sound": "entity.irongolem.hurt",
-        "pitch": 2,
-        "volume": 1.0
-      },
-      {
-        "phase": "cast",
-        "delay": 1000,
+        "delay": 800,
         "sound": "entity.wither.shoot",
         "pitch": 2,
         "volume": 1
@@ -12161,6 +12070,27 @@
       {
         "phase": "cast",
         "delay": 1600,
+        "sound": "entity.wither.shoot",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 1800,
+        "sound": "entity.irongolem.dead",
+        "pitch": 2,
+        "volume": 1.0
+      },
+      {
+        "phase": "cast",
+        "delay": 1800,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 2,
+        "volume": 1.0
+      },
+      {
+        "phase": "cast",
+        "delay": 1800,
         "sound": "entity.wither.shoot",
         "pitch": 2,
         "volume": 1
@@ -12183,98 +12113,98 @@
       },
       {
         "phase": "cast",
-        "delay": 250,
+        "delay": 400,
         "sound": "entity.wither.shoot",
         "pitch": 1,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 250,
+        "delay": 400,
         "sound": "entity.zombie.attack_iron_door",
         "pitch": 0.5,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 400,
+        "delay": 600,
         "sound": "entity.enderdragon.flap",
         "pitch": 0.3,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 800,
+        "delay": 1100,
         "sound": "entity.enderdragon.growl",
         "pitch": 0.3,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 850,
+        "delay": 1200,
         "sound": "block.end_portal.spawn",
         "pitch": 2,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 850,
+        "delay": 1200,
         "sound": "entity.irongolem.death",
         "pitch": 0.5,
         "volume": 1.0
       },
       {
         "phase": "cast",
-        "delay": 850,
+        "delay": 1200,
         "sound": "entity.wither.hurt",
         "pitch": 0.5,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 950,
+        "delay": 1300,
         "sound": "entity.wither.shoot",
         "pitch": 1,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 1800,
+        "delay": 2100,
         "sound": "entity.irongolem.dead",
         "pitch": 2,
         "volume": 1.0
       },
       {
         "phase": "cast",
-        "delay": 1800,
+        "delay": 2100,
         "sound": "entity.wither.dead",
         "pitch": 0,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 2800,
+        "delay": 3100,
         "sound": "entity.irongolem.dead",
         "pitch": 2,
         "volume": 1.0
       },
       {
         "phase": "cast",
-        "delay": 2800,
+        "delay": 3100,
         "sound": "entity.wither.dead",
         "pitch": 0,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 3800,
+        "delay": 4100,
         "sound": "entity.irongolem.dead",
         "pitch": 2,
         "volume": 1.0
       },
       {
         "phase": "cast",
-        "delay": 3800,
+        "delay": 4100,
         "sound": "entity.wither.dead",
         "pitch": 0,
         "volume": 1
@@ -12294,42 +12224,42 @@
     "sr": [
       {
         "phase": "cast",
-        "delay": 150,
+        "delay": 350,
         "sound": "entity.ghast.shoot",
         "pitch": 1.5,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 650,
+        "delay": 1450,
         "sound": "entity.ghast.shoot",
         "pitch": 1.5,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 1150,
+        "delay": 2550,
         "sound": "entity.ghast.shoot",
         "pitch": 1.5,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 1650,
+        "delay": 3300,
         "sound": "block.end_portal.spawn",
         "pitch": 1,
         "volume": 0.8
       },
       {
         "phase": "cast",
-        "delay": 1650,
+        "delay": 3300,
         "sound": "entity.enderdragon.shoot",
         "pitch": 0.8,
         "volume": 0.8
       },
       {
         "phase": "cast",
-        "delay": 1650,
+        "delay": 3300,
         "sound": "entity.ghast.shoot",
         "pitch": 1.5,
         "volume": 1
@@ -12354,7 +12284,7 @@
       },
       {
         "phase": "cast",
-        "delay": 150,
+        "delay": 300,
         "sound": "entity.wither.shoot",
         "pitch": 0,
         "volume": 0.5
@@ -12544,21 +12474,42 @@
       },
       {
         "phase": "landing",
-        "delay": 500,
+        "delay": 750,
         "sound": "entity.generic.explode",
         "pitch": 0.8,
         "volume": 1
       },
       {
         "phase": "landing",
-        "delay": 500,
+        "delay": 750,
         "sound": "minecraft:entity.zombie_villager.cure",
         "pitch": 0.6,
         "volume": 0.8
       },
       {
         "phase": "landing",
-        "delay": 500,
+        "delay": 750,
+        "sound": "minecraft:entity.zombie_villager.cure",
+        "pitch": 1.5,
+        "volume": 1
+      },
+      {
+        "phase": "landing",
+        "delay": 1500,
+        "sound": "entity.generic.explode",
+        "pitch": 0.8,
+        "volume": 1
+      },
+      {
+        "phase": "landing",
+        "delay": 1500,
+        "sound": "minecraft:entity.zombie_villager.cure",
+        "pitch": 0.6,
+        "volume": 0.8
+      },
+      {
+        "phase": "landing",
+        "delay": 1500,
         "sound": "minecraft:entity.zombie_villager.cure",
         "pitch": 1.5,
         "volume": 1
@@ -12631,6 +12582,20 @@
       {
         "phase": "cast",
         "delay": 3750,
+        "sound": "entity.generic.explode",
+        "pitch": 0.8,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 4500,
+        "sound": "block.end_portal.spawn",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 4500,
         "sound": "entity.generic.explode",
         "pitch": 0.8,
         "volume": 1
@@ -13402,56 +13367,56 @@
     "sr": [
       {
         "phase": "cast",
-        "delay": 0,
+        "delay": 150,
         "sound": "entity.wither.shoot",
         "pitch": 1,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 0,
+        "delay": 150,
         "sound": "entity.wither.shoot",
         "pitch": 1.5,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 0,
+        "delay": 150,
         "sound": "entity.wither.shoot",
         "pitch": 2,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 600,
+        "delay": 750,
         "sound": "entity.irongolem.death",
         "pitch": 0.6,
         "volume": 1.0
       },
       {
         "phase": "cast",
-        "delay": 600,
+        "delay": 750,
         "sound": "entity.wither.hurt",
         "pitch": 0.8,
         "volume": 1.0
       },
       {
         "phase": "cast",
-        "delay": 600,
+        "delay": 750,
         "sound": "minecraft:entity.zombie_villager.cure",
         "pitch": 0.6,
         "volume": 0.8
       },
       {
         "phase": "cast",
-        "delay": 1000,
+        "delay": 1150,
         "sound": "entity.irongolem.death",
         "pitch": 2,
         "volume": 1.0
       },
       {
         "phase": "cast",
-        "delay": 1000,
+        "delay": 1150,
         "sound": "entity.wither.shoot",
         "pitch": 2,
         "volume": 1.0
@@ -13534,5 +13499,1454 @@
       }
     ],
     "sr": []
+  },
+  "bosses:greymore": {
+    "r": [
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.generic.explode",
+        "pitch": 0.9,
+        "volume": 1.2
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0.8,
+        "volume": 1.1
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.wither.shoot",
+        "pitch": 1.2,
+        "volume": 0.9
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.wither.spawn",
+        "pitch": 0.8,
+        "volume": 1.1
+      },
+      {
+        "phase": "cast",
+        "delay": 700,
+        "sound": "entity.wither.death",
+        "pitch": 1.8,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 700,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.7,
+        "volume": 0.9
+      },
+      {
+        "phase": "cast",
+        "delay": 750,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0.8,
+        "volume": 1.1
+      },
+      {
+        "phase": "cast",
+        "delay": 850,
+        "sound": "entity.wither.death",
+        "pitch": 1.8,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 850,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.7,
+        "volume": 0.9
+      },
+      {
+        "phase": "cast",
+        "delay": 900,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0.8,
+        "volume": 1.1
+      },
+      {
+        "phase": "cast",
+        "delay": 1000,
+        "sound": "entity.wither.death",
+        "pitch": 1.8,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 1000,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.7,
+        "volume": 0.9
+      },
+      {
+        "phase": "cast",
+        "delay": 1050,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0.8,
+        "volume": 1.1
+      },
+      {
+        "phase": "cast",
+        "delay": 1150,
+        "sound": "entity.wither.death",
+        "pitch": 1.8,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 1150,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.7,
+        "volume": 0.9
+      },
+      {
+        "phase": "cast",
+        "delay": 1200,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0.8,
+        "volume": 1.1
+      },
+      {
+        "phase": "cast",
+        "delay": 1300,
+        "sound": "entity.wither.death",
+        "pitch": 1.8,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 1300,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.7,
+        "volume": 0.9
+      },
+      {
+        "phase": "cast",
+        "delay": 1350,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0.8,
+        "volume": 1.1
+      },
+      {
+        "phase": "cast",
+        "delay": 1550,
+        "sound": "entity.wither.death",
+        "pitch": 1.8,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 1550,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.7,
+        "volume": 0.9
+      },
+      {
+        "phase": "cast",
+        "delay": 1600,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0.8,
+        "volume": 1.1
+      },
+      {
+        "phase": "cast",
+        "delay": 1700,
+        "sound": "entity.wither.death",
+        "pitch": 1.8,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 1700,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.7,
+        "volume": 0.9
+      },
+      {
+        "phase": "cast",
+        "delay": 1750,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0.8,
+        "volume": 1.1
+      },
+      {
+        "phase": "cast",
+        "delay": 1850,
+        "sound": "entity.wither.death",
+        "pitch": 1.8,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 1850,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.7,
+        "volume": 0.9
+      },
+      {
+        "phase": "cast",
+        "delay": 1900,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0.8,
+        "volume": 1.1
+      },
+      {
+        "phase": "cast",
+        "delay": 2000,
+        "sound": "entity.wither.death",
+        "pitch": 1.8,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 2000,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.7,
+        "volume": 0.9
+      },
+      {
+        "phase": "cast",
+        "delay": 2050,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0.8,
+        "volume": 1.1
+      },
+      {
+        "phase": "cast",
+        "delay": 2150,
+        "sound": "entity.wither.death",
+        "pitch": 1.8,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 2150,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.7,
+        "volume": 0.9
+      },
+      {
+        "phase": "cast",
+        "delay": 2200,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0.8,
+        "volume": 1.1
+      },
+      {
+        "phase": "cast",
+        "delay": 2400,
+        "sound": "entity.wither.death",
+        "pitch": 1.8,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 2400,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.7,
+        "volume": 0.9
+      },
+      {
+        "phase": "cast",
+        "delay": 2450,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0.8,
+        "volume": 1.1
+      },
+      {
+        "phase": "cast",
+        "delay": 2550,
+        "sound": "entity.wither.death",
+        "pitch": 1.8,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 2550,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.7,
+        "volume": 0.9
+      },
+      {
+        "phase": "cast",
+        "delay": 2600,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0.8,
+        "volume": 1.1
+      },
+      {
+        "phase": "cast",
+        "delay": 2700,
+        "sound": "entity.wither.death",
+        "pitch": 1.8,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 2700,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.7,
+        "volume": 0.9
+      },
+      {
+        "phase": "cast",
+        "delay": 2750,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0.8,
+        "volume": 1.1
+      },
+      {
+        "phase": "cast",
+        "delay": 2850,
+        "sound": "entity.wither.death",
+        "pitch": 1.8,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 2850,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.7,
+        "volume": 0.9
+      },
+      {
+        "phase": "cast",
+        "delay": 2900,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0.8,
+        "volume": 1.1
+      },
+      {
+        "phase": "cast",
+        "delay": 3000,
+        "sound": "entity.wither.death",
+        "pitch": 1.8,
+        "volume": 0.6
+      },
+      {
+        "phase": "cast",
+        "delay": 3000,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.7,
+        "volume": 0.9
+      },
+      {
+        "phase": "cast",
+        "delay": 3050,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 0.8,
+        "volume": 1.1
+      }
+    ],
+    "sr": [
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.3,
+        "volume": 0.4
+      },
+      {
+        "phase": "landing",
+        "delay": 0,
+        "sound": "entity.generic.explode",
+        "pitch": 1.2,
+        "volume": 1
+      },
+      {
+        "phase": "landing",
+        "delay": 0,
+        "sound": "entity.wither.break_block",
+        "pitch": 0.4,
+        "volume": 0.7
+      },
+      {
+        "phase": "landing",
+        "delay": 0,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.5,
+        "volume": 0.7
+      },
+      {
+        "phase": "landing",
+        "delay": 0,
+        "sound": "entity.wither.shoot",
+        "pitch": 1.2,
+        "volume": 1
+      },
+      {
+        "phase": "landing",
+        "delay": 0,
+        "sound": "entity.zombie.attack_door_wood",
+        "pitch": 0.5,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 100,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.3,
+        "volume": 0.4
+      },
+      {
+        "phase": "landing",
+        "delay": 100,
+        "sound": "entity.wither.shoot",
+        "pitch": 1,
+        "volume": 0.4
+      },
+      {
+        "phase": "cast",
+        "delay": 200,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.3,
+        "volume": 0.4
+      },
+      {
+        "phase": "landing",
+        "delay": 200,
+        "sound": "entity.generic.explode",
+        "pitch": 1.2,
+        "volume": 1.5
+      },
+      {
+        "phase": "landing",
+        "delay": 200,
+        "sound": "entity.wither.shoot",
+        "pitch": 1.2,
+        "volume": 0.4
+      },
+      {
+        "phase": "landing",
+        "delay": 200,
+        "sound": "entity.zombie_villager.cure",
+        "pitch": 1.4,
+        "volume": 1.5
+      },
+      {
+        "phase": "landing",
+        "delay": 250,
+        "sound": "entity.wither.break_block",
+        "pitch": 0.4,
+        "volume": 0.5
+      },
+      {
+        "phase": "landing",
+        "delay": 250,
+        "sound": "entity.wither.death",
+        "pitch": 0.3,
+        "volume": 0.5
+      },
+      {
+        "phase": "landing",
+        "delay": 250,
+        "sound": "entity.zombie_villager.cure",
+        "pitch": 0.6,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 300,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.3,
+        "volume": 0.4
+      },
+      {
+        "phase": "cast",
+        "delay": 500,
+        "sound": "entity.generic.explode",
+        "pitch": 1.2,
+        "volume": 0.7
+      },
+      {
+        "phase": "cast",
+        "delay": 500,
+        "sound": "entity.wither.death",
+        "pitch": 0.4,
+        "volume": 0.7
+      },
+      {
+        "phase": "landing",
+        "delay": 500,
+        "sound": "entity.generic.explode",
+        "pitch": 1.2,
+        "volume": 1.5
+      },
+      {
+        "phase": "landing",
+        "delay": 500,
+        "sound": "entity.wither.shoot",
+        "pitch": 1.2,
+        "volume": 0.4
+      },
+      {
+        "phase": "cast",
+        "delay": 750,
+        "sound": "entity.generic.explode",
+        "pitch": 0.8,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 750,
+        "sound": "entity.horse.armor",
+        "pitch": 1,
+        "volume": 0.5
+      },
+      {
+        "phase": "cast",
+        "delay": 750,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.3,
+        "volume": 0.4
+      },
+      {
+        "phase": "cast",
+        "delay": 750,
+        "sound": "entity.zombie.infect",
+        "pitch": 1.2,
+        "volume": 2
+      },
+      {
+        "phase": "landing",
+        "delay": 750,
+        "sound": "entity.generic.explode",
+        "pitch": 1.2,
+        "volume": 1.5
+      },
+      {
+        "phase": "landing",
+        "delay": 750,
+        "sound": "entity.wither.shoot",
+        "pitch": 1.2,
+        "volume": 0.4
+      },
+      {
+        "phase": "landing",
+        "delay": 1000,
+        "sound": "entity.generic.explode",
+        "pitch": 1.2,
+        "volume": 1.5
+      },
+      {
+        "phase": "landing",
+        "delay": 1000,
+        "sound": "entity.wither.shoot",
+        "pitch": 1.2,
+        "volume": 0.4
+      },
+      {
+        "phase": "landing",
+        "delay": 1250,
+        "sound": "entity.generic.explode",
+        "pitch": 1.2,
+        "volume": 1.5
+      },
+      {
+        "phase": "landing",
+        "delay": 1250,
+        "sound": "entity.wither.shoot",
+        "pitch": 1.2,
+        "volume": 0.4
+      },
+      {
+        "phase": "landing",
+        "delay": 1500,
+        "sound": "entity.generic.explode",
+        "pitch": 1.2,
+        "volume": 1.5
+      },
+      {
+        "phase": "landing",
+        "delay": 1500,
+        "sound": "entity.wither.shoot",
+        "pitch": 1.2,
+        "volume": 0.4
+      },
+      {
+        "phase": "cast",
+        "delay": 1750,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.3,
+        "volume": 0.4
+      },
+      {
+        "phase": "cast",
+        "delay": 2750,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.3,
+        "volume": 0.4
+      },
+      {
+        "phase": "cast",
+        "delay": 3750,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.3,
+        "volume": 0.4
+      }
+    ]
+  },
+  "bosses:frozen-dragon": {
+    "r": [
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.wither.shoot",
+        "pitch": 1.5,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 250,
+        "sound": "entity.wither.shoot",
+        "pitch": 1.2,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 350,
+        "sound": "entity.wither.shoot",
+        "pitch": 1.2,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 450,
+        "sound": "entity.wither.shoot",
+        "pitch": 1.2,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 550,
+        "sound": "entity.wither.shoot",
+        "pitch": 1.2,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 650,
+        "sound": "entity.wither.shoot",
+        "pitch": 1.2,
+        "volume": 2
+      }
+    ],
+    "sr": [
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "block.glass.break",
+        "pitch": 0.8,
+        "volume": 7
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.wither.death",
+        "pitch": 0,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "minecraft:entity.zombie_villager.cure",
+        "pitch": 1.0,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 175,
+        "sound": "block.glass.break",
+        "pitch": 0.9,
+        "volume": 7
+      },
+      {
+        "phase": "cast",
+        "delay": 750,
+        "sound": "block.glass.break",
+        "pitch": 0.8,
+        "volume": 7
+      },
+      {
+        "phase": "cast",
+        "delay": 750,
+        "sound": "minecraft:entity.zombie_villager.cure",
+        "pitch": 1.0,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 925,
+        "sound": "block.glass.break",
+        "pitch": 0.9,
+        "volume": 7
+      },
+      {
+        "phase": "cast",
+        "delay": 950,
+        "sound": "entity.enderdragon.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 950,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 1150,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 1350,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 1500,
+        "sound": "block.glass.break",
+        "pitch": 0.8,
+        "volume": 7
+      },
+      {
+        "phase": "cast",
+        "delay": 1500,
+        "sound": "minecraft:entity.zombie_villager.cure",
+        "pitch": 1.0,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 1550,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 1675,
+        "sound": "block.glass.break",
+        "pitch": 0.9,
+        "volume": 7
+      },
+      {
+        "phase": "cast",
+        "delay": 1750,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 1950,
+        "sound": "entity.enderdragon.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 1950,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 2150,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 2250,
+        "sound": "block.glass.break",
+        "pitch": 0.8,
+        "volume": 7
+      },
+      {
+        "phase": "cast",
+        "delay": 2250,
+        "sound": "minecraft:entity.zombie_villager.cure",
+        "pitch": 1.0,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 2350,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 2425,
+        "sound": "block.glass.break",
+        "pitch": 0.9,
+        "volume": 7
+      },
+      {
+        "phase": "cast",
+        "delay": 2550,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 2750,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 2950,
+        "sound": "entity.enderdragon.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 2950,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 3150,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 3350,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 3550,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 3750,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 3950,
+        "sound": "entity.enderdragon.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 3950,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 4150,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 4350,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 4550,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 4750,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 4950,
+        "sound": "entity.enderdragon.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 4950,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 5150,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 5350,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 5550,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 5750,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 5950,
+        "sound": "entity.snowman.hurt",
+        "pitch": 0,
+        "volume": 2
+      }
+    ]
+  },
+  "bosses:ignir": {
+    "r": [
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "block.end_portal.spawn",
+        "pitch": 1,
+        "volume": 1.5
+      },
+      {
+        "phase": "cast",
+        "delay": 500,
+        "sound": "block.end_portal.spawn",
+        "pitch": 1,
+        "volume": 1.5
+      }
+    ],
+    "sr": [
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.enderdragon.growl",
+        "pitch": 0.8,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.enderdragon.hurt",
+        "pitch": 1,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.enderdragon.hurt",
+        "pitch": 1.5,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.enderdragon.hurt",
+        "pitch": 2,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.generic.explode",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 100,
+        "sound": "entity.generic.explode",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 200,
+        "sound": "minecraft:entity.zombie_villager.cure",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 300,
+        "sound": "entity.generic.explode",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 400,
+        "sound": "minecraft:entity.zombie_villager.cure",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 500,
+        "sound": "entity.generic.explode",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 600,
+        "sound": "minecraft:entity.zombie_villager.cure",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 1100,
+        "sound": "entity.enderdragon.growl",
+        "pitch": 1.2,
+        "volume": 3
+      },
+      {
+        "phase": "cast",
+        "delay": 1400,
+        "sound": "entity.enderdragon.growl",
+        "pitch": 0.8,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 1400,
+        "sound": "entity.enderdragon.hurt",
+        "pitch": 1,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 1400,
+        "sound": "entity.enderdragon.hurt",
+        "pitch": 1.5,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 1400,
+        "sound": "entity.enderdragon.hurt",
+        "pitch": 2,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 1400,
+        "sound": "entity.generic.explode",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 1500,
+        "sound": "entity.generic.explode",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 1600,
+        "sound": "minecraft:entity.zombie_villager.cure",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 1700,
+        "sound": "entity.generic.explode",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 1800,
+        "sound": "minecraft:entity.zombie_villager.cure",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 1900,
+        "sound": "entity.generic.explode",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 2000,
+        "sound": "minecraft:entity.zombie_villager.cure",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 2350,
+        "sound": "entity.enderdragon.hurt",
+        "pitch": 0,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 2350,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 3
+      },
+      {
+        "phase": "cast",
+        "delay": 2350,
+        "sound": "entity.irongolem.death",
+        "pitch": 0,
+        "volume": 1.0
+      },
+      {
+        "phase": "cast",
+        "delay": 2350,
+        "sound": "entity.wither.death",
+        "pitch": 0,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 2350,
+        "sound": "minecraft:entity.zombie_villager.cure",
+        "pitch": 1,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 3350,
+        "sound": "entity.enderdragon.hurt",
+        "pitch": 0,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 3350,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 3
+      },
+      {
+        "phase": "cast",
+        "delay": 3350,
+        "sound": "entity.irongolem.death",
+        "pitch": 0,
+        "volume": 1.0
+      },
+      {
+        "phase": "cast",
+        "delay": 3350,
+        "sound": "entity.wither.death",
+        "pitch": 0,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 3350,
+        "sound": "minecraft:entity.zombie_villager.cure",
+        "pitch": 1,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 4350,
+        "sound": "entity.enderdragon.hurt",
+        "pitch": 0,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 4350,
+        "sound": "entity.generic.explode",
+        "pitch": 1,
+        "volume": 3
+      },
+      {
+        "phase": "cast",
+        "delay": 4350,
+        "sound": "entity.irongolem.death",
+        "pitch": 0,
+        "volume": 1.0
+      },
+      {
+        "phase": "cast",
+        "delay": 4350,
+        "sound": "entity.wither.death",
+        "pitch": 0,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 4350,
+        "sound": "minecraft:entity.zombie_villager.cure",
+        "pitch": 1,
+        "volume": 2
+      }
+    ]
+  },
+  "bosses:beryndia-oath": {
+    "r": [
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "block.anvil.land",
+        "pitch": 1.5,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 1000,
+        "sound": "block.anvil.land",
+        "pitch": 1.5,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 2000,
+        "sound": "block.anvil.land",
+        "pitch": 1.5,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 3000,
+        "sound": "block.anvil.land",
+        "pitch": 1.5,
+        "volume": 2
+      }
+    ]
+  },
+  "relics:libellus": {
+    "r": [
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "block.end_portal.spawn",
+        "pitch": 1,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.generic.explode",
+        "pitch": 0.5,
+        "volume": 4
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.irongolem.death",
+        "pitch": 1.1,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 1.1,
+        "volume": 1.2
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.player.attack.strong",
+        "pitch": 0.5,
+        "volume": 0.8
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.wither.death",
+        "pitch": 0,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.wither.shoot",
+        "pitch": 0.5,
+        "volume": 0.8
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "item.totem.use",
+        "pitch": 2,
+        "volume": 1.5
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "minecraft:entity.zombie_villager.cure",
+        "pitch": 0.3,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 300,
+        "sound": "entity.ghast.shoot",
+        "pitch": 0.7,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 750,
+        "sound": "entity.generic.explode",
+        "pitch": 0.5,
+        "volume": 4
+      },
+      {
+        "phase": "cast",
+        "delay": 750,
+        "sound": "entity.husk.death",
+        "pitch": 0,
+        "volume": 4
+      },
+      {
+        "phase": "cast",
+        "delay": 750,
+        "sound": "entity.irongolem.death",
+        "pitch": 1.1,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 750,
+        "sound": "entity.irongolem.hurt",
+        "pitch": 1.1,
+        "volume": 1.2
+      },
+      {
+        "phase": "cast",
+        "delay": 750,
+        "sound": "minecraft:entity.zombie_villager.cure",
+        "pitch": 0.3,
+        "volume": 1
+      },
+      {
+        "phase": "cast",
+        "delay": 1050,
+        "sound": "entity.ghast.shoot",
+        "pitch": 0.7,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 1050,
+        "sound": "item.armor.equip_leather",
+        "pitch": 0.9,
+        "volume": 1.1
+      }
+    ],
+    "sr": [
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.ghast.death",
+        "pitch": 0.5,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.ghast.death",
+        "pitch": 1,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.ghast.death",
+        "pitch": 1.5,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.ghast.death",
+        "pitch": 2,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.ghast.hurt",
+        "pitch": 0.5,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.ghast.hurt",
+        "pitch": 1,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.ghast.hurt",
+        "pitch": 1.5,
+        "volume": 2
+      },
+      {
+        "phase": "cast",
+        "delay": 0,
+        "sound": "entity.ghast.hurt",
+        "pitch": 2,
+        "volume": 2
+      }
+    ]
   }
 }
