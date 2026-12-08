@@ -1,1 +1,781 @@
-{}
+{
+  "arena.melee.blocked": [
+    {
+      "src": "audio/effects/weak1-efbcbfa5d395.ogg",
+      "volume": 0.7
+    },
+    {
+      "src": "audio/effects/weak2-0eff3fcf7c17.ogg",
+      "volume": 0.7
+    },
+    {
+      "src": "audio/effects/weak3-3348fdc39a68.ogg",
+      "volume": 0.7
+    },
+    {
+      "src": "audio/effects/weak4-7a14200bb702.ogg",
+      "volume": 0.7
+    }
+  ],
+  "arena.melee.critical": [
+    {
+      "src": "audio/effects/crit1-835aa60c8353.ogg",
+      "volume": 0.7
+    },
+    {
+      "src": "audio/effects/crit2-917fc4d35a36.ogg",
+      "volume": 0.7
+    },
+    {
+      "src": "audio/effects/crit3-475c1c2a986a.ogg",
+      "volume": 0.7
+    }
+  ],
+  "arena.melee.normal": [
+    {
+      "src": "audio/effects/strong1-4b5d655f7b74.ogg",
+      "volume": 0.6
+    },
+    {
+      "src": "audio/effects/strong2-f814be39a285.ogg",
+      "volume": 0.6
+    },
+    {
+      "src": "audio/effects/strong3-829d8d2db757.ogg",
+      "volume": 0.6
+    },
+    {
+      "src": "audio/effects/strong4-d422289de1b1.ogg",
+      "volume": 0.6
+    },
+    {
+      "src": "audio/effects/strong5-9734330f6a2c.ogg",
+      "volume": 0.7
+    },
+    {
+      "src": "audio/effects/strong6-4f4febd8ecb5.ogg",
+      "volume": 0.7
+    }
+  ],
+  "block.anvil.land": [
+    {
+      "src": "audio/effects/anvil_land-51b7b453134f.ogg"
+    }
+  ],
+  "block.anvil.use": [
+    {
+      "src": "audio/effects/anvil_use-2a36ba49acd3.ogg"
+    }
+  ],
+  "block.enchantment.table.use": [
+    {
+      "src": "audio/effects/enchant1-fbcb2da6d228.ogg"
+    },
+    {
+      "src": "audio/effects/enchant2-b223a62b686b.ogg"
+    },
+    {
+      "src": "audio/effects/enchant3-da5d33958205.ogg"
+    }
+  ],
+  "block.enchantment_table.use": [
+    {
+      "src": "audio/effects/enchant1-fbcb2da6d228.ogg"
+    },
+    {
+      "src": "audio/effects/enchant2-b223a62b686b.ogg"
+    },
+    {
+      "src": "audio/effects/enchant3-da5d33958205.ogg"
+    }
+  ],
+  "block.end_portal.spawn": [
+    {
+      "src": "audio/effects/endportal-917d64a0bd07.ogg"
+    }
+  ],
+  "block.enderchest.open": [
+    {
+      "src": "audio/effects/open-2e628ba4275a.ogg"
+    }
+  ],
+  "block.fire.extinguish": [
+    {
+      "src": "audio/effects/fizz-32c42c9c46b9.ogg"
+    }
+  ],
+  "block.glass.break": [
+    {
+      "src": "audio/effects/glass1-ac96668c1b15.ogg"
+    },
+    {
+      "src": "audio/effects/glass2-7288bb874add.ogg"
+    },
+    {
+      "src": "audio/effects/glass3-062c3175b3ab.ogg"
+    }
+  ],
+  "block.note.bell": [
+    {
+      "src": "audio/effects/bell-056d21042ed2.ogg"
+    }
+  ],
+  "block.note.chime": [
+    {
+      "src": "audio/effects/icechime-67d48e7c6167.ogg"
+    }
+  ],
+  "block.portal.travel": [
+    {
+      "src": "audio/effects/travel-2a78858744fa.ogg"
+    }
+  ],
+  "block.wood.hit": [
+    {
+      "src": "audio/effects/wood1-758bb16b7d13.ogg"
+    },
+    {
+      "src": "audio/effects/wood2-945d531e8da5.ogg"
+    },
+    {
+      "src": "audio/effects/wood3-a690bafee344.ogg"
+    },
+    {
+      "src": "audio/effects/wood4-cb585daa9449.ogg"
+    },
+    {
+      "src": "audio/effects/wood5-bd64f90e7c65.ogg"
+    },
+    {
+      "src": "audio/effects/wood6-5e113d9c3761.ogg"
+    }
+  ],
+  "entity.arrow.shoot": [
+    {
+      "src": "audio/effects/bow-9492b5233938.ogg"
+    }
+  ],
+  "entity.bat.takeoff": [
+    {
+      "src": "audio/effects/takeoff-d097ed1538c5.ogg"
+    }
+  ],
+  "entity.blaze.ambient": [
+    {
+      "src": "audio/effects/breathe1-a49e4572828f.ogg"
+    },
+    {
+      "src": "audio/effects/breathe2-ced1f87d6a68.ogg"
+    },
+    {
+      "src": "audio/effects/breathe3-7b4309bf9db4.ogg"
+    },
+    {
+      "src": "audio/effects/breathe4-9232175464c5.ogg"
+    }
+  ],
+  "entity.blaze.death": [
+    {
+      "src": "audio/effects/death-9ef443fb83d9.ogg"
+    }
+  ],
+  "entity.blaze.hurt": [
+    {
+      "src": "audio/effects/hit1-0d40ec7e31f5.ogg"
+    },
+    {
+      "src": "audio/effects/hit2-a3a8661fb794.ogg"
+    },
+    {
+      "src": "audio/effects/hit3-4766b1ec816f.ogg"
+    },
+    {
+      "src": "audio/effects/hit4-91ea30d417fb.ogg"
+    }
+  ],
+  "entity.blaze.shoot": [
+    {
+      "src": "audio/effects/fireball4-d88d1eea0f64.ogg"
+    }
+  ],
+  "entity.elder_guardian.curse": [
+    {
+      "src": "audio/effects/curse-5f66887aa28b.ogg"
+    }
+  ],
+  "entity.ender_dragon.growl": [
+    {
+      "src": "audio/effects/growl1-d36f423c43d3.ogg"
+    },
+    {
+      "src": "audio/effects/growl2-76dfe6a8994d.ogg"
+    },
+    {
+      "src": "audio/effects/growl3-2fb317913a7e.ogg"
+    },
+    {
+      "src": "audio/effects/growl4-78461ca1b8fe.ogg"
+    }
+  ],
+  "entity.enderdragon.flap": [
+    {
+      "src": "audio/effects/wings1-972bcd70a397.ogg"
+    },
+    {
+      "src": "audio/effects/wings2-0c4629052f05.ogg"
+    },
+    {
+      "src": "audio/effects/wings3-caa228114ea1.ogg"
+    },
+    {
+      "src": "audio/effects/wings4-87bd4d71e618.ogg"
+    },
+    {
+      "src": "audio/effects/wings5-f2e380e9b551.ogg"
+    },
+    {
+      "src": "audio/effects/wings6-3152395288f2.ogg"
+    }
+  ],
+  "entity.enderdragon.growl": [
+    {
+      "src": "audio/effects/growl1-d36f423c43d3.ogg"
+    },
+    {
+      "src": "audio/effects/growl2-76dfe6a8994d.ogg"
+    },
+    {
+      "src": "audio/effects/growl3-2fb317913a7e.ogg"
+    },
+    {
+      "src": "audio/effects/growl4-78461ca1b8fe.ogg"
+    }
+  ],
+  "entity.enderdragon.hurt": [
+    {
+      "src": "audio/effects/hit1-9f2a175fd42e.ogg"
+    },
+    {
+      "src": "audio/effects/hit2-c33f631eb3fe.ogg"
+    },
+    {
+      "src": "audio/effects/hit3-c25f30fd9f7a.ogg"
+    },
+    {
+      "src": "audio/effects/hit4-853bd77f9d7c.ogg"
+    }
+  ],
+  "entity.enderdragon.shoot": [
+    {
+      "src": "audio/effects/fireball4-d88d1eea0f64.ogg"
+    }
+  ],
+  "entity.endereye.death": [
+    {
+      "src": "audio/effects/dead1-4cbdb4166df0.ogg",
+      "volume": 1.3
+    },
+    {
+      "src": "audio/effects/dead2-96adc3bc7d83.ogg",
+      "volume": 1.3
+    }
+  ],
+  "entity.endermen.teleport": [
+    {
+      "src": "audio/effects/portal-22ea617abb67.ogg"
+    },
+    {
+      "src": "audio/effects/portal2-af6d05f3202d.ogg"
+    }
+  ],
+  "entity.evocation_illager.cast_spell": [
+    {
+      "src": "audio/effects/cast1-34a2b826f7b0.ogg"
+    },
+    {
+      "src": "audio/effects/cast2-72e699b3f7d3.ogg"
+    }
+  ],
+  "entity.evocation_illager.prepare_summon": [
+    {
+      "src": "audio/effects/prepare_summon-96e683a5590c.ogg"
+    }
+  ],
+  "entity.firework.blast": [
+    {
+      "src": "audio/effects/blast1-9377171cf33d.ogg"
+    }
+  ],
+  "entity.firework.blast_far": [
+    {
+      "src": "audio/effects/blast_far1-3efd82093b66.ogg"
+    }
+  ],
+  "entity.firework.twinkle": [
+    {
+      "src": "audio/effects/twinkle1-0c2eaff9130e.ogg"
+    }
+  ],
+  "entity.firework.twinkle_far": [
+    {
+      "src": "audio/effects/twinkle_far1-75c20b3cc322.ogg"
+    }
+  ],
+  "entity.generic.explode": [
+    {
+      "src": "audio/effects/explode1-ec6fe52205a8.ogg"
+    },
+    {
+      "src": "audio/effects/explode2-c6438fb756b6.ogg"
+    },
+    {
+      "src": "audio/effects/explode3-6178b31e2001.ogg"
+    },
+    {
+      "src": "audio/effects/explode4-0524d95e0f8d.ogg"
+    }
+  ],
+  "entity.generic.hurt": [
+    {
+      "src": "audio/effects/hit1-5e190650c27c.ogg"
+    },
+    {
+      "src": "audio/effects/hit2-67ceec1f40e1.ogg"
+    },
+    {
+      "src": "audio/effects/hit3-637b73c4218d.ogg"
+    }
+  ],
+  "entity.generic.swim": [
+    {
+      "src": "audio/effects/swim1-7e1199a39e8c.ogg"
+    },
+    {
+      "src": "audio/effects/swim2-0cb98a5f2637.ogg"
+    },
+    {
+      "src": "audio/effects/swim3-a3e41dc0e455.ogg"
+    },
+    {
+      "src": "audio/effects/swim4-bdf31938067b.ogg"
+    }
+  ],
+  "entity.ghast.death": [
+    {
+      "src": "audio/effects/death-999ae12476dc.ogg"
+    }
+  ],
+  "entity.ghast.hurt": [
+    {
+      "src": "audio/effects/scream1-109d6ebea55d.ogg"
+    },
+    {
+      "src": "audio/effects/scream2-ecb73ac0f886.ogg"
+    },
+    {
+      "src": "audio/effects/scream3-58ec87b2b24a.ogg"
+    },
+    {
+      "src": "audio/effects/scream4-039aed69cd4b.ogg"
+    },
+    {
+      "src": "audio/effects/scream5-0124311f75e3.ogg"
+    }
+  ],
+  "entity.ghast.shoot": [
+    {
+      "src": "audio/effects/fireball4-d88d1eea0f64.ogg"
+    }
+  ],
+  "entity.horse.armor": [
+    {
+      "src": "audio/effects/armor-912824478b11.ogg"
+    }
+  ],
+  "entity.husk.death": [
+    {
+      "src": "audio/effects/death1-886e7e299a93.ogg"
+    },
+    {
+      "src": "audio/effects/death2-d46b98827119.ogg"
+    }
+  ],
+  "entity.husk.hurt": [
+    {
+      "src": "audio/effects/hurt1-6f45da43b03f.ogg"
+    },
+    {
+      "src": "audio/effects/hurt2-db611e468e86.ogg"
+    }
+  ],
+  "entity.illusion_illager.mirror_move": [
+    {
+      "src": "audio/effects/mirror_move1-a5aed63ca4e0.ogg"
+    },
+    {
+      "src": "audio/effects/mirror_move2-6fdf13659e6f.ogg"
+    }
+  ],
+  "entity.illusion_illager.prepare_blindness": [
+    {
+      "src": "audio/effects/prepare_blind-af1ed57222c7.ogg"
+    }
+  ],
+  "entity.irongolem.dead": [
+    {
+      "src": "audio/effects/death-2bf02ebfcd22.ogg"
+    }
+  ],
+  "entity.irongolem.death": [
+    {
+      "src": "audio/effects/death-2bf02ebfcd22.ogg"
+    }
+  ],
+  "entity.irongolem.hurt": [
+    {
+      "src": "audio/effects/hit1-7a765cef7580.ogg"
+    },
+    {
+      "src": "audio/effects/hit2-6f936f042e36.ogg"
+    },
+    {
+      "src": "audio/effects/hit3-7746a543f0aa.ogg"
+    },
+    {
+      "src": "audio/effects/hit4-e589a7c29e53.ogg"
+    }
+  ],
+  "entity.lightning.impact": [
+    {
+      "src": "audio/effects/explode1-ec6fe52205a8.ogg"
+    },
+    {
+      "src": "audio/effects/explode2-c6438fb756b6.ogg"
+    },
+    {
+      "src": "audio/effects/explode3-6178b31e2001.ogg"
+    },
+    {
+      "src": "audio/effects/explode4-0524d95e0f8d.ogg"
+    }
+  ],
+  "entity.mule.ambient": [
+    {
+      "src": "audio/effects/idle1-0c791a65abb1.ogg"
+    },
+    {
+      "src": "audio/effects/idle2-3d69140070c0.ogg"
+    },
+    {
+      "src": "audio/effects/idle3-a66a1c8aeaca.ogg"
+    }
+  ],
+  "entity.player.attack.strong": [
+    {
+      "src": "audio/effects/strong1-4b5d655f7b74.ogg",
+      "volume": 0.6
+    },
+    {
+      "src": "audio/effects/strong2-f814be39a285.ogg",
+      "volume": 0.6
+    },
+    {
+      "src": "audio/effects/strong3-829d8d2db757.ogg",
+      "volume": 0.6
+    },
+    {
+      "src": "audio/effects/strong4-d422289de1b1.ogg",
+      "volume": 0.6
+    },
+    {
+      "src": "audio/effects/strong5-9734330f6a2c.ogg",
+      "volume": 0.7
+    },
+    {
+      "src": "audio/effects/strong6-4f4febd8ecb5.ogg",
+      "volume": 0.7
+    }
+  ],
+  "entity.player.attack.sweep": [
+    {
+      "src": "audio/effects/sweep1-595f127d896a.ogg",
+      "volume": 0.7
+    },
+    {
+      "src": "audio/effects/sweep2-aba683ef86b1.ogg",
+      "volume": 0.7
+    },
+    {
+      "src": "audio/effects/sweep3-737538a8b1f9.ogg",
+      "volume": 0.7
+    },
+    {
+      "src": "audio/effects/sweep4-b1c96cc6b0e9.ogg",
+      "volume": 0.7
+    },
+    {
+      "src": "audio/effects/sweep5-4087c81ce1c5.ogg",
+      "volume": 0.7
+    },
+    {
+      "src": "audio/effects/sweep6-cd09c71ae431.ogg",
+      "volume": 0.7
+    },
+    {
+      "src": "audio/effects/sweep7-b043e15380d6.ogg",
+      "volume": 0.7
+    }
+  ],
+  "entity.player.breath": [
+    {
+      "src": "audio/effects/breath-d72a45fe2628.ogg"
+    }
+  ],
+  "entity.player.levelup": [
+    {
+      "src": "audio/effects/levelup-22cc3fe0419f.ogg"
+    }
+  ],
+  "entity.player.swim": [
+    {
+      "src": "audio/effects/swim1-7e1199a39e8c.ogg"
+    },
+    {
+      "src": "audio/effects/swim2-0cb98a5f2637.ogg"
+    },
+    {
+      "src": "audio/effects/swim3-a3e41dc0e455.ogg"
+    },
+    {
+      "src": "audio/effects/swim4-bdf31938067b.ogg"
+    }
+  ],
+  "entity.shulker_bullet.hit": [
+    {
+      "src": "audio/effects/hit1-a61ee1537c22.ogg"
+    },
+    {
+      "src": "audio/effects/hit2-eaec0180dfa0.ogg"
+    },
+    {
+      "src": "audio/effects/hit3-3b93c301634d.ogg"
+    },
+    {
+      "src": "audio/effects/hit4-fdc030ff73e9.ogg"
+    }
+  ],
+  "entity.silverfish.hurt": [
+    {
+      "src": "audio/effects/hit1-a00f6c370844.ogg"
+    },
+    {
+      "src": "audio/effects/hit2-10491ae19332.ogg"
+    },
+    {
+      "src": "audio/effects/hit3-753ecbddb763.ogg"
+    }
+  ],
+  "entity.snowman.hurt": [
+    {
+      "src": "audio/effects/hurt1-a1f6e6cf6558.ogg"
+    },
+    {
+      "src": "audio/effects/hurt2-30348de19889.ogg"
+    },
+    {
+      "src": "audio/effects/hurt3-8187b898b559.ogg"
+    }
+  ],
+  "entity.spider.death": [
+    {
+      "src": "audio/effects/death-0ad281aa0a05.ogg"
+    }
+  ],
+  "entity.squid.hurt": [
+    {
+      "src": "audio/effects/hurt1-051b581d673e.ogg"
+    },
+    {
+      "src": "audio/effects/hurt2-3e9b395e21a3.ogg"
+    },
+    {
+      "src": "audio/effects/hurt3-d81681bb56f1.ogg"
+    },
+    {
+      "src": "audio/effects/hurt4-c315506f4f07.ogg"
+    }
+  ],
+  "entity.wither.ambient": [
+    {
+      "src": "audio/effects/idle1-9a238c6dbf4c.ogg"
+    },
+    {
+      "src": "audio/effects/idle2-d23aa5ea8756.ogg"
+    },
+    {
+      "src": "audio/effects/idle3-fa7e883fd2b5.ogg"
+    },
+    {
+      "src": "audio/effects/idle4-9240e362a64c.ogg"
+    }
+  ],
+  "entity.wither.break_block": [
+    {
+      "src": "audio/effects/woodbreak-bf1f722bda05.ogg"
+    }
+  ],
+  "entity.wither.dead": [
+    {
+      "src": "audio/effects/death-697eabf258f0.ogg"
+    }
+  ],
+  "entity.wither.death": [
+    {
+      "src": "audio/effects/death-697eabf258f0.ogg"
+    }
+  ],
+  "entity.wither.hurt": [
+    {
+      "src": "audio/effects/hurt1-ea141159a962.ogg"
+    },
+    {
+      "src": "audio/effects/hurt2-002768710073.ogg"
+    },
+    {
+      "src": "audio/effects/hurt3-2ecf54f0254e.ogg"
+    },
+    {
+      "src": "audio/effects/hurt4-41db03108b49.ogg"
+    }
+  ],
+  "entity.wither.shoot": [
+    {
+      "src": "audio/effects/shoot-a29d10700537.ogg"
+    }
+  ],
+  "entity.wither.spawn": [
+    {
+      "src": "audio/effects/spawn-c18e5e35b6c6.ogg"
+    }
+  ],
+  "entity.zombie.attack.iron.door": [
+    {
+      "src": "audio/effects/metal1-58bf0e05478b.ogg"
+    },
+    {
+      "src": "audio/effects/metal2-b5b02ab0fc75.ogg"
+    },
+    {
+      "src": "audio/effects/metal3-1d05c0fdc85d.ogg"
+    }
+  ],
+  "entity.zombie.attack_door_wood": [
+    {
+      "src": "audio/effects/wood1-2067240e60b9.ogg"
+    },
+    {
+      "src": "audio/effects/wood2-e793516a8651.ogg"
+    },
+    {
+      "src": "audio/effects/wood3-4f28ca064449.ogg"
+    },
+    {
+      "src": "audio/effects/wood4-c073e39be2c9.ogg"
+    }
+  ],
+  "entity.zombie.attack_iron_door": [
+    {
+      "src": "audio/effects/metal1-58bf0e05478b.ogg"
+    },
+    {
+      "src": "audio/effects/metal2-b5b02ab0fc75.ogg"
+    },
+    {
+      "src": "audio/effects/metal3-1d05c0fdc85d.ogg"
+    }
+  ],
+  "entity.zombie.break_door_wood": [
+    {
+      "src": "audio/effects/woodbreak-bf1f722bda05.ogg"
+    }
+  ],
+  "entity.zombie.hurt": [
+    {
+      "src": "audio/effects/hurt1-fd2cbce6b58a.ogg"
+    },
+    {
+      "src": "audio/effects/hurt2-e91a2ace7d09.ogg"
+    }
+  ],
+  "entity.zombie.infect": [
+    {
+      "src": "audio/effects/infect-dab4bf91560c.ogg"
+    }
+  ],
+  "entity.zombie_horse.death": [
+    {
+      "src": "audio/effects/death-fb68b0ab151e.ogg"
+    }
+  ],
+  "entity.zombie_villager.converted": [
+    {
+      "src": "audio/effects/unfect-917f49f10591.ogg"
+    }
+  ],
+  "entity.zombie_villager.cure": [
+    {
+      "src": "audio/effects/remedy-7e28982f1029.ogg"
+    }
+  ],
+  "item.armor.equip_leather": [
+    {
+      "src": "audio/effects/equip_leather1-68c95799bcba.ogg"
+    },
+    {
+      "src": "audio/effects/equip_leather2-1c5ed2d41a7c.ogg"
+    },
+    {
+      "src": "audio/effects/equip_leather3-b79d27405042.ogg"
+    },
+    {
+      "src": "audio/effects/equip_leather4-86db02e63428.ogg"
+    },
+    {
+      "src": "audio/effects/equip_leather5-3b3b13e0180b.ogg"
+    },
+    {
+      "src": "audio/effects/equip_leather6-23282e5490fe.ogg"
+    }
+  ],
+  "item.totem.use": [
+    {
+      "src": "audio/effects/use_totem-9d3a53dd9c60.ogg"
+    }
+  ],
+  "weather.rain": [
+    {
+      "src": "audio/effects/rain1-44d72c5a4419.ogg"
+    },
+    {
+      "src": "audio/effects/rain2-5f754e4c7e64.ogg"
+    },
+    {
+      "src": "audio/effects/rain3-4cafe2fcec6a.ogg"
+    },
+    {
+      "src": "audio/effects/rain4-94a3c04d5b51.ogg"
+    },
+    {
+      "src": "audio/effects/rain5-7dc7d18f25fc.ogg"
+    },
+    {
+      "src": "audio/effects/rain6-178b4ee49c7e.ogg"
+    },
+    {
+      "src": "audio/effects/rain7-92c711fe3096.ogg"
+    },
+    {
+      "src": "audio/effects/rain8-862933a71afd.ogg"
+    }
+  ]
+}

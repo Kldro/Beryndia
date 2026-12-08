@@ -28,6 +28,7 @@ export function createArenaAudio({ assetSource = {}, baseURL = import.meta.url }
   const AudioContext = globalThis.AudioContext || globalThis.webkitAudioContext;
   const cache = new Map();
   const loading = new Map();
+  const downloads = new Map();
   const active = new Set();
   const warmup = new Set();
   let fetches = new AbortController();
@@ -62,8 +63,21 @@ export function createArenaAudio({ assetSource = {}, baseURL = import.meta.url }
     fetches = new AbortController();
     cache.clear();
     loading.clear();
+    downloads.clear();
     warmup.clear();
     assets = value;
+  }
+
+  function fetchClip(src) {
+    if (!downloads.has(src)) {
+      const { signal } = fetches;
+      const task = (async () => {
+        const response = await fetch(new URL(src, baseURL), { signal });
+        return response.ok ? response.arrayBuffer() : null;
+      })().catch(() => null);
+      downloads.set(src, task);
+    }
+    return downloads.get(src);
   }
 
   function load(src) {
@@ -72,9 +86,11 @@ export function createArenaAudio({ assetSource = {}, baseURL = import.meta.url }
     const { signal } = fetches;
     const task = (async () => {
       try {
-        const response = await fetch(new URL(src, baseURL), { signal });
-        if (!response.ok) return null;
-        const buffer = await context.decodeAudioData(await response.arrayBuffer());
+        const bytes = await fetchClip(src);
+        if (closed || signal.aborted) return null;
+        downloads.delete(src);
+        if (!bytes) return null;
+        const buffer = await context.decodeAudioData(bytes);
         if (closed || signal.aborted) return null;
         cache.set(src, buffer);
         return buffer;
@@ -89,13 +105,17 @@ export function createArenaAudio({ assetSource = {}, baseURL = import.meta.url }
   }
 
   function preload(sounds) {
+    if (closed) return;
     for (const sound of sounds) {
       for (const variant of variantsFor(assets, sound)) {
         const src = typeof variant === 'string' ? variant : variant.src;
         if (src) warmup.add(src);
       }
     }
-    if (!context || closed) return;
+    if (!context) {
+      if (enabled) for (const src of warmup) void fetchClip(src);
+      return;
+    }
     for (const src of warmup) void load(src);
     warmup.clear();
   }
@@ -187,6 +207,7 @@ export function createArenaAudio({ assetSource = {}, baseURL = import.meta.url }
     fetches.abort();
     cache.clear();
     loading.clear();
+    downloads.clear();
     warmup.clear();
     if (context && context.state !== 'closed') void context.close().catch(() => {});
   }
