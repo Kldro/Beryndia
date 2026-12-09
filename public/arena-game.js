@@ -22,6 +22,11 @@ function direction(yaw, pitch = 0) {
   return [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
 }
 
+function unitVector(vector, fallback) {
+  const length = Math.hypot(...vector);
+  return length > timeTolerance ? vector.map(component => component / length) : fallback;
+}
+
 function inAim(origin, target, radius, range, vector) {
   const offset = [target.x - origin.x, target.y - origin.y, target.z - origin.z];
   const along = offset[0] * vector[0] + offset[1] * vector[1] + offset[2] * vector[2];
@@ -198,7 +203,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     updateMelee();
   }
 
-  function move(x, z) {
+  function move(x, z, passThrough = false) {
     const [edge, near, far] = frame.realm === 'nightmare' ? [20, -11, 32] : [10.65, -4.65, 20.65];
     x = clamp(x, -edge, edge);
     z = clamp(z, near, far);
@@ -206,7 +211,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     let dz = z - dummy.z;
     const distance = Math.hypot(dx, dz);
     // Momentum casts pass through entities. Walking and arena walls keep their collision.
-    const clearance = !spellMovement && dummy.visible && dummy.hp > 0 && Math.abs(height - dummy.y) < 1.55 ? 0.68 : 0;
+    const clearance = !passThrough && !spellMovement && dummy.visible && dummy.hp > 0 && Math.abs(height - dummy.y) < 1.55 ? 0.68 : 0;
     if (distance < clearance && distance + timeTolerance < Math.hypot(player.x - dummy.x, player.z - dummy.z)) {
       if (distance < .001) {
         dx = player.x - dummy.x;
@@ -221,19 +226,21 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     player.z = clamp(z, near, far);
   }
 
-  function relocate(x, z, grounded = false) {
+  function relocate(x, z, grounded = false, arrival) {
     const from = { ...player };
-    if (grounded) {
+    if (grounded || arrival) {
       const eyeOffset = player.y - player.groundY;
-      height = jumpSpeed = player.verticalSpeed = player.groundY = 0;
-      player.y = eyeOffset;
-      player.grounded = true;
-      leap = landing = undefined;
+      height = player.groundY = Math.max(0, arrival?.y ?? 0);
+      jumpSpeed = player.verticalSpeed = 0;
+      player.y = height + eyeOffset;
+      player.grounded = height === 0;
+      leap = height > 0 ? { height, velocity: 0, at: frame.now } : undefined;
+      landing = undefined;
       frame.plunging = false;
     }
-    move(x, z);
+    move(x, z, Boolean(arrival));
     const moved = Math.hypot(player.x - from.x, player.y - from.y, player.z - from.z) > .45;
-    if (moved || grounded) {
+    if (moved || grounded || arrival) {
       velocityX = velocityZ = player.horizontalSpeed = 0;
       spellMovement = undefined;
       Object.assign(oldPose, player);
@@ -524,17 +531,19 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       return;
     }
     const centerPoint = center === 'cast' ? cast.start : center === 'feet' ? cast.feet
-      : center === 'field' ? cast.field : center === 'player' ? attackOrigin() : cast.origin || attackOrigin();
+      : center === 'field' ? cast.field : center === 'player' ? attackOrigin()
+      : center === 'landing-target' && cast.landingTarget ? dummy : cast.origin || attackOrigin();
     if (!centerPoint) return;
     const origin = { ...centerPoint };
     if (Number.isFinite(hitspec.originHeight)) {
       const groundY = center === 'floor' ? 0 : center === 'cast' || center === 'feet' ? cast.feet?.y
-        : center === 'field' ? cast.field.y : cast.launchGround ?? player.groundY;
+        : center === 'field' ? cast.field.y : center === 'landing-target' && cast.landingTarget ? dummy.y
+        : cast.launchGround ?? player.groundY;
       origin.y = (groundY ?? player.groundY) + hitspec.originHeight;
     }
     const aim = hitspec.liveAim ? player : cast;
     const yaw = aim.yaw + (hitspec.yawOffset || 0) * Math.PI / 180;
-    const vector = direction(yaw, hitspec.flatAim ? 0 : aim.pitch);
+    let vector = direction(yaw, hitspec.flatAim ? 0 : aim.pitch);
     if (center === 'forward' && Number.isFinite(offset)) {
       origin.x += Math.sin(cast.yaw) * offset;
       origin.z += Math.cos(cast.yaw) * offset;
@@ -559,17 +568,31 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       }
       if (hitspec.verticalOffset) {
         vector[1] += hitspec.verticalOffset;
-        const magnitude = Math.hypot(...vector);
-        for (let axis = 0; axis < 3; axis++) vector[axis] /= magnitude;
+        vector = unitVector(vector, direction(yaw, hitspec.flatAim ? 0 : aim.pitch));
       }
-      if (projectiles.length >= 24) projectiles.shift();
-      projectiles.push({
+      if (hitspec.travelOffset) {
+        origin.x += vector[0] * hitspec.travelOffset;
+        origin.y += vector[1] * hitspec.travelOffset;
+        origin.z += vector[2] * hitspec.travelOffset;
+      }
+      if (hitspec.homing && hitspec.projectileTickMs) {
+        vector = unitVector([dummy.x - origin.x, dummy.y - origin.y, dummy.z - origin.z], vector);
+        origin.y += hitspec.homingHeight ?? .6;
+      }
+      const sampleInterval = (hitspec.projectileTickMs || 0) / 1000;
+      const startsOnContact = sampleInterval && hitspec.homing;
+      const projectile = {
         ...origin, vector, speed: speed > 0 ? speed : 22, remaining: range,
         radius: radius || .27, kind: 'projectile', yaw, color: tint, secondary: theme?.secondary,
         style: theme?.style, particleTrail: hitspec.particleTrail, particleColor: hitspec.particleColor,
         vanillaParticle: hitspec.vanillaParticle, life: 1, hitspec, slot, cast, index,
+        sampleInterval, nextSample: frame.now + (startsOnContact ? 0 : sampleInterval), launchedAt: frame.now,
         nextPulse: frame.now + (hitspec.flight?.delay ?? hitspec.flight?.interval ?? 0) / 1000,
-      });
+      };
+      if (!startsOnContact || !advanceSampledProjectile(projectile)) {
+        if (projectiles.length >= 24) projectiles.shift();
+        projectiles.push(projectile);
+      }
       return;
     }
 
@@ -756,6 +779,10 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     personalStatuses.delete(key);
     personalStatuses.set(key, active);
     frame.playerStatus = status.label || '';
+    if (status.speedMultiplier === 0) {
+      velocityX = velocityZ = 0;
+      spellMovement = undefined;
+    }
     scheduleEmitters(status.particles, cast, 0, active);
   }
 
@@ -929,20 +956,24 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       connected: new Set(), soundPhases: projectile.cast.soundPhases, mode: projectile.cast.mode, realm: projectile.cast.realm };
   }
 
-  function landProjectile(projectile, connected, ended = true) {
+  function landProjectile(projectile, connected, ended = true, ground = false) {
     const { hitspec, slot } = projectile;
     if (connected) connectHit(hitspec, slot, projectile.cast, projectile.index);
     if (!ended && !hitspec.landing?.onPierce) return;
+    if (ground && hitspec.landing?.hitGround === false) return;
     if (hitspec.landing && (connected || !hitspec.landing.contactOnly)) {
       const { blink, impact, atTarget, hits: landingHits, particles, sound } = hitspec.landing;
       playPhase(slot, projectile.cast, 'landing', projectile);
-      if (blink) relocate(projectile.x, projectile.z);
+      if (blink) {
+        const destination = connected && atTarget ? dummy : projectile;
+        relocate(destination.x, destination.z, false, atTarget ? destination : undefined);
+      }
       const origin = connected && atTarget ? { x: dummy.x, y: dummy.y, z: dummy.z }
         : impact ? { x: projectile.x, y: projectile.y, z: projectile.z } : attackOrigin();
       const effect = slot.effect?.style === 'orb' ? {
         style: 'halo', color: slot.effect.color, secondary: slot.effect.secondary, duration: .42,
       } : slot.effect;
-      const cast = { ...projectileCast(projectile, origin), effect };
+      const cast = { ...projectileCast(projectile, origin), effect, landingTarget: connected && atTarget };
       if (sound) playCue(sound.sound, sound.volume, sound.pitch, origin);
       scheduleEmitters(particles, cast);
       scheduleHits(landingHits, slot, cast);
@@ -962,8 +993,65 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       return;
     }
     const radius = projectile.radius;
+    const targetHeight = dummy.y + (projectile.hitspec.homingHeight ?? .6);
     return segmentEntry(projectile, projectile.vector, distance, [[dummy.x - radius, dummy.x + radius],
-      [dummy.y + .6 - vertical, dummy.y + .6 + vertical], [dummy.z - radius, dummy.z + radius]]);
+      [targetHeight - vertical, targetHeight + vertical], [dummy.z - radius, dummy.z + radius]]);
+  }
+
+  function projectileBounds() {
+    return frame.realm === 'nightmare' ? [21, -12, 33] : [11.7, -5.7, 21.7];
+  }
+
+  function projectileInSolid({ x, y, z }) {
+    const [edge, near, far] = projectileBounds();
+    return y < .02 || Math.abs(x) > edge || z < near || z > far;
+  }
+
+  function advanceSampledProjectile(projectile) {
+    const { hitspec, sampleInterval } = projectile;
+    if (hitspec.homing && (!dummy.visible || dummy.hp <= 0)) return true;
+    if (frame.now < projectile.nextSample - timeTolerance) return false;
+    if (hitspec.maxFlightMs > 0 && frame.now - projectile.launchedAt > hitspec.maxFlightMs / 1000 + timeTolerance) return true;
+    projectile.nextSample += sampleInterval;
+    const distance = projectile.speed * sampleInterval;
+    const previous = { x: projectile.x, y: projectile.y, z: projectile.z };
+    projectile.x += projectile.vector[0] * distance;
+    projectile.y += projectile.vector[1] * distance;
+    projectile.z += projectile.vector[2] * distance;
+    projectile.remaining -= distance;
+    const solid = projectileInSolid(projectile);
+
+    if (solid && hitspec.stopOnGround !== false) {
+      Object.assign(projectile, previous);
+      landProjectile(projectile, false, true, true);
+      return true;
+    }
+    const showsTrail = projectile.vanillaParticle || (projectile.particleTrail && projectile.particleTrail !== 'hidden');
+    if ((!solid || hitspec.homing) && showsTrail) {
+      const duration = .20;
+      const { x, y, z, vector, particleTrail, particleColor, vanillaParticle, remaining } = projectile;
+      if (effects.length >= 30) effects.shift();
+      effects.push({ kind: 'projectile-trail', x, y, z, vector, particleTrail, particleColor, vanillaParticle, remaining,
+        hitspec, life: 1, duration, expires: frame.now + duration });
+    }
+    if (!hitspec.homing && projectile.remaining <= timeTolerance) {
+      if (!solid) landProjectile(projectile, false);
+      return true;
+    }
+    if (hitspec.homing) {
+      // MagicSpells 3.5 blends the previous step's velocity with the new target direction.
+      const upward = hitspec.homingHeight ?? .6;
+      const direct = unitVector([dummy.x - projectile.x, dummy.y + upward - projectile.y, dummy.z - projectile.z], projectile.vector);
+      const inertia = (hitspec.homingInertia ?? 1.5) * distance;
+      projectile.vector = unitVector(direct.map((component, axis) => component + projectile.vector[axis] * inertia), direct);
+    }
+    if ((!solid || hitspec.homing) && projectileContact(projectile, 0) !== undefined) {
+      projectile.hitAt = frame.now;
+      const endsOnContact = !hitspec.pierce;
+      landProjectile(projectile, true, endsOnContact);
+      return endsOnContact;
+    }
+    return false;
   }
 
   function advanceProjectiles(delta) {
@@ -971,6 +1059,10 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       const projectile = projectiles[index];
       if (projectile.cast.mode && (projectile.cast.mode !== frame.mode || projectile.cast.realm !== frame.realm)) {
         projectiles.splice(index, 1);
+        continue;
+      }
+      if (projectile.sampleInterval) {
+        if (advanceSampledProjectile(projectile)) projectiles.splice(index, 1);
         continue;
       }
       if (projectile.hitspec.homing && dummy.visible) {
@@ -1003,7 +1095,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
         for (const sound of flight.sounds || []) playCue(sound.sound, sound.volume, sound.pitch, origin);
         scheduleHits(flight.hits, projectile.slot, projectileCast(projectile, origin));
       }
-      const [edge, near, far] = frame.realm === 'nightmare' ? [21, -12, 33] : [11.7, -5.7, 21.7];
+      const [edge, near, far] = projectileBounds();
       const wall = Math.abs(projectile.x) > edge || projectile.z < near || projectile.z > far;
       if (projectile.remaining <= 0 || projectile.y < .02 || wall) {
         if (wall) {
@@ -1011,7 +1103,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
           projectile.z = clamp(projectile.z, near, far);
         }
         projectiles.splice(index, 1);
-        landProjectile(projectile, false);
+        landProjectile(projectile, false, true, wall || projectile.y < .02);
       }
     }
   }
@@ -1063,7 +1155,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       velocityX *= speed / momentum;
       velocityZ *= speed / momentum;
     }
-    if (jump && !leap && wasGrounded) {
+    if (jump && speed > 0 && !leap && wasGrounded) {
       leap = { height, velocity: jumpVelocity, at: frame.now - delta };
       if (player.sprinting) {
         velocityX += sin * 4;

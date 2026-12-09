@@ -1479,14 +1479,18 @@
         {
           "shape": "projectile",
           "damage": 1500,
+          "delay": 0,
           "range": 15,
           "radius": 3,
+          "verticalRadius": 3,
           "speed": 50,
-          "originHeight": 2,
-          "delay": 0
+          "center": "floor",
+          "originHeight": 0.6,
+          "flatAim": true,
+          "pierce": true
         }
       ],
-      "notes": "바라보는 방향으로 전진하면서 최대 15블록을 나아가는 창격 투사체를 발사합니다.",
+      "notes": "바라보는 방향으로 돌진합니다. 창격 투사체는 지면을 따라 최대 15블록을 진행하며 적을 관통합니다.",
       "motion": [
         {
           "delay": 0,
@@ -5131,70 +5135,136 @@
       "hits": [
         {
           "shape": "projectile",
-          "damage": 1000,
+          "damage": 800,
           "range": 6,
           "delay": 0,
           "radius": 1.5,
-          "speed": 60
+          "speed": 60,
+          "originHeight": 1.5,
+          "forwardOffset": 1,
+          "verticalRadius": 1.5,
+          "pierce": true,
+          "liveAim": true,
+          "vanillaParticle": {
+            "name": "instantspell",
+            "count": 6,
+            "horizontal": 0.25,
+            "vertical": 0.25,
+            "speed": 0.1
+          }
         },
         {
           "shape": "area",
-          "damage": 1000,
-          "range": 5,
+          "damage": 800,
+          "range": 4,
           "delay": 0,
-          "radius": 5,
-          "verticalRadius": 4
+          "radius": 4,
+          "verticalRadius": 4,
+          "originHeight": 0,
+          "areaBox": true
         },
         {
           "shape": "projectile",
-          "damage": 1000,
+          "damage": 800,
           "range": 6,
           "delay": 100,
           "radius": 1.5,
-          "speed": 60
+          "speed": 60,
+          "originHeight": 1.5,
+          "forwardOffset": 1,
+          "verticalRadius": 1.5,
+          "pierce": true,
+          "liveAim": true,
+          "vanillaParticle": {
+            "name": "instantspell",
+            "count": 6,
+            "horizontal": 0.25,
+            "vertical": 0.25,
+            "speed": 0.1
+          }
         },
         {
           "shape": "projectile",
-          "damage": 1000,
+          "damage": 800,
           "range": 6,
           "delay": 200,
           "radius": 1.5,
-          "speed": 60
+          "speed": 60,
+          "originHeight": 1.5,
+          "forwardOffset": 1,
+          "verticalRadius": 1.5,
+          "pierce": true,
+          "liveAim": true,
+          "vanillaParticle": {
+            "name": "instantspell",
+            "count": 6,
+            "horizontal": 0.25,
+            "vertical": 0.25,
+            "speed": 0.1
+          }
         },
         {
           "shape": "area",
-          "damage": 1000,
-          "range": 5,
+          "damage": 800,
+          "range": 4,
           "delay": 200,
-          "radius": 5,
-          "verticalRadius": 4
+          "radius": 4,
+          "verticalRadius": 4,
+          "originHeight": 0,
+          "areaBox": true
         },
         {
           "shape": "projectile",
-          "damage": 1000,
+          "damage": 800,
           "range": 6,
           "delay": 300,
           "radius": 1.5,
-          "speed": 60
+          "speed": 60,
+          "originHeight": 1.5,
+          "forwardOffset": 1,
+          "verticalRadius": 1.5,
+          "pierce": true,
+          "liveAim": true,
+          "vanillaParticle": {
+            "name": "instantspell",
+            "count": 6,
+            "horizontal": 0.25,
+            "vertical": 0.25,
+            "speed": 0.1
+          }
         },
         {
           "shape": "projectile",
-          "damage": 1000,
+          "damage": 800,
           "range": 6,
           "delay": 400,
           "radius": 1.5,
-          "speed": 60
+          "speed": 60,
+          "originHeight": 1.5,
+          "forwardOffset": 1,
+          "verticalRadius": 1.5,
+          "pierce": true,
+          "liveAim": true,
+          "vanillaParticle": {
+            "name": "instantspell",
+            "count": 6,
+            "horizontal": 0.25,
+            "vertical": 0.25,
+            "speed": 0.1
+          }
         },
         {
           "shape": "area",
-          "damage": 1000,
-          "range": 5,
+          "damage": 800,
+          "range": 4,
           "delay": 400,
-          "radius": 5,
-          "verticalRadius": 4
+          "radius": 4,
+          "verticalRadius": 4,
+          "originHeight": 0,
+          "areaBox": true
         }
       ],
-      "notes": "앞으로 도약하며 전방에 창격을 연달아 날립니다. 도약할 때 가까운 적에게도 범위 피해를 줍니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다.",
+      "notes": "앞으로 도약하며 0.1초 간격으로 창격을 다섯 번 날립니다. 0, 4, 8틱째에는 자신 주변 4블록도 공격합니다.",
       "motion": [
         {
           "delay": 0,
@@ -5415,30 +5485,75 @@
   },
   "classes:세리스": {
     "l": {
+      "cooldown": 0.6,
       "hits": [
         {
           "shape": "projectile",
-          "damage": 1,
-          "range": 12,
-          "delay": 0,
-          "radius": 3,
           "speed": 30,
+          "range": 12,
+          "radius": 3,
+          "verticalRadius": 1,
+          "damage": 0,
+          "originHeight": 1,
+          "forwardOffset": 1,
+          "projectileTickMs": 50,
+          "visual": false,
+          "pierce": true,
+          "soundOnly": true,
+          "particleTrail": "ceris-combat-orb",
           "landing": {
             "impact": true,
+            "onPierce": true,
+            "hitGround": false,
             "hits": [
               {
                 "shape": "area",
+                "range": 5,
+                "radius": 5,
+                "verticalRadius": 4,
+                "areaBox": true,
                 "damage": 0,
-                "range": 3,
-                "delay": 0,
-                "radius": 3,
-                "verticalRadius": 3
+                "visual": false,
+                "soundOnly": true,
+                "center": "field",
+                "launchAtTarget": {
+                  "shape": "projectile",
+                  "speed": 20,
+                  "range": 22.0,
+                  "radius": 1.5,
+                  "verticalRadius": 1.5,
+                  "damage": 1,
+                  "visual": false,
+                  "homing": true,
+                  "homingHeight": 0.6,
+                  "homingInertia": 1.5,
+                  "projectileTickMs": 100,
+                  "maxFlightMs": 1000,
+                  "stopOnGround": false,
+                  "particleTrail": "ceris-combat-orb"
+                }
               }
             ]
           }
         }
       ],
-      "notes": "전방 12블록까지 투사체를 보냅니다. 투사체에서 이어지는 유도탄은 최대 3블록을 날아갑니다.",
+      "sounds": [
+        {
+          "sound": "entity.generic.explode",
+          "pitch": 1,
+          "volume": 1,
+          "delay": 0,
+          "phase": "cast"
+        },
+        {
+          "sound": "block.glass.break",
+          "pitch": 0,
+          "volume": 1,
+          "delay": 0,
+          "phase": "cast"
+        }
+      ],
+      "notes": "앞으로 날아가는 구체가 적을 스치거나 12블록을 날아가면 주변 적을 향해 별도의 유도탄을 보냅니다. 구체는 적을 통과하며 유도탄이 명중하면 피해를 줍니다.",
       "healMode": {
         "hits": [
           {
@@ -5448,22 +5563,17 @@
             "radius": 3,
             "verticalRadius": 1,
             "damage": 0,
-            "originHeight": 0.8,
+            "originHeight": 1,
+            "forwardOffset": 1,
+            "projectileTickMs": 50,
             "visual": false,
             "pierce": true,
             "soundOnly": true,
-            "vanillaParticle": {
-              "name": "reddust",
-              "color": "#8ddfff",
-              "count": 10,
-              "horizontal": 0.19,
-              "vertical": 0.17,
-              "speed": 0.002
-            },
+            "particleTrail": "ceris-healing-orb",
             "landing": {
               "impact": true,
               "onPierce": true,
-              "contactOnly": false,
+              "hitGround": false,
               "hits": [
                 {
                   "shape": "area",
@@ -5471,30 +5581,27 @@
                   "radius": 6,
                   "verticalRadius": 4,
                   "areaBox": true,
-                  "originHeight": 0,
                   "damage": 0,
-                  "delay": 0,
                   "visual": false,
+                  "soundOnly": true,
                   "center": "field",
                   "launchAtTarget": {
                     "shape": "projectile",
                     "speed": 10,
-                    "range": 3,
-                    "radius": 1.2,
+                    "range": 11.0,
+                    "radius": 1.5,
                     "verticalRadius": 1.5,
                     "damage": 0,
                     "visual": false,
                     "homing": true,
+                    "homingHeight": 0.6,
+                    "homingInertia": 1.5,
+                    "projectileTickMs": 100,
+                    "maxFlightMs": 1000,
+                    "stopOnGround": false,
+                    "particleTrail": "ceris-healing-orb",
                     "healPercent": 1,
-                    "healSelfPercent": 0.5,
-                    "vanillaParticle": {
-                      "name": "reddust",
-                      "color": "#6de1ff",
-                      "count": 13,
-                      "horizontal": 0.2,
-                      "vertical": 0.17,
-                      "speed": 0.025
-                    }
+                    "healSelfPercent": 0.5
                   }
                 }
               ]
@@ -5733,7 +5840,7 @@
           "radius": 3,
           "verticalRadius": 3,
           "damage": 0,
-          "originHeight": 4,
+          "originHeight": 5,
           "visual": false,
           "forwardOffset": 3,
           "yawOffset": 0,
@@ -5741,14 +5848,6 @@
           "center": "cast",
           "pierce": true,
           "soundOnly": true,
-          "vanillaParticle": {
-            "name": "reddust",
-            "color": "#c287ff",
-            "count": 15,
-            "horizontal": 0.3,
-            "vertical": 0.3,
-            "speed": 0.001
-          },
           "landing": {
             "onPierce": true,
             "impact": true,
@@ -5759,7 +5858,6 @@
                 "radius": 10,
                 "verticalRadius": 5,
                 "areaBox": true,
-                "originHeight": 0,
                 "damage": 0,
                 "delay": 0,
                 "visual": false,
@@ -5767,20 +5865,12 @@
                 "launchAtTarget": {
                   "shape": "projectile",
                   "speed": 15,
-                  "range": 20,
-                  "radius": 1.3,
-                  "verticalRadius": 1.3,
+                  "range": 76.5,
+                  "radius": 1.5,
+                  "verticalRadius": 1.5,
                   "damage": 15000,
                   "visual": false,
                   "homing": true,
-                  "vanillaParticle": {
-                    "name": "witchMagic",
-                    "color": "#d37dff",
-                    "count": 12,
-                    "horizontal": 0.2,
-                    "vertical": 0.17,
-                    "speed": 0.04
-                  },
                   "mark": {
                     "name": "ceris-curse",
                     "ms": 10000,
@@ -5804,11 +5894,23 @@
                       },
                       "height": 1.3
                     }
-                  ]
-                }
+                  ],
+                  "homingHeight": 0.6,
+                  "homingInertia": 1.5,
+                  "projectileTickMs": 100,
+                  "maxFlightMs": 5000,
+                  "stopOnGround": false,
+                  "particleTrail": "ceris-combat-orb"
+                },
+                "soundOnly": true
               }
-            ]
-          }
+            ],
+            "hitGround": false
+          },
+          "projectileTickMs": 50,
+          "travelOffset": 1.005,
+          "stopOnGround": false,
+          "particleTrail": "ceris-combat-orb"
         },
         {
           "shape": "projectile",
@@ -5817,7 +5919,7 @@
           "radius": 3,
           "verticalRadius": 3,
           "damage": 0,
-          "originHeight": 2.5,
+          "originHeight": 3.5,
           "visual": false,
           "forwardOffset": 3,
           "yawOffset": -35,
@@ -5825,14 +5927,6 @@
           "center": "cast",
           "pierce": true,
           "soundOnly": true,
-          "vanillaParticle": {
-            "name": "reddust",
-            "color": "#c287ff",
-            "count": 15,
-            "horizontal": 0.3,
-            "vertical": 0.3,
-            "speed": 0.001
-          },
           "landing": {
             "onPierce": true,
             "impact": true,
@@ -5843,7 +5937,6 @@
                 "radius": 10,
                 "verticalRadius": 5,
                 "areaBox": true,
-                "originHeight": 0,
                 "damage": 0,
                 "delay": 0,
                 "visual": false,
@@ -5851,20 +5944,12 @@
                 "launchAtTarget": {
                   "shape": "projectile",
                   "speed": 15,
-                  "range": 20,
-                  "radius": 1.3,
-                  "verticalRadius": 1.3,
+                  "range": 76.5,
+                  "radius": 1.5,
+                  "verticalRadius": 1.5,
                   "damage": 15000,
                   "visual": false,
                   "homing": true,
-                  "vanillaParticle": {
-                    "name": "witchMagic",
-                    "color": "#d37dff",
-                    "count": 12,
-                    "horizontal": 0.2,
-                    "vertical": 0.17,
-                    "speed": 0.04
-                  },
                   "mark": {
                     "name": "ceris-curse",
                     "ms": 10000,
@@ -5888,11 +5973,23 @@
                       },
                       "height": 1.3
                     }
-                  ]
-                }
+                  ],
+                  "homingHeight": 0.6,
+                  "homingInertia": 1.5,
+                  "projectileTickMs": 100,
+                  "maxFlightMs": 5000,
+                  "stopOnGround": false,
+                  "particleTrail": "ceris-combat-orb"
+                },
+                "soundOnly": true
               }
-            ]
-          }
+            ],
+            "hitGround": false
+          },
+          "projectileTickMs": 50,
+          "travelOffset": 1.005,
+          "stopOnGround": false,
+          "particleTrail": "ceris-combat-orb"
         },
         {
           "shape": "projectile",
@@ -5901,7 +5998,7 @@
           "radius": 3,
           "verticalRadius": 3,
           "damage": 0,
-          "originHeight": 2.5,
+          "originHeight": 3.5,
           "visual": false,
           "forwardOffset": 3,
           "yawOffset": 35,
@@ -5909,14 +6006,6 @@
           "center": "cast",
           "pierce": true,
           "soundOnly": true,
-          "vanillaParticle": {
-            "name": "reddust",
-            "color": "#c287ff",
-            "count": 15,
-            "horizontal": 0.3,
-            "vertical": 0.3,
-            "speed": 0.001
-          },
           "landing": {
             "onPierce": true,
             "impact": true,
@@ -5927,7 +6016,6 @@
                 "radius": 10,
                 "verticalRadius": 5,
                 "areaBox": true,
-                "originHeight": 0,
                 "damage": 0,
                 "delay": 0,
                 "visual": false,
@@ -5935,20 +6023,12 @@
                 "launchAtTarget": {
                   "shape": "projectile",
                   "speed": 15,
-                  "range": 20,
-                  "radius": 1.3,
-                  "verticalRadius": 1.3,
+                  "range": 76.5,
+                  "radius": 1.5,
+                  "verticalRadius": 1.5,
                   "damage": 15000,
                   "visual": false,
                   "homing": true,
-                  "vanillaParticle": {
-                    "name": "witchMagic",
-                    "color": "#d37dff",
-                    "count": 12,
-                    "horizontal": 0.2,
-                    "vertical": 0.17,
-                    "speed": 0.04
-                  },
                   "mark": {
                     "name": "ceris-curse",
                     "ms": 10000,
@@ -5972,11 +6052,23 @@
                       },
                       "height": 1.3
                     }
-                  ]
-                }
+                  ],
+                  "homingHeight": 0.6,
+                  "homingInertia": 1.5,
+                  "projectileTickMs": 100,
+                  "maxFlightMs": 5000,
+                  "stopOnGround": false,
+                  "particleTrail": "ceris-combat-orb"
+                },
+                "soundOnly": true
               }
-            ]
-          }
+            ],
+            "hitGround": false
+          },
+          "projectileTickMs": 50,
+          "travelOffset": 1.005,
+          "stopOnGround": false,
+          "particleTrail": "ceris-combat-orb"
         },
         {
           "shape": "projectile",
@@ -5985,7 +6077,7 @@
           "radius": 3,
           "verticalRadius": 3,
           "damage": 0,
-          "originHeight": 1,
+          "originHeight": 2,
           "visual": false,
           "forwardOffset": 3,
           "yawOffset": -20,
@@ -5993,14 +6085,6 @@
           "center": "cast",
           "pierce": true,
           "soundOnly": true,
-          "vanillaParticle": {
-            "name": "reddust",
-            "color": "#c287ff",
-            "count": 15,
-            "horizontal": 0.3,
-            "vertical": 0.3,
-            "speed": 0.001
-          },
           "landing": {
             "onPierce": true,
             "impact": true,
@@ -6011,7 +6095,6 @@
                 "radius": 10,
                 "verticalRadius": 5,
                 "areaBox": true,
-                "originHeight": 0,
                 "damage": 0,
                 "delay": 0,
                 "visual": false,
@@ -6019,20 +6102,12 @@
                 "launchAtTarget": {
                   "shape": "projectile",
                   "speed": 15,
-                  "range": 20,
-                  "radius": 1.3,
-                  "verticalRadius": 1.3,
+                  "range": 76.5,
+                  "radius": 1.5,
+                  "verticalRadius": 1.5,
                   "damage": 15000,
                   "visual": false,
                   "homing": true,
-                  "vanillaParticle": {
-                    "name": "witchMagic",
-                    "color": "#d37dff",
-                    "count": 12,
-                    "horizontal": 0.2,
-                    "vertical": 0.17,
-                    "speed": 0.04
-                  },
                   "mark": {
                     "name": "ceris-curse",
                     "ms": 10000,
@@ -6056,11 +6131,23 @@
                       },
                       "height": 1.3
                     }
-                  ]
-                }
+                  ],
+                  "homingHeight": 0.6,
+                  "homingInertia": 1.5,
+                  "projectileTickMs": 100,
+                  "maxFlightMs": 5000,
+                  "stopOnGround": false,
+                  "particleTrail": "ceris-combat-orb"
+                },
+                "soundOnly": true
               }
-            ]
-          }
+            ],
+            "hitGround": false
+          },
+          "projectileTickMs": 50,
+          "travelOffset": 1.005,
+          "stopOnGround": false,
+          "particleTrail": "ceris-combat-orb"
         },
         {
           "shape": "projectile",
@@ -6069,7 +6156,7 @@
           "radius": 3,
           "verticalRadius": 3,
           "damage": 0,
-          "originHeight": 1,
+          "originHeight": 2,
           "visual": false,
           "forwardOffset": 3,
           "yawOffset": 20,
@@ -6077,14 +6164,6 @@
           "center": "cast",
           "pierce": true,
           "soundOnly": true,
-          "vanillaParticle": {
-            "name": "reddust",
-            "color": "#c287ff",
-            "count": 15,
-            "horizontal": 0.3,
-            "vertical": 0.3,
-            "speed": 0.001
-          },
           "landing": {
             "onPierce": true,
             "impact": true,
@@ -6095,7 +6174,6 @@
                 "radius": 10,
                 "verticalRadius": 5,
                 "areaBox": true,
-                "originHeight": 0,
                 "damage": 0,
                 "delay": 0,
                 "visual": false,
@@ -6103,20 +6181,12 @@
                 "launchAtTarget": {
                   "shape": "projectile",
                   "speed": 15,
-                  "range": 20,
-                  "radius": 1.3,
-                  "verticalRadius": 1.3,
+                  "range": 76.5,
+                  "radius": 1.5,
+                  "verticalRadius": 1.5,
                   "damage": 15000,
                   "visual": false,
                   "homing": true,
-                  "vanillaParticle": {
-                    "name": "witchMagic",
-                    "color": "#d37dff",
-                    "count": 12,
-                    "horizontal": 0.2,
-                    "vertical": 0.17,
-                    "speed": 0.04
-                  },
                   "mark": {
                     "name": "ceris-curse",
                     "ms": 10000,
@@ -6140,11 +6210,23 @@
                       },
                       "height": 1.3
                     }
-                  ]
-                }
+                  ],
+                  "homingHeight": 0.6,
+                  "homingInertia": 1.5,
+                  "projectileTickMs": 100,
+                  "maxFlightMs": 5000,
+                  "stopOnGround": false,
+                  "particleTrail": "ceris-combat-orb"
+                },
+                "soundOnly": true
               }
-            ]
-          }
+            ],
+            "hitGround": false
+          },
+          "projectileTickMs": 50,
+          "travelOffset": 1.005,
+          "stopOnGround": false,
+          "particleTrail": "ceris-combat-orb"
         }
       ],
       "cooldown": 35,
@@ -8001,39 +8083,75 @@
         {
           "shape": "projectile",
           "damage": 0,
-          "range": 8,
           "delay": 0,
+          "range": 8,
           "radius": 0.8,
+          "verticalRadius": 0.95,
           "speed": 15,
+          "originHeight": 1.1,
+          "forwardOffset": 0.65,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#2473D1",
+            "count": 6,
+            "horizontal": 0.095,
+            "vertical": 0.095,
+            "speed": 0.01
+          },
+          "visual": false,
           "landing": {
+            "blink": true,
+            "impact": true,
+            "atTarget": true,
             "hits": [
               {
                 "shape": "area",
                 "damage": 1000,
-                "range": 5.6,
                 "delay": 0,
-                "radius": 5.6
+                "range": 5.6,
+                "radius": 5.6,
+                "verticalRadius": 4,
+                "areaBox": true,
+                "center": "landing-target"
               },
               {
                 "shape": "area",
                 "damage": 1000,
-                "range": 6.2,
                 "delay": 250,
-                "radius": 6.2
+                "range": 6.2,
+                "radius": 6.2,
+                "verticalRadius": 4,
+                "areaBox": true,
+                "center": "landing-target"
               },
               {
                 "shape": "area",
                 "damage": 1000,
-                "range": 7,
                 "delay": 500,
-                "radius": 7
+                "range": 7,
+                "radius": 7,
+                "verticalRadius": 5,
+                "areaBox": true,
+                "center": "landing-target"
               }
             ],
-            "blink": true
+            "particles": [
+              {
+                "duration": 230,
+                "vanillaParticle": {
+                  "name": "reddust",
+                  "color": "#164FA8",
+                  "count": 16,
+                  "horizontal": 0.33,
+                  "vertical": 0.33,
+                  "speed": 0.01
+                }
+              }
+            ]
           }
         }
       ],
-      "notes": "전방 투사체가 닿거나 끝에 도달하면 그곳으로 이동하고, 도착 지점에서 반경 5.6·6.2·7블록을 차례로 벱니다."
+      "notes": "전방으로 영혼 투사체를 보냅니다. 적에 닿으면 그 적 위치, 벽이나 사거리에 닿으면 해당 지점으로 이동한 뒤 0.25초 간격으로 세 번 벱니다."
     },
     "ss": {
       "hits": [],
@@ -11427,12 +11545,95 @@
         {
           "shape": "area",
           "range": 10,
-          "delay": 0,
+          "radius": 10,
           "verticalRadius": 2,
-          "soundOnly": true
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 0,
+          "repeat": {
+            "count": 9,
+            "interval": 200
+          },
+          "damage": 0,
+          "soundOnly": true,
+          "visual": false,
+          "launchAtTarget": {
+            "shape": "projectile",
+            "damage": 0,
+            "radius": 1.5,
+            "verticalRadius": 1.5,
+            "visual": false,
+            "speed": 15,
+            "range": 301.5,
+            "homing": true,
+            "homingInertia": 1.5,
+            "homingHeight": 0.6,
+            "projectileTickMs": 100,
+            "maxFlightMs": 20000,
+            "stopOnGround": false,
+            "vanillaParticle": {
+              "name": "reddust",
+              "color": "#31FAFA",
+              "count": 5,
+              "horizontal": 0.28,
+              "vertical": 0.36,
+              "speed": 0.001
+            },
+            "status": {
+              "label": "시간 정지",
+              "ms": 2000,
+              "stun": true,
+              "suspend": true
+            }
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 2,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 0,
+          "repeat": {
+            "count": 9,
+            "interval": 200
+          },
+          "damage": 0,
+          "soundOnly": true,
+          "visual": false,
+          "launchAtTarget": {
+            "shape": "projectile",
+            "damage": 1,
+            "radius": 1.5,
+            "verticalRadius": 1.5,
+            "visual": false,
+            "speed": 15,
+            "range": 301.5,
+            "homing": true,
+            "homingInertia": 1.5,
+            "homingHeight": 0.6,
+            "projectileTickMs": 100,
+            "maxFlightMs": 20000,
+            "stopOnGround": false,
+            "vanillaParticle": {
+              "name": "reddust",
+              "color": "#31FAFA",
+              "count": 5,
+              "horizontal": 0.28,
+              "vertical": 0.36,
+              "speed": 0.001
+            }
+          }
         }
       ],
-      "notes": "자신이 5초간 무적과 기절 상태가 됩니다. 주변 적에게 방어구를 무시하는 유도 공격을 반복하고, 이어 대상 지정 회복이 발동합니다."
+      "notes": "시전자를 5초간 무적과 시간 정지 상태로 만듭니다. 주변 적에게 0.2초 간격으로 두 종류의 유도탄을 보내 피해와 시간 정지를 적용합니다.",
+      "status": {
+        "target": "self",
+        "label": "무적 · 시간 정지",
+        "ms": 5000,
+        "speedMultiplier": 0
+      }
     },
     "sl": {
       "hits": [],
@@ -12643,16 +12844,98 @@
           "verticalRadius": 5,
           "areaBox": true,
           "originHeight": 0,
-          "damage": 0,
+          "damage": 10,
           "visual": false,
           "delay": 0,
           "onHitForce": {
             "horizontal": -1.0,
             "vertical": 0.3
           }
+        },
+        {
+          "shape": "area",
+          "range": 15,
+          "radius": 15,
+          "verticalRadius": 15,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 250,
+          "repeat": {
+            "count": 15,
+            "interval": 100
+          },
+          "damage": 0,
+          "soundOnly": true,
+          "visual": false,
+          "launchAtTarget": {
+            "shape": "projectile",
+            "damage": 0,
+            "radius": 1.5,
+            "verticalRadius": 1.5,
+            "visual": false,
+            "speed": 15,
+            "range": 301.5,
+            "homing": true,
+            "homingInertia": 1.5,
+            "homingHeight": 0.6,
+            "projectileTickMs": 100,
+            "maxFlightMs": 20000,
+            "stopOnGround": false,
+            "vanillaParticle": {
+              "name": "reddust",
+              "color": "#fd67df",
+              "count": 5,
+              "horizontal": 0.28,
+              "vertical": 0.36,
+              "speed": 0.001
+            },
+            "onHitForce": {
+              "horizontal": -0.4,
+              "vertical": 0.2
+            }
+          }
+        },
+        {
+          "shape": "area",
+          "range": 15,
+          "radius": 15,
+          "verticalRadius": 15,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 250,
+          "repeat": {
+            "count": 15,
+            "interval": 100
+          },
+          "damage": 0,
+          "soundOnly": true,
+          "visual": false,
+          "launchAtTarget": {
+            "shape": "projectile",
+            "damage": 1,
+            "radius": 1.5,
+            "verticalRadius": 1.5,
+            "visual": false,
+            "speed": 15,
+            "range": 301.5,
+            "homing": true,
+            "homingInertia": 1.5,
+            "homingHeight": 0.6,
+            "projectileTickMs": 100,
+            "maxFlightMs": 20000,
+            "stopOnGround": false,
+            "vanillaParticle": {
+              "name": "reddust",
+              "color": "#fd67df",
+              "count": 5,
+              "horizontal": 0.28,
+              "vertical": 0.36,
+              "speed": 0.001
+            }
+          }
         }
       ],
-      "notes": "처음에 주변 10블록 안의 적을 모으고, 주변 15블록 안의 한 대상을 고르는 유도 공격을 반복합니다. v0.6.2 피해 수치는 공개되지 않았습니다."
+      "notes": "주변 적을 띄워 끌어옵니다. 0.25초 뒤부터 주변 한 대상을 찾아, 끌어당기는 유도탄과 피해를 주는 유도탄을 0.1초 간격으로 반복해서 보냅니다. 수련장의 피해량은 첨부된 주문 설정을 따릅니다."
     },
     "sl": {
       "hits": [],
@@ -12711,76 +12994,116 @@
       "hits": [
         {
           "shape": "projectile",
-          "damage": 3000,
-          "range": 10,
+          "damage": 500,
           "delay": 0,
+          "range": 10,
           "radius": 2,
-          "speed": 20
+          "verticalRadius": 10,
+          "speed": 20,
+          "center": "floor",
+          "originHeight": 0.6,
+          "flatAim": true,
+          "pierce": true,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#E623E0",
+            "count": 9,
+            "horizontal": 0.19,
+            "vertical": 0.19,
+            "speed": 0.01
+          }
         },
         {
           "shape": "projectile",
-          "damage": 3000,
-          "range": 10,
+          "damage": 500,
           "delay": 150,
+          "range": 10,
           "radius": 2,
-          "speed": 20
+          "verticalRadius": 10,
+          "speed": 20,
+          "center": "floor",
+          "originHeight": 0.6,
+          "flatAim": true,
+          "pierce": true,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#E623E0",
+            "count": 9,
+            "horizontal": 0.19,
+            "vertical": 0.19,
+            "speed": 0.01
+          }
         },
         {
           "shape": "area",
-          "damage": 3000,
-          "range": 13,
+          "damage": 500,
           "delay": 750,
-          "radius": 13
+          "range": 13,
+          "radius": 13,
+          "verticalRadius": 7,
+          "areaBox": true,
+          "originHeight": 0
         },
         {
           "shape": "area",
-          "damage": 3000,
-          "range": 13,
+          "damage": 500,
           "delay": 900,
-          "radius": 13
+          "range": 13,
+          "radius": 13,
+          "verticalRadius": 7,
+          "areaBox": true,
+          "originHeight": 0
         },
         {
           "shape": "area",
-          "damage": 3000,
-          "range": 13,
+          "damage": 500,
           "delay": 1500,
-          "radius": 13
+          "range": 13,
+          "radius": 13,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0
         }
       ],
-      "status": {
-        "label": "기절",
-        "ms": 500
-      },
-      "notes": "전방 찌르기 두 번의 실제 적중 지점에서 반경 8블록까지 파급됩니다. 뒤이어 주변 13블록을 세 차례 공격합니다."
+      "notes": "지면을 따라 전방 찌르기 두 번을 보냅니다. 이어 시전 후 0.75초, 0.9초, 1.5초에 주변을 세 차례 벱니다."
     }
   },
   "relics:hongryeon": {
     "r": {
       "hits": [
         {
-          "shape": "area",
-          "damage": 5000,
-          "range": 7,
-          "delay": 0,
-          "radius": 7
-        },
-        {
           "shape": "projectile",
-          "damage": 4000,
+          "damage": 1000,
+          "delay": 500,
           "range": 6,
-          "delay": 0,
           "radius": 7,
-          "speed": 40
+          "verticalRadius": 7,
+          "speed": 40,
+          "center": "floor",
+          "originHeight": 0.6,
+          "flatAim": true,
+          "pierce": true,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#FA1515",
+            "count": 10,
+            "horizontal": 0.3,
+            "vertical": 0.3,
+            "speed": 0.01
+          }
         },
         {
           "shape": "area",
-          "damage": 5000,
-          "range": 7,
-          "delay": 500,
-          "radius": 7
+          "damage": 1000,
+          "delay": 1200,
+          "range": 6,
+          "radius": 6,
+          "verticalRadius": 3,
+          "areaBox": true,
+          "originHeight": 0
         }
       ],
-      "notes": "시전 시작과 0.5초 뒤 각각 반경 7블록에 폭발을 일으킵니다. 앞을 향해 날아가는 짧은 투사체를 발사하며 돌진합니다.",
+      "notes": "불꽃을 모으고 0.5초 뒤 전방으로 돌진하며 지면을 타는 공격을 보냅니다. 1.2초에 자신 주변을 폭발시킵니다.",
       "motion": [
         {
           "delay": 500,

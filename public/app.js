@@ -2306,7 +2306,7 @@ function practicePage(query) {
       <p class="practice-launch-status" role="status"></p>
     </section>
     ${item ? `<div class="practice-control-summary" aria-label="수련장 조작">
-      <span><kbd>W A S D</kbd> 이동</span><span><kbd>Space</kbd> 점프</span>
+      <span><kbd>W A S D</kbd> 이동</span><span><kbd>W + R</kbd> 또는 <kbd>W ×2</kbd> 달리기</span><span><kbd>Space</kbd> 점프</span>
       <span><kbd>Shift</kbd> 웅크리기</span><span>좌클릭 · 우클릭 · 쉬쉬 · 쉬좌 · 쉬우</span>
     </div>` : ''}
   </section>`;

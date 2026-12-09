@@ -605,6 +605,48 @@ test('Ceris uses different casts and native healing amounts in recovery mode', (
   assert.equal(world.frame.dummy.hp, 100000);
 });
 
+test('Ceris left-click pierces with a zero-damage carrier and launches an independent homing missile', () => {
+  const world = classWorld('세리스');
+  const shots = () => world.frame.effects.filter(effect => effect.kind === 'projectile');
+  world.use('l');
+  world.advance(.04, idle);
+  assert.equal(shots().length, 1);
+  assert.equal(shots()[0].z, -.5);
+  world.advance(.01, idle);
+  assert.equal(shots().length, 1);
+  const carrier = shots().find(shot => shot.hitspec.pierce);
+  assert.equal(carrier.z, 1);
+  assert.equal(carrier.hitspec.damage, 0);
+  const missile = world.frame.effects.find(effect => effect.kind === 'projectile-trail' && effect.hitspec.homing);
+  assert.ok(missile.z > carrier.z + 1.5);
+  assert.ok(missile.y < carrier.y + .6);
+  assert.equal(world.frame.totalDamage, 1);
+  world.advance(.1, idle);
+  assert.ok(shots().includes(carrier));
+});
+
+test('Ceris endpoint acquires a lateral target beyond three blocks, but a solid impact cannot launch a missile', () => {
+  const world = classWorld('세리스');
+  world.frame.dummy.x = 4.5;
+  world.frame.dummy.z = 11.5;
+  world.use('l');
+  world.advance(.4, idle);
+  const missile = world.frame.effects.find(effect => effect.hitspec?.homing);
+  assert.ok(missile);
+  assert.equal(missile.z, 11.5);
+  assert.ok(missile.x > 1.5 && missile.x < 2.1);
+  assert.equal(world.frame.totalDamage, 0);
+  world.advance(.1, idle);
+  assert.equal(world.frame.totalDamage, 1);
+
+  world.reset();
+  world.look(0, -1.2);
+  world.use('l');
+  world.advance(.48, idle);
+  assert.equal(world.frame.effects.some(effect => effect.hitspec?.homing), false);
+  assert.equal(world.frame.totalDamage, 0);
+});
+
 test('Naeling moves on the third regular left-click stage only', () => {
   const world = classWorld('네일링');
   const start = world.frame.player.z;

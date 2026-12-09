@@ -943,6 +943,38 @@ function drawDraphanonParticles(effect, gentle, point) {
 function drawParticleTrail(effect, gentle, point) {
   const { x, y, z, vector, particleTrail } = effect;
   if (!vector || particleTrail === 'hidden') return;
+  if (particleTrail === 'ceris-combat-orb' || particleTrail === 'ceris-healing-orb') {
+    const healing = particleTrail === 'ceris-healing-orb';
+    const travel = (effect.hitspec.range || 0) - effect.remaining;
+    const spin = travel * .27;
+    const opacity = effect.life ?? 1;
+    // A fifteen-point EffectLib sphere with the companion witch or heart particles.
+    for (let index = 0; index < 15; index += gentle ? 2 : 1) {
+      const height = 1 - 2 * (index + .5) / 15;
+      const radius = Math.sqrt(1 - height * height);
+      const angle = index * 2.39996 + spin;
+      const px = x + radius * Math.cos(angle);
+      const pz = z + radius * Math.sin(angle);
+      point(px, y + height, pz, healing ? '#00d8ff' : '#100918', .94 * opacity, .145);
+      if (index % 3 === 0) {
+        point(px + .03, y + height + .03, pz, healing ? '#b0f4ff' : '#a364ce', .8 * opacity, .075);
+      }
+    }
+    for (let index = 0; index < 4; index++) {
+      const angle = index * 1.57 - spin * 2;
+      const px = x + .47 * Math.cos(angle);
+      const py = y + .33 * Math.sin(angle * 1.6);
+      const pz = z + .47 * Math.sin(angle);
+      if (healing) {
+        point(px - .045, py + .032, pz, '#ff7cae', .92 * opacity, .10);
+        point(px + .045, py + .032, pz, '#ff7cae', .92 * opacity, .10);
+        point(px, py - .042, pz, '#ff95b7', .88 * opacity, .088);
+      } else {
+        point(px, py, pz, '#a353d2', .78 * opacity, -.25);
+      }
+    }
+    return;
+  }
   if (particleTrail === 'hidden') return;
   if (particleTrail === 'kaelic-crossing-wave') {
     const traveled = effect.hitspec.range - effect.remaining;
@@ -1911,7 +1943,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
       if (effect.vanillaParticle) drawVanillaParticles(effect, gentle, queueParticle);
       else if (effect.pattern?.startsWith('draphanon-')) drawDraphanonParticles(effect, gentle, queueParticle);
       else if (effect.kind === 'particles') drawSourceParticles(effect, gentle, queueParticle);
-      else if (effect.kind === 'projectile' && effect.particleTrail) drawParticleTrail(effect, gentle, queueParticle);
+      else if (effect.particleTrail) drawParticleTrail(effect, gentle, queueParticle);
       else if (queued < maxEffects && queueEffect(effect, gentle)) queued++;
     }
     if (nightmare && !gentle) {

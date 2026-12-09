@@ -66,7 +66,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
           <h3 id="arena-ready-title">조준하고 스킬을 써 보세요</h3>
           <dl class="arena-desktop-keymap">
             <div><dt><kbd>W A S D</kbd></dt><dd>이동</dd></div>
-            <div><dt><kbd>W ×2</kbd></dt><dd>달리기</dd></div>
+            <div><dt><kbd>W + R</kbd></dt><dd>달리기 · W 두 번도 가능</dd></div>
             <div><dt><kbd>Space</kbd></dt><dd>점프 · 길게 누르면 연속 점프</dd></div>
             <div><dt><kbd>Shift</kbd></dt><dd>웅크리기 · 두 번 눌러 쉬쉬</dd></div>
             <div><dt><kbd>좌·우클릭</kbd></dt><dd>Shift를 누른 채 클릭하면 쉬좌·쉬우</dd></div>
