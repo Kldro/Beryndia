@@ -97,18 +97,22 @@ function leapPosition(leap, now) {
 
 export function hasArenaDamage(spell) {
   const damaging = hit => hit.damage > 0 || hit.landing?.hits?.some(damaging)
-    || hit.flight?.hits?.some(damaging) || hit.followUp?.hits?.some(damaging);
+    || hit.flight?.hits?.some(damaging) || hit.followUp?.hits?.some(damaging)
+    || hit.launchAtTarget?.damage > 0 || hit.nightmare?.damage > 0;
   return Boolean(spell?.hits?.some(damaging) || spell?.onLandingHits?.some(damaging) || spell?.recall?.damageByStack.length
     || spell?.combo?.some(stage => stage.hits?.some(damaging)));
 }
 
 export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   const commands = new Map(slots.map(slot => [slot.input, slot]));
+  const canHeal = slots.some(slot => slot.spell?.healMode);
+  const maxEnergy = slots.find(slot => slot.spell?.energyLimit)?.spell.energyLimit || 0;
   const readyAt = new Map();
   const combos = new Map();
   const defaultStatusKey = Symbol();
   const personalStatuses = new Map();
   const dummyMarks = new Map();
+  const dummyStatuses = new Map();
   const startingPose = {
     x: 0, y: eyeHeight, z: -1.5, yaw: 0, pitch: 0, groundY: 0, gait: 0,
     moving: false, crouch: false, sprinting: false, grounded: true, horizontalSpeed: 0, verticalSpeed: 0, landingStrength: 0,
@@ -116,10 +120,12 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   const player = { ...startingPose };
   const oldPose = { ...player };
   const dummyStart = { x: 0, y: 0, z: 3.1 };
-  const dummy = { ...dummyStart, hp: dummyHealth, maxHp: dummyHealth, hit: 0 };
+  const dummy = { ...dummyStart, hp: dummyHealth, maxHp: dummyHealth, hit: 0, visible: true, stunned: false, suspended: false };
   const melee = { strength: 1, inReach: false, canCrit: false, hits: 0 };
   const frame = { player, dummy, melee, effects: [], swing: 0, now: 0, totalDamage: 0, strikes: 0, blocked: 0, protection: 0,
-    status: '', playerStatus: '', marks: 0, view: 'first', plunging: false, swingStyle: 'sweep' };
+    status: '', playerStatus: '', marks: 0, view: 'first', plunging: false, swingStyle: 'sweep',
+    realm: 'courtyard', nightmareStacks: 0, nightmareRemaining: 0,
+    mode: 'combat', healing: 0, playerHealth: canHeal ? 70000 : dummyHealth, energy: maxEnergy };
   const hits = [];
   const motions = [];
   const selfStatuses = [];
@@ -129,6 +135,12 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   const pendingEmitters = [];
   const projectiles = [];
   const pendingSounds = [];
+  const realmTransfers = [];
+  let playerReturn;
+  let dummyReturn;
+  let combatHealth = dummyHealth;
+  let allyHealth = 40000;
+  let modeReadyAt = 0;
   let height = 0;
   let jumpSpeed = 0;
   let velocityX = 0;
@@ -136,12 +148,12 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   let dummyVelocityX = 0;
   let dummyVelocityZ = 0;
   let dummyLeap;
+  let suspendedUntil = 0;
   let distanceToStep = footstepDistance;
   let swingAt = -1;
   let spellMovement;
   let landing;
   let targetReturnsAt = 0;
-  let statusUntil = 0;
   let recall;
   let protectedUntil = 0;
   let lastDamage = 0;
@@ -155,19 +167,28 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     Object.assign(player, startingPose);
     Object.assign(oldPose, startingPose);
     Object.assign(melee, { strength: 1, inReach: false, canCrit: false, hits: 0 });
-    Object.assign(dummy, dummyStart, { hp: dummyHealth, hit: 0 });
+    Object.assign(dummy, dummyStart, { hp: dummyHealth, hit: 0, visible: true });
     Object.assign(frame, { now: 0, swing: 0, totalDamage: 0, strikes: 0, blocked: 0, protection: 0,
-      status: '', playerStatus: '', marks: 0, plunging: false, swingStyle: 'sweep' });
+      status: '', playerStatus: '', marks: 0, plunging: false, swingStyle: 'sweep',
+      realm: 'courtyard', nightmareStacks: 0, nightmareRemaining: 0,
+      mode: 'combat', healing: 0, playerHealth: canHeal ? 70000 : dummyHealth, energy: maxEnergy });
     frame.effects.length = 0;
     readyAt.clear();
     combos.clear();
     personalStatuses.clear();
     dummyMarks.clear();
+    dummyStatuses.clear();
     hits.length = motions.length = selfStatuses.length = projectiles.length = effects.length = pendingSounds.length = 0;
-    delayedBlinks.length = emitters.length = pendingEmitters.length = 0;
-    height = jumpSpeed = velocityX = velocityZ = targetReturnsAt = statusUntil = protectedUntil = lastDamage = 0;
+    delayedBlinks.length = emitters.length = pendingEmitters.length = realmTransfers.length = 0;
+    playerReturn = dummyReturn = undefined;
+    combatHealth = dummyHealth;
+    allyHealth = 40000;
+    modeReadyAt = 0;
+    height = jumpSpeed = velocityX = velocityZ = targetReturnsAt = protectedUntil = lastDamage = 0;
     dummyVelocityX = dummyVelocityZ = 0;
     dummyLeap = undefined;
+    suspendedUntil = 0;
+    dummy.stunned = dummy.suspended = false;
     distanceToStep = footstepDistance;
     stepDebt = 0;
     pendingJump = false;
@@ -178,13 +199,15 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   }
 
   function move(x, z) {
-    x = clamp(x, -10.65, 10.65);
-    z = clamp(z, -4.65, 20.65);
+    const [edge, near, far] = frame.realm === 'nightmare' ? [20, -11, 32] : [10.65, -4.65, 20.65];
+    x = clamp(x, -edge, edge);
+    z = clamp(z, near, far);
     let dx = x - dummy.x;
     let dz = z - dummy.z;
     const distance = Math.hypot(dx, dz);
-    const clearance = dummy.hp > 0 && Math.abs(height - dummy.y) < 1.55 ? 0.68 : 0;
-    if (distance < clearance) {
+    // Momentum casts pass through entities. Walking and arena walls keep their collision.
+    const clearance = !spellMovement && dummy.visible && dummy.hp > 0 && Math.abs(height - dummy.y) < 1.55 ? 0.68 : 0;
+    if (distance < clearance && distance + timeTolerance < Math.hypot(player.x - dummy.x, player.z - dummy.z)) {
       if (distance < .001) {
         dx = player.x - dummy.x;
         dz = player.z - dummy.z;
@@ -194,8 +217,8 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       x = dummy.x + dx / normal * clearance;
       z = dummy.z + dz / normal * clearance;
     }
-    player.x = clamp(x, -10.65, 10.65);
-    player.z = clamp(z, -4.65, 20.65);
+    player.x = clamp(x, -edge, edge);
+    player.z = clamp(z, near, far);
   }
 
   function relocate(x, z, grounded = false) {
@@ -223,7 +246,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   }
 
   function aimAtDummy(origin, radius, range, vector) {
-    return [.48, 1.04, 1.56].some(y => inAim(origin, { x: dummy.x, y: dummy.y + y, z: dummy.z }, radius, range, vector));
+    return dummy.visible && [.48, 1.04, 1.56].some(y => inAim(origin, { x: dummy.x, y: dummy.y + y, z: dummy.z }, radius, range, vector));
   }
 
   function fx(kind, position, radius, color, duration, yaw = player.yaw, theme) {
@@ -234,6 +257,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   }
 
   function emit(particle, cast, status) {
+    if (cast.realm && cast.realm !== frame.realm) return;
     if (particle.buff) {
       status = activePersonalStatus(particle.buff);
       if (!status) return;
@@ -334,17 +358,30 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       onEvent({ type: 'blocked', name: slot.name, remainingTicks: protectedUntil - tick });
       if (hitspec.melee) playCue('arena.melee.blocked', .5);
     }
-    const status = hitspec.status || slot.spell?.status;
-    if (status?.label && status.ms > 0 && status.target !== 'self') {
-      frame.status = status.label;
-      statusUntil = frame.now + status.ms / 1000;
+  }
+
+  function applyDummyStatus(status) {
+    if (!status?.label || !(status.ms > 0) || status.target === 'self' || dummy.hp <= 0) return;
+    const expires = frame.now + status.ms / 1000;
+    dummyStatuses.set(status.label, { ...status, expires: Math.max(dummyStatuses.get(status.label)?.expires || 0, expires) });
+    if (status.suspend) {
+      suspendedUntil = Math.max(suspendedUntil, expires);
+      dummy.suspended = true;
+      dummyLeap = undefined;
     }
+    updateDummyStatus();
+  }
+
+  function updateDummyStatus() {
+    for (const [label, status] of dummyStatuses) if (status.expires <= frame.now + timeTolerance) dummyStatuses.delete(label);
+    frame.status = [...dummyStatuses.keys()].join(' · ');
+    dummy.stunned = [...dummyStatuses.values()].some(status => status.stun || status.label.includes('기절'));
   }
 
   function updateMelee() {
     melee.strength = clamp((tickAt(frame.now) - lastMeleeTick + .5) * meleeSpeed / ticksPerSecond, 0, 1);
     const vector = direction(player.yaw, player.pitch);
-    const contact = dummy.hp > 0 ? meleeContact(player, dummy, vector) : undefined;
+    const contact = dummy.visible && dummy.hp > 0 ? meleeContact(player, dummy, vector) : undefined;
     melee.inReach = Boolean(contact);
     melee.canCrit = melee.inReach && height > .02 && jumpSpeed < 0 && !player.sprinting && melee.strength > .9;
     const depth = Math.max(meleeReach + .1, Math.hypot(player.x - dummy.x, player.z - dummy.z));
@@ -376,13 +413,16 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     frame.swingStyle = style;
   }
 
-  function applyForce(origin, { radius, speed }) {
+  function applyForce(origin, { radius, speed, yScale = 0, maxVertical = Infinity, vertical }) {
     const dx = dummy.x - origin.x;
     const dz = dummy.z - origin.z;
-    const distance = Math.hypot(dx, dummy.y - origin.y, dz);
-    if (dummy.hp > 0 && distance > timeTolerance && distance <= radius) {
+    const dy = dummy.y - origin.y;
+    const distance = Math.hypot(dx, dy, dz);
+    if (dummy.visible && dummy.hp > 0 && distance > timeTolerance && distance <= radius) {
       dummyVelocityX = dx * speed / distance;
       dummyVelocityZ = dz * speed / distance;
+      const lift = Math.min(maxVertical, vertical ?? dy * speed / distance / ticksPerSecond * yScale);
+      if (lift || yScale || Number.isFinite(vertical)) tossDummy({ vertical: lift });
     }
   }
 
@@ -400,14 +440,53 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   function forceAfterContact(rule, slot, cast) {
     if (!rule || dummy.hp <= 0) return;
     if (rule.delay > 0) {
-      const impact = { delay: rule.delay, targetFromHit: 0, onHitForce: { ...rule, delay: 0 } };
+      const impact = { delay: rule.delay, targetFromHit: 0, damage: 0, status: null, forceOnly: true,
+        onHitForce: { ...rule, delay: 0 } };
       scheduleHits([impact], slot, { ...cast, connected: new Set([0]) });
     } else tossDummy(rule);
   }
 
+  function connectHit(hitspec, slot, cast, index, time = frame.now) {
+    cast.connected.add(index);
+    playPhase(slot, cast, 'impact');
+    if (hitspec.healPercent || hitspec.healSelfPercent) {
+      heal(hitspec, slot);
+      return;
+    }
+    if (hitspec.followUp || hitspec.onHitParticles?.length) {
+      const followCast = targetCast(cast);
+      scheduleEmitters(hitspec.onHitParticles, followCast);
+      if (hitspec.followUp) {
+        followCast.connected.add(-1);
+        const { delay, hits: followingHits, particles } = hitspec.followUp;
+        scheduleHits(followingHits, slot, followCast, delay);
+        scheduleEmitters(particles, followCast, delay);
+      }
+    }
+    if (!hitspec.soundOnly) damage(hitspec, slot, time);
+    if (!hitspec.forceOnly) applyDummyStatus(hitspec.status ?? slot.spell?.status);
+    forceAfterContact(hitspec.onHitForce, slot, cast);
+    if (hitspec.onHitShadowstep && dummy.hp > 0) relocate(dummy.x, dummy.z - hitspec.onHitShadowstep);
+    if (hitspec.mark && dummy.hp > 0) {
+      const { name, ms, label } = hitspec.mark;
+      if (!(dummyMarks.get(name) > time)) {
+        dummyMarks.set(name, time + ms / 1000);
+        if (label) applyDummyStatus({ label, ms });
+      }
+    }
+    if (hitspec.nightmare && dummy.hp > 0) queueNightmare(hitspec.nightmare, true, slot);
+  }
+
   function fire(hitspec, slot, cast, index, time = frame.now) {
+    if (cast.mode && (cast.mode !== frame.mode || cast.realm !== frame.realm)) return;
+    if (hitspec.requiresBuff && !activePersonalStatus(hitspec.requiresBuff)) return;
+    if (hitspec.effectParticles?.length) scheduleEmitters(hitspec.effectParticles, cast);
+    if (hitspec.shape === 'self') {
+      heal(hitspec, slot);
+      return;
+    }
     if (hitspec.melee) {
-      if (dummy.hp <= 0) return;
+      if (dummy.hp <= 0 || !dummy.visible) return;
       const { critical } = hitspec;
       fx(critical ? 'ring' : 'slash', cast.contact, critical ? .79 : .62, critical ? '#ffd48a' : '#d9eee2',
         critical ? .5 : .27, cast.yaw, { style: critical ? 'critical' : 'slash', secondary: critical ? '#f08c43' : '#8eaf9e' });
@@ -439,17 +518,13 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     }
     const { shape, range, radius, arc, speed, center, offset, verticalRadius, targetFromHit, soundOnly, visual = true } = hitspec;
     if (Number.isInteger(targetFromHit)) {
-      if (cast.connected.has(targetFromHit) && dummy.hp > 0) {
-        cast.connected.add(index);
-        playPhase(slot, cast, 'impact');
-        if (hitspec.onHitParticles?.length) scheduleEmitters(hitspec.onHitParticles, targetCast(cast));
-        damage(hitspec, slot, time);
-        forceAfterContact(hitspec.onHitForce, slot, cast);
+      if (cast.connected.has(targetFromHit) && dummy.visible && dummy.hp > 0) {
+        connectHit(hitspec, slot, cast, index, time);
       }
       return;
     }
     const centerPoint = center === 'cast' ? cast.start : center === 'feet' ? cast.feet
-      : center === 'field' ? cast.field : cast.origin || attackOrigin();
+      : center === 'field' ? cast.field : center === 'player' ? attackOrigin() : cast.origin || attackOrigin();
     if (!centerPoint) return;
     const origin = { ...centerPoint };
     if (Number.isFinite(hitspec.originHeight)) {
@@ -525,25 +600,9 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       connected = horizontal <= range + dummyRadius && (horizontal < dummyRadius || alignment >= Math.cos(spread)) &&
         Math.abs(targetPitch - cast.pitch) <= .72;
     }
-    if (connected && dummy.hp > 0) {
-      cast.connected.add(index);
-      playPhase(slot, cast, 'impact');
-      if (hitspec.followUp || hitspec.onHitParticles?.length) {
-        const followCast = targetCast(cast);
-        scheduleEmitters(hitspec.onHitParticles, followCast);
-        if (hitspec.followUp) {
-          const { delay, hits: followingHits, particles } = hitspec.followUp;
-          scheduleHits(followingHits, slot, followCast, delay);
-          scheduleEmitters(particles, followCast, delay);
-        }
-      }
-      if (!soundOnly) damage(hitspec, slot, time);
-      forceAfterContact(hitspec.onHitForce, slot, cast);
-      if (hitspec.onHitShadowstep && dummy.hp > 0) relocate(dummy.x, dummy.z - hitspec.onHitShadowstep);
-      if (hitspec.mark && dummy.hp > 0) {
-        const { name, ms } = hitspec.mark;
-        if (!(dummyMarks.get(name) > time)) dummyMarks.set(name, time + ms / 1000);
-      }
+    if (connected && dummy.visible && dummy.hp > 0) {
+      connectHit(hitspec, slot, cast, index, time);
+      if (hitspec.launchAtTarget) fire(hitspec.launchAtTarget, slot, { ...cast, origin }, index, time);
     }
     else if (visual && !soundOnly) onEvent({ type: 'miss', name: slot.name });
   }
@@ -563,6 +622,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   }
 
   function applyMotion(motion, slot, cast) {
+    if (cast.realm && cast.realm !== frame.realm) return;
     const usesLookVector = motion.type === 'velocity';
     const yaw = player.yaw + (motion.rotation ?? 0) * Math.PI / 180;
     const [x, y, z] = direction(yaw, usesLookVector ? player.pitch : 0);
@@ -588,6 +648,102 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   function clearPersonalStatus(key) {
     if (!personalStatuses.delete(key)) return;
     frame.playerStatus = [...personalStatuses.values()].at(-1)?.label || '';
+  }
+
+  function heal({ healPercent = 0, healSelfPercent = 0 }, slot) {
+    if (frame.mode !== 'healing') return;
+    const ally = Math.min(dummy.maxHp - dummy.hp, dummy.maxHp * healPercent / 100);
+    const self = Math.min(dummyHealth - frame.playerHealth, dummyHealth * healSelfPercent / 100);
+    dummy.hp += ally;
+    frame.playerHealth += self;
+    frame.healing += ally + self;
+    if (ally || self) onEvent({ type: 'heal', name: slot.name, ally, self });
+  }
+
+  function toggleMode() {
+    if (!canHeal || frame.now + timeTolerance < modeReadyAt) return;
+    if (frame.mode === 'combat') {
+      combatHealth = dummy.hp;
+      dummy.hp = allyHealth;
+      frame.mode = 'healing';
+    } else {
+      allyHealth = dummy.hp;
+      dummy.hp = combatHealth || dummyHealth;
+      frame.mode = 'combat';
+    }
+    modeReadyAt = frame.now + 1;
+    targetReturnsAt = protectedUntil = lastDamage = 0;
+    dummyMarks.clear();
+    dummyStatuses.clear();
+    dummy.stunned = dummy.suspended = false;
+    if (dummy.y > 0) dummyLeap = { height: dummy.y, velocity: 0, at: frame.now };
+    frame.status = '';
+    onEvent({ type: 'mode', mode: frame.mode });
+  }
+
+  function queueNightmare(rule, bringsDummy, slot) {
+    realmTransfers.push({ rule, bringsDummy, slot, at: frame.now + rule.delay / 1000 });
+    realmTransfers.sort((first, second) => first.at - second.at);
+  }
+
+  function moveBetweenRealms(realm, pose) {
+    frame.realm = realm;
+    dummy.visible = Boolean(dummyReturn) === (realm === 'nightmare');
+    relocate(pose.x, pose.z, true);
+    player.yaw = pose.yaw ?? 0;
+    player.pitch = pose.pitch ?? 0;
+    if (pose.groundY > 0) {
+      height = player.groundY = pose.groundY;
+      player.y += height;
+      player.grounded = false;
+      leap = { height, velocity: 0, at: frame.now };
+    }
+    Object.assign(oldPose, player);
+    readyAt.delete('r');
+    readyAt.delete('sl');
+    frame.nightmareStacks = 3;
+    onEvent({ type: 'realm', realm });
+  }
+
+  function updateNightmare() {
+    while (realmTransfers[0]?.at <= frame.now + timeTolerance) {
+      const { rule, bringsDummy, slot } = realmTransfers.shift();
+      const until = frame.now + rule.duration / 1000;
+      if (bringsDummy && dummy.hp > 0 && !dummyReturn) {
+        dummyReturn = { x: dummy.x, y: dummy.y, z: dummy.z, until };
+        Object.assign(dummy, { x: 0, y: 0, z: 5 });
+        dummyVelocityX = dummyVelocityZ = 0;
+        dummyLeap = undefined;
+        dummy.suspended = false;
+      }
+      if (!playerReturn) {
+        playerReturn = { ...player, until };
+        moveBetweenRealms('nightmare', { x: 0, z: -3 });
+      } else {
+        playerReturn.until = Math.max(playerReturn.until, until);
+      }
+      dummy.visible = Boolean(dummyReturn);
+      if (bringsDummy && dummyReturn) {
+        dummyReturn.until = until;
+        applyDummyStatus({ label: '악몽 · 침묵', ms: rule.duration });
+        damage({ damage: rule.damage }, slot);
+      }
+      playCue('entity.wither.ambient', .65, .6);
+    }
+    if (dummyReturn && dummyReturn.until <= frame.now + timeTolerance) {
+      const { x, y, z } = dummyReturn;
+      Object.assign(dummy, { x, y, z });
+      dummyVelocityX = dummyVelocityZ = 0;
+      dummyLeap = y > 0 ? { height: y, velocity: 0, at: frame.now } : undefined;
+      dummyReturn = undefined;
+    }
+    if (playerReturn && playerReturn.until <= frame.now + timeTolerance) {
+      const destination = playerReturn;
+      playerReturn = undefined;
+      moveBetweenRealms('courtyard', destination);
+    }
+    dummy.visible = Boolean(dummyReturn) === (frame.realm === 'nightmare');
+    frame.nightmareRemaining = playerReturn ? Math.max(0, playerReturn.until - frame.now) : 0;
   }
 
   function setPersonalStatus(status, cast) {
@@ -620,6 +776,9 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   }
 
   function castChoices(command) {
+    if (frame.mode === 'healing') {
+      return command.spell?.healMode ? [{ key: `healing:${command.input}`, variant: command.spell.healMode, source: command }] : [];
+    }
     const choices = [];
     for (const rule of spellVariants(command.spell)) {
       if (!activePersonalStatus(rule.requires)) continue;
@@ -635,11 +794,16 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   }
 
   function use(input) {
-    const meleeUsed = input === 'l' && useMelee();
+    if (input === 'mode') { toggleMode(); return; }
+    const meleeUsed = frame.mode === 'combat' && input === 'l' && useMelee();
     if (input === 'l' && !meleeUsed) swing('sweep');
     const command = commands.get(input);
     if (!command) return;
     const choices = castChoices(command);
+    if (!choices.length) {
+      onEvent({ type: 'mode-unavailable', name: command.name });
+      return;
+    }
     const ready = choices.filter(choice => remainingCooldown(choice.key) === 0);
     if (!ready.length) {
       if (!meleeUsed) onEvent({ type: 'cooldown', name: command.name, remaining: cooldown(input) });
@@ -649,15 +813,18 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   }
 
   function castSpell(input, { key, variant, source }, meleeUsed) {
-    const stages = source.spell?.combo;
-    const previousCombo = combos.get(source.input);
+    const stages = variant?.combo || source.spell?.combo;
+    const comboKey = variant?.combo ? key : source.input;
+    const previousCombo = combos.get(comboKey);
     const stage = previousCombo && previousCombo.expires > frame.now ? previousCombo.next : 0;
-    const override = variant || stages?.[stage];
+    const nightmareStage = source.spell?.nightmareStages?.[frame.nightmareStacks];
+    const override = variant?.combo ? { ...variant, ...stages[stage] } : variant || nightmareStage || stages?.[stage];
     const slot = override || source.spell?.sounds ? { ...source, spell: { ...source.spell, ...override },
       sounds: override?.sounds || source.spell?.sounds || source.sounds } : source;
     const spell = slot.spell;
     const feet = { x: player.x, y: player.groundY, z: player.z };
-    const cast = { yaw: player.yaw, pitch: player.pitch, start: attackOrigin(), feet, field: spell?.field ? feet : undefined, connected: new Set() };
+    const cast = { yaw: player.yaw, pitch: player.pitch, start: attackOrigin(), feet, field: spell?.field ? feet : undefined,
+      connected: new Set(), mode: frame.mode, realm: frame.realm };
     const aim = direction(cast.yaw, cast.pitch);
     const groundTarget = spell?.groundTarget;
     if (groundTarget) {
@@ -673,12 +840,20 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       if (!meleeUsed) onEvent({ type: 'aim-needed', name: slot.name });
       return;
     }
-    const duration = variant?.cooldown ?? Math.max(slot.cooldown || 0, spell?.nextCooldown || 0, .15);
+    if (spell?.deniesBuff?.some(activePersonalStatus)) {
+      onEvent({ type: 'buff-unavailable', name: slot.name });
+      return;
+    }
+    if (spell?.energyDelta < 0 && frame.energy < -spell.energyDelta) {
+      onEvent({ type: 'energy-needed', name: slot.name, amount: -spell.energyDelta });
+      return;
+    }
+    const duration = variant?.cooldown ?? spell?.cooldown ?? Math.max(slot.cooldown || 0, spell?.nextCooldown || 0, .15);
     if (duration > 0) readyAt.set(key, frame.now + duration);
     if (variant?.consume) clearPersonalStatus(variant.requires);
     if (stages?.length && !variant?.preserveCombo) {
       const expires = spell.comboResetMs > 0 ? frame.now + spell.comboResetMs / 1000 : Infinity;
-      combos.set(source.input, { next: (stage + 1) % stages.length, expires });
+      combos.set(comboKey, { next: (stage + 1) % stages.length, expires });
     }
     swing(input === 'l' || input === 'sl' ? 'sweep' : spell?.hits?.[0]?.shape === 'projectile' ? 'thrust' : 'cast');
     onEvent({
@@ -687,6 +862,11 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     });
     playPhase(slot, cast, 'cast');
     if (!spell) return;
+    if (spell.energyDelta) frame.energy = clamp(frame.energy + spell.energyDelta, 0, maxEnergy);
+    if (spell.nightmareCharge) {
+      frame.nightmareStacks = frame.realm === 'nightmare' ? 3 : (frame.nightmareStacks + 1) % 4;
+    }
+    if (spell.enterNightmare) queueNightmare(spell.enterNightmare, false, slot);
     if (Number.isFinite(groundTarget?.blinkAfter)) {
       delayedBlinks.push({ position: cast.field, slot, cast, at: frame.now + groundTarget.blinkAfter / 1000 });
       delayedBlinks.sort((first, second) => first.at - second.at);
@@ -746,22 +926,19 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
 
   function projectileCast(projectile, origin) {
     return { yaw: projectile.yaw, pitch: player.pitch, origin, field: origin, start: origin, feet: origin,
-      connected: new Set(), soundPhases: projectile.cast.soundPhases };
+      connected: new Set(), soundPhases: projectile.cast.soundPhases, mode: projectile.cast.mode, realm: projectile.cast.realm };
   }
 
   function landProjectile(projectile, connected, ended = true) {
     const { hitspec, slot } = projectile;
-    if (connected) {
-      projectile.cast.connected.add(projectile.index);
-      playPhase(slot, projectile.cast, 'impact');
-      if (!hitspec.soundOnly) damage(hitspec, slot);
-    }
+    if (connected) connectHit(hitspec, slot, projectile.cast, projectile.index);
     if (!ended && !hitspec.landing?.onPierce) return;
     if (hitspec.landing && (connected || !hitspec.landing.contactOnly)) {
-      const { blink, impact, hits: landingHits, particles, sound } = hitspec.landing;
+      const { blink, impact, atTarget, hits: landingHits, particles, sound } = hitspec.landing;
       playPhase(slot, projectile.cast, 'landing', projectile);
       if (blink) relocate(projectile.x, projectile.z);
-      const origin = impact ? { x: projectile.x, y: projectile.y, z: projectile.z } : attackOrigin();
+      const origin = connected && atTarget ? { x: dummy.x, y: dummy.y, z: dummy.z }
+        : impact ? { x: projectile.x, y: projectile.y, z: projectile.z } : attackOrigin();
       const effect = slot.effect?.style === 'orb' ? {
         style: 'halo', color: slot.effect.color, secondary: slot.effect.secondary, duration: .42,
       } : slot.effect;
@@ -775,7 +952,10 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   }
 
   function projectileContact(projectile, distance) {
-    if (dummy.hp <= 0 || projectile.hitspec.hitEntities === false || frame.now < (projectile.hitAt ?? -Infinity) + 2) return;
+    if (!dummy.visible || dummy.hp <= 0 || projectile.hitspec.hitEntities === false ||
+      (projectile.cast.mode && projectile.cast.mode !== frame.mode) ||
+      (projectile.cast.realm && projectile.cast.realm !== frame.realm) ||
+      frame.now < (projectile.hitAt ?? -Infinity) + 2) return;
     const vertical = projectile.hitspec.verticalRadius;
     if (vertical === undefined) {
       if (aimAtDummy(projectile, dummyRadius + projectile.radius, distance, projectile.vector)) return 0;
@@ -789,6 +969,16 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   function advanceProjectiles(delta) {
     for (let index = projectiles.length - 1; index >= 0; index--) {
       const projectile = projectiles[index];
+      if (projectile.cast.mode && (projectile.cast.mode !== frame.mode || projectile.cast.realm !== frame.realm)) {
+        projectiles.splice(index, 1);
+        continue;
+      }
+      if (projectile.hitspec.homing && dummy.visible) {
+        const target = targetPoint();
+        const vector = [target.x - projectile.x, target.y - projectile.y, target.z - projectile.z];
+        const length = Math.hypot(...vector);
+        if (length > timeTolerance) projectile.vector = vector.map(component => component / length);
+      }
       const distance = Math.min(projectile.speed * delta, projectile.remaining);
       const contact = projectileContact(projectile, distance);
       const endsOnContact = contact !== undefined && !projectile.hitspec.pierce;
@@ -813,11 +1003,12 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
         for (const sound of flight.sounds || []) playCue(sound.sound, sound.volume, sound.pitch, origin);
         scheduleHits(flight.hits, projectile.slot, projectileCast(projectile, origin));
       }
-      const wall = Math.abs(projectile.x) > 11.7 || projectile.z < -5.7 || projectile.z > 21.7;
+      const [edge, near, far] = frame.realm === 'nightmare' ? [21, -12, 33] : [11.7, -5.7, 21.7];
+      const wall = Math.abs(projectile.x) > edge || projectile.z < near || projectile.z > far;
       if (projectile.remaining <= 0 || projectile.y < .02 || wall) {
         if (wall) {
-          projectile.x = clamp(projectile.x, -11.7, 11.7);
-          projectile.z = clamp(projectile.z, -5.7, 21.7);
+          projectile.x = clamp(projectile.x, -edge, edge);
+          projectile.z = clamp(projectile.z, near, far);
         }
         projectiles.splice(index, 1);
         landProjectile(projectile, false);
@@ -833,16 +1024,22 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   function step(delta, input, jump) {
     Object.assign(oldPose, player);
     frame.now += delta;
+    if (realmTransfers.length || playerReturn || dummyReturn) updateNightmare();
+    if (dummy.suspended && frame.now + timeTolerance >= suspendedUntil) {
+      dummy.suspended = false;
+      dummyLeap = dummy.y > 0 ? { height: dummy.y, velocity: 0, at: frame.now } : undefined;
+    }
     if (dummyVelocityX || dummyVelocityZ) {
+      const [edge, near, far] = dummyReturn ? [20, -11, 32] : [10.65, -4.65, 20.65];
       const drag = (dummyLeap ? airMovementDrag : groundMovementDrag) ** (delta * ticksPerSecond);
       const nextX = dummy.x + dummyVelocityX * delta;
       const nextZ = dummy.z + dummyVelocityZ * delta;
-      dummy.x = clamp(nextX, -10.65, 10.65);
-      dummy.z = clamp(nextZ, -4.65, 20.65);
+      dummy.x = clamp(nextX, -edge, edge);
+      dummy.z = clamp(nextZ, near, far);
       dummyVelocityX = nextX !== dummy.x || Math.abs(dummyVelocityX) < .01 ? 0 : dummyVelocityX * drag;
       dummyVelocityZ = nextZ !== dummy.z || Math.abs(dummyVelocityZ) < .01 ? 0 : dummyVelocityZ * drag;
     }
-    if (dummyLeap) {
+    if (dummyLeap && !dummy.suspended) {
       const position = leapPosition(dummyLeap, frame.now);
       dummy.y = Math.max(0, position.height);
       if (dummy.y === 0 && position.speed <= 0) dummyLeap = undefined;
@@ -942,7 +1139,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       protectedUntil = lastDamage = 0;
       onEvent({ type: 'restored' });
     }
-    if (frame.status && frame.now >= statusUntil) frame.status = '';
+    if (dummyStatuses.size) updateDummyStatus();
     for (const [key, status] of personalStatuses) {
       if (status.expires <= frame.now + timeTolerance) clearPersonalStatus(key);
     }
@@ -1045,7 +1242,8 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
 
   function cooldown(input) {
     const command = commands.get(input);
-    return command ? Math.min(...castChoices(command).map(choice => remainingCooldown(choice.key))) : 0;
+    const choices = command ? castChoices(command) : [];
+    return choices.length ? Math.min(...choices.map(choice => remainingCooldown(choice.key))) : 0;
   }
 
   function remainingCooldown(key) {
@@ -1053,5 +1251,5 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     return remaining > timeTolerance ? remaining : 0;
   }
 
-  return { frame, advance, look, use, reset, cooldown, presentationPlayer };
+  return { frame, advance, look, use, reset, cooldown, presentationPlayer, canHeal };
 }

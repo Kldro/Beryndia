@@ -11,6 +11,7 @@ const SHADE = '#1b1b27';
 const colors = new Map();
 const weaponMeshes = new WeakMap();
 let courtyardMesh;
+let nightmareMesh;
 let targetMesh;
 
 const boxFaces = [
@@ -378,6 +379,61 @@ function trainingDummy() {
       signDisc(mesh, x, 1.563, facing * .164, .013, '#f8c373', 6);
     }
   }
+  return mesh;
+}
+
+function nightmareGround() {
+  const mesh = [];
+  box(mesh, -55, -.7, -58, 55, -.04, 63, '#15121d');
+  for (let row = 0; row < 22; row++) {
+    for (let col = 0; col < 20; col++) {
+      const x = -22 + col * 2.2;
+      const z = -13 + row * 2.15;
+      const stone = mix('#302934', '#62545f', seed(row, col) * .68);
+      box(mesh, x + .023, -.09, z + .023, x + 2.17, 0, z + 2.12, stone);
+      if (seed(col, row) > .82) {
+        quad(mesh, [x + .1, .003, z + .3], [x + 1.3, .003, z + .84], [x + 2.1, .003, z + 1.82],
+          [x + 1.38, .003, z + .78], '#8b3f46');
+      }
+    }
+  }
+  flatRing(mesh, 0, .008, 6, 9.2, 9.08, '#954a51', 1, 64);
+  flatRing(mesh, 0, .009, 6, 7.6, 7.56, '#784251', 1, 64);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 10; i++) {
+      const x = side * (22.3 + 1.4 * seed(i, side));
+      const z = -10 + i * 5.4;
+      const top = 4.4 + 10.8 * seed(i, 71);
+      for (let layer = 0; layer < top; layer += .8) {
+        const taper = 1.1 - .52 * layer / top + .28 * seed(i * 22 + Math.floor(layer * 10), side);
+        const sway = side * .09 * layer;
+        box(mesh, x + sway - taper, layer, z - taper, x + sway + taper, layer + .76, z + taper,
+          mix('#211924', '#51404d', .25 + seed(i, Math.floor(layer * 10)) * .55));
+      }
+      if (i % 2 === 0) {
+        box(mesh, x - side * .9 - .17, 2.1, z - .16, x - side * .9 + .17, 2.83, z + .16, '#e27861', 1, true);
+      }
+    }
+  }
+  for (let arch = 0; arch < 3; arch++) {
+    const z = 35 + arch * 7;
+    const radius = 6.7 - arch * .65;
+    for (const side of [-1, 1]) {
+      box(mesh, side * radius - 1.1, 0, z - 1.08, side * radius + 1.1, 7, z + 1.08, '#382b39');
+      for (let layer = 0; layer < 7; layer++) {
+        box(mesh, side * radius - 1.17, layer + .78, z - 1.14, side * radius + 1.17, layer + .87, z + 1.14, '#513b48');
+      }
+    }
+    for (let part = 0; part < 15; part++) {
+      const angle = part * Math.PI / 14;
+      if (arch === 0 && part === 5) continue;
+      const x = Math.cos(angle) * radius;
+      const y = 6.6 + Math.sin(angle) * radius;
+      box(mesh, x - 1.02, y - .73, z - 1.04, x + 1.02, y + .73, z + 1.04, '#46353f');
+    }
+  }
+  ridge(mesh, 55, 18, '#211827', 9);
+  ridge(mesh, 44, 11, '#302332', 13);
   return mesh;
 }
 
@@ -1201,6 +1257,27 @@ function drawSourceParticles(effect, gentle, point) {
     drawNaelingParticles(pattern, age, life, gentle, local);
     return;
   }
+  if (pattern?.startsWith('floren-')) {
+    const petals = pattern === 'floren-petals';
+    const ascending = pattern === 'floren-ascending';
+    const crossing = pattern === 'floren-crossing';
+    const spinning = pattern === 'floren-spinning';
+    const flip = effect.mirrored ? -1 : 1;
+    const count = crossing ? 38 : petals ? 36 : 24;
+    for (let i = 0; i < count; i += gentle ? 2 : 1) {
+      const t = i + Math.min(2, age * 12) * 5;
+      const angle = t * (ascending ? .132 : spinning ? .15 : .145);
+      const forward = crossing ? -6.2 + .41 * t : petals ? 1.55 * Math.cos(-.3 * t) :
+        (ascending ? 3.9 : spinning ? 3.5 : 3.7) * Math.sin(angle) + .25;
+      const height = crossing ? 5.4 - .135 * t : petals ? 1.25 + .3 * Math.sin(t * .15) :
+        ascending ? .35 + .115 * t : .8 + .24 * Math.sin(angle);
+      const side = flip * (crossing ? 4.9 - .325 * t : petals ? 1.65 * Math.sin(-.3 * t) :
+        (spinning ? 3.5 : 3.35) * Math.cos(angle));
+      local(forward, height, side, petals ? '#ffdce7' : '#ff91b8', life * .94, petals ? .105 : .125);
+      if (!petals) local(forward + .06, height + .09, side + .11, '#fff1f5', life * .82, .085);
+    }
+    return;
+  }
 
   if (altairEquations[pattern]) {
     drawAltairEquations(effect, altairEquations[pattern], age, gentle, point);
@@ -1347,6 +1424,7 @@ const skyFragment = `
   uniform vec3 uRight;
   uniform vec3 uUp;
   uniform vec2 uSpread;
+  uniform float uNightmare;
   varying vec2 vCorner;
   void main() {
     vec3 ray = normalize(uForward + uRight * vCorner.x * uSpread.x + uUp * vCorner.y * uSpread.y);
@@ -1358,6 +1436,15 @@ const skyFragment = `
     float sunAngle = max(0., dot(ray, sunDirection));
     sky += vec3(.20,.115,.053) * pow(sunAngle, 15.);
     sky += vec3(.30,.24,.12) * smoothstep(.9989,.99945,sunAngle);
+    vec3 night = mix(vec3(.23,.13,.19), vec3(.033,.031,.067), height);
+    vec3 eclipseDirection = normalize(vec3(.08,.32,.94));
+    float eclipse = length(ray - eclipseDirection);
+    night += vec3(.34,.087,.073) * exp(-eclipse * 7.8);
+    night += vec3(.59,.19,.105) * exp(-abs(eclipse-.109) * 148.);
+    night *= mix(.32, 1., smoothstep(.102,.113,eclipse));
+    float veil = sin(ray.x * 38. + sin(ray.z * 13.) * 2.8 + ray.y * 28.);
+    night += dusk * max(0.,veil) * vec3(.049,.013,.019);
+    sky = mix(sky, night, uNightmare);
     gl_FragColor = vec4(sky, 1.);
   }
 `;
@@ -1417,6 +1504,7 @@ function sightCamera(x, y, z, focus) {
 }
 
 function cameraObstacle(player, offset, dummy) {
+  if (dummy.visible === false) return 1;
   const length = Math.hypot(offset.x, offset.z);
   const along = clamp(((dummy.x - player.x) * offset.x + (dummy.z - player.z) * offset.z) / (length * length), 0, 1);
   const separation = Math.hypot(player.x + offset.x * along - dummy.x, player.z + offset.z * along - dummy.z);
@@ -1432,7 +1520,7 @@ function cameraObstacle(player, offset, dummy) {
   return 1 - (1 - Math.max(0, along - distance - .042)) * influence;
 }
 
-function chaseOffset(player, dummy) {
+function chaseOffset(player, dummy, nightmare) {
   const yaw = player.yaw || 0;
   const sin = Math.sin(yaw);
   const cos = Math.cos(yaw);
@@ -1446,8 +1534,8 @@ function chaseOffset(player, dummy) {
   const limit = (position, travel, lower, upper) =>
     Math.abs(travel) < .00001 ? 1 : ((travel < 0 ? lower : upper) - position) / travel;
   const clearance = clamp(Math.min(
-    limit(player.x, offset.x, -11.15, 11.15),
-    limit(player.z, offset.z, -5.68, 21.22),
+    limit(player.x, offset.x, nightmare ? -20.55 : -11.15, nightmare ? 20.55 : 11.15),
+    limit(player.z, offset.z, nightmare ? -11.55 : -5.68, nightmare ? 32.55 : 21.22),
     limit(player.y, offset.y, .52, Infinity),
     cameraObstacle(player, offset, dummy),
   ), 0, 1);
@@ -1546,6 +1634,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
   const skyRight = gl.getUniformLocation(sky, 'uRight');
   const skyUp = gl.getUniformLocation(sky, 'uUp');
   const skySpread = gl.getUniformLocation(sky, 'uSpread');
+  const skyNightmare = gl.getUniformLocation(sky, 'uNightmare');
   const effectPosition = gl.getAttribLocation(effectsProgram, 'aPosition');
   const effectShade = gl.getAttribLocation(effectsProgram, 'aShade');
   const effectInstance = ['aPose', 'aSize', 'aPalette'].map(name => gl.getAttribLocation(effectsProgram, name));
@@ -1576,6 +1665,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     gl.bufferData(gl.ARRAY_BUFFER, maxEffects * stride * 4, gl.DYNAMIC_DRAW);
   }
   const terrain = meshBuffer(gl, courtyardMesh ||= new Float32Array(courtyard()));
+  let nightmareTerrain;
   const dummyMesh = meshBuffer(gl, targetMesh ||= new Float32Array(trainingDummy()));
   const gear = heldGear(weapon);
   const weaponMesh = meshBuffer(gl, gear.vertices);
@@ -1593,9 +1683,11 @@ export function createArenaRenderer(canvas, weapon, accent) {
 
   const hit = mix(accent, '#ffe9c2', .48);
   const haze = rgb(FOG);
+  const nightmareHaze = rgb('#332432');
   const eyeSpace = camera({ x: 0, y: 0, z: 0 }).matrix;
   const clearTint = [0, 0, 0, 0];
   const hitTint = [...hit, 0];
+  const allyTint = [.43, .90, .79, .3];
   const resolutionLevels = [.62, .73, .86, 1];
   const view = canvas.ownerDocument.defaultView;
   const reducedMotion = view?.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -1685,13 +1777,13 @@ export function createArenaRenderer(canvas, weapon, accent) {
     }
   }
 
-  function beginWorld() {
+  function beginWorld(nightmare = false) {
     gl.useProgram(world);
-    gl.uniform3fv(fogColor, haze);
-    gl.uniform2f(fog, 12, 60);
+    gl.uniform3fv(fogColor, nightmare ? nightmareHaze : haze);
+    gl.uniform2f(fog, nightmare ? 13 : 12, nightmare ? 46 : 60);
   }
 
-  function drawSky(cameraBasis, scale) {
+  function drawSky(cameraBasis, scale, nightmare) {
     gl.depthMask(false);
     gl.useProgram(sky);
     if (position !== skyCorner) gl.disableVertexAttribArray(position);
@@ -1703,6 +1795,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     gl.uniform3fv(skyUp, cameraBasis.up);
     gl.uniform3fv(skyForward, cameraBasis.forward);
     gl.uniform2f(skySpread, aspect / scale, 1 / scale);
+    gl.uniform1f(skyNightmare, nightmare ? 1 : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (skyCorner !== position && skyCorner !== color) gl.disableVertexAttribArray(skyCorner);
     gl.depthMask(true);
@@ -1795,11 +1888,23 @@ export function createArenaRenderer(canvas, weapon, accent) {
     for (const pool of pools.values()) pool.count = 0;
     particleCount = 0;
     const { dummy, effects = [] } = frame;
+    const nightmare = frame.realm === 'nightmare';
     let queued = 0;
-    const strength = clamp(dummy.hit || 0, 0, 1);
+    const strength = dummy.visible === false ? 0 : clamp(dummy.hit || 0, 0, 1);
     if (strength > 0 && queueEffect({
       style: 'halo', x: dummy.x, y: dummy.y + .027, z: dummy.z, yaw: 0,
       radius: .42 + (1 - strength) * .49, life: strength, color: hit,
+    }, gentle)) queued++;
+    if (dummy.visible !== false && dummy.stunned) {
+      for (let i = 0; i < 12; i++) {
+        const angle = (gentle ? 0 : frame.now * 3) + i / 12 * TAU;
+        queueParticle(dummy.x + Math.cos(angle) * .36, dummy.y + 1.98 + .05 * (i % 2),
+          dummy.z + Math.sin(angle) * .36, dummy.suspended ? '#bd97f0' : '#fff2a6', .94, .093);
+      }
+    }
+    if (frame.mode === 'healing' && queueEffect({
+      style: 'halo', x: dummy.x, y: .028, z: dummy.z, yaw: 0,
+      radius: .53, life: .76, color: '#81d6b7',
     }, gentle)) queued++;
     for (let index = effects.length - 1; index >= 0; index--) {
       const effect = effects[index];
@@ -1809,11 +1914,19 @@ export function createArenaRenderer(canvas, weapon, accent) {
       else if (effect.kind === 'projectile' && effect.particleTrail) drawParticleTrail(effect, gentle, queueParticle);
       else if (queued < maxEffects && queueEffect(effect, gentle)) queued++;
     }
+    if (nightmare && !gentle) {
+      for (let i = 0; i < 52; i++) {
+        const drift = (seed(i, 6) + frame.now * (.11 + seed(i, 5) * .15)) % 1;
+        const x = (seed(i, 93) - .5) * 46 + Math.sin(frame.now * .8 + i) * .8;
+        const z = -11 + seed(i, 46) * 45;
+        queueParticle(x, .12 + drift * 6, z, i % 3 ? '#bd655c' : '#eb996d', Math.sin(drift * Math.PI) * .52, .08);
+      }
+    }
 
     gl.enable(gl.BLEND);
     gl.depthMask(false);
-    beginWorld();
-    drawMesh(shadowBuffer, multiply(worldCamera, transform(dummy.x, dummy.y, dummy.z, 0, 0)));
+    beginWorld(nightmare);
+    if (dummy.visible !== false) drawMesh(shadowBuffer, multiply(worldCamera, transform(dummy.x, .014, dummy.z, 0, 0)));
     if (showFighter) {
       const { x, z } = frame.player;
       drawMesh(shadowBuffer, multiply(worldCamera, transform(x, .008, z, 0, 0, .82)));
@@ -1821,7 +1934,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     if (queued) {
       gl.useProgram(effectsProgram);
       gl.uniformMatrix4fv(effectsMatrix, false, worldCamera);
-      gl.uniform3fv(effectsFogColor, haze);
+      gl.uniform3fv(effectsFogColor, nightmare ? nightmareHaze : haze);
       gl.uniform2f(effectsFog, 12, 47);
       for (const { mesh, values, count } of pools.values()) {
         if (!count) continue;
@@ -1878,7 +1991,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
   function cameraPose(frame, delta, gentle) {
     const third = frame.view === 'third';
     if (!third && !chaseLength) return { showFighter: false, weaponShift: 0 };
-    const offset = chaseOffset(frame.player, frame.dummy);
+    const offset = chaseOffset(frame.player, frame.dummy, frame.realm === 'nightmare');
     const goal = third ? offset.clearance : 0;
     if (gentle || frame.instantView) {
       chaseLength = goal;
@@ -1945,6 +2058,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     if (disposed || gl.isContextLost() || !resize()) return;
     const { player, dummy, swing, effects } = frame;
     const gentle = Boolean(reducedMotion?.matches);
+    const nightmare = frame.realm === 'nightmare';
     const time = performance.now();
     const delta = poseTime ? clamp((time - poseTime) / 1000, 0, .06) : .016;
     poseTime = time;
@@ -1953,8 +2067,9 @@ export function createArenaRenderer(canvas, weapon, accent) {
     const step = Math.sin(stepPhase) * stepWeight;
     const dip = (Math.cos(stepPhase * 2) * .5 - .5) * stepWeight;
     const landing = gentle ? 0 : clamp(player.landingStrength || 0, 0, 1);
-    if (!swing && !dummy.hit && !effects?.length) {
+    if (!swing && !dummy.hit && !effects?.length && (!nightmare || gentle)) {
       const pose = [player.x, player.y, player.z, player.yaw, player.pitch, dummy.x, dummy.y, dummy.z, chaseLength, step, dip,
+        nightmare, frame.mode, dummy.visible, dummy.stunned, dummy.suspended,
         player.groundY, player.crouch, plungePose, sprintFov, swayX, swayY, midairHand, landing, shot.weaponShift,
         frame.aimPoint?.x, frame.aimPoint?.y, frame.aimPoint?.z];
       if (restingPose && pose.every((value, index) => value === restingPose[index])) {
@@ -1981,14 +2096,15 @@ export function createArenaRenderer(canvas, weapon, accent) {
     }
     const worldCamera = multiply(projection, cameraBasis.matrix);
     gl.clear(gl.DEPTH_BUFFER_BIT);
-    beginWorld();
-    drawMesh(terrain, worldCamera);
+    beginWorld(nightmare);
+    const ground = nightmare ? (nightmareTerrain ||= meshBuffer(gl, nightmareMesh ||= new Float32Array(nightmareGround()))) : terrain;
+    drawMesh(ground, worldCamera);
 
     const recoil = clamp(dummy.hit || 0, 0, 1);
     const wave = !gentle && recoil ? Math.sin((frame.now || 0) * 19) : 0;
     const dummyModel = transform(dummy.x, dummy.y, dummy.z + recoil * .035, recoil * .045 * wave, gentle ? 0 : recoil * .065);
     hitTint[3] = recoil * (gentle ? .23 : .48);
-    drawMesh(dummyMesh, multiply(worldCamera, dummyModel), hitTint);
+    if (dummy.visible !== false) drawMesh(dummyMesh, multiply(worldCamera, dummyModel), frame.mode === 'healing' ? allyTint : hitTint);
     const move = weaponMoves[frame.swingStyle] || weaponMoves.sweep;
     const progress = 1 - clamp(swing || 0, 0, 1);
     const strike = (progress < .40 ? Math.sin(progress / .40 * Math.PI / 2) :
@@ -1996,7 +2112,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     const windup = progress < .40 && !gentle ? Math.sin(progress / .40 * Math.PI) * (1 - strike) : 0;
     const pace = step * (player.sprinting ? .72 : .51);
     if (shot.showFighter) drawFighter(player, worldCamera, pace, move, strike, windup);
-    drawSky(cameraBasis, cameraScale);
+    drawSky(cameraBasis, cameraScale, nightmare);
     drawSceneEffects(frame, worldCamera, gentle, shot.showFighter);
 
     // Render the held model in camera space, clear of world clipping.
@@ -2014,6 +2130,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     observer?.disconnect();
     latestFrame = undefined;
     for (const mesh of [terrain, dummyMesh, weaponMesh, shadowBuffer]) gl.deleteBuffer(mesh.buffer);
+    if (nightmareTerrain) gl.deleteBuffer(nightmareTerrain.buffer);
     for (const mesh of Object.values(fighterMeshes)) gl.deleteBuffer(mesh.buffer);
     for (const { mesh } of pools.values()) gl.deleteBuffer(mesh.buffer);
     if (instances) gl.deleteBuffer(instances);

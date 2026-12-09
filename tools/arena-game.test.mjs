@@ -64,11 +64,14 @@ test('zero-damage contact does not open the protection window', () => {
   assert.equal(world.frame.blocked, 0);
 });
 
-test('fast ground charges cannot cross a dummy between frames', () => {
+test('spell charges pass through the dummy while walking still stops at its body', () => {
   const world = trainingWorld([], [], { dash: 8 });
   world.use('l');
   world.advance(.22, idle);
-  assert.ok(world.frame.player.z < world.frame.dummy.z);
+  assert.ok(world.frame.player.z > world.frame.dummy.z);
+  assert.equal(world.frame.dummy.z, 3.1);
+  world.reset();
+  world.advance(2, { ...idle, forward: 1 });
   assert.ok(world.frame.dummy.z - world.frame.player.z >= .67);
 });
 
@@ -558,4 +561,102 @@ test('Kaelic can cast the enhanced attack with the grounded crossing wave and li
   assert.ok(world.frame.dummy.z > 3.4);
   assert.equal(world.frame.totalDamage, 0);
   assert.equal(world.frame.playerStatus, '신속 IV');
+});
+
+test('Ceris suspends a lifted target for two seconds and gravity resumes afterward', () => {
+  const world = classWorld('세리스');
+  world.use('ss');
+  world.advance(.34, idle);
+  assert.ok(world.frame.dummy.y > 2);
+  assert.equal(world.frame.dummy.suspended, false);
+  world.advance(.01, idle);
+  const heldAt = world.frame.dummy.y;
+  assert.equal(world.frame.dummy.suspended, true);
+  assert.equal(world.frame.dummy.stunned, true);
+  assert.match(world.frame.status, /저주.*기절.*침묵/);
+  world.advance(1.99, idle);
+  assert.equal(world.frame.dummy.y, heldAt);
+  world.advance(.8, idle);
+  assert.equal(world.frame.dummy.y, 0);
+  assert.equal(world.frame.dummy.stunned, false);
+  assert.equal(world.frame.status, '저주');
+});
+
+test('Ceris uses different casts and native healing amounts in recovery mode', () => {
+  const world = classWorld('세리스');
+  world.use('mode');
+  assert.equal(world.frame.mode, 'healing');
+  assert.equal(world.frame.dummy.hp, 40000);
+  world.use('sl');
+  world.use('l');
+  world.advance(.55, idle);
+  assert.equal(world.frame.dummy.hp, 41000);
+  assert.equal(world.frame.playerHealth, 70500);
+  world.look(0, -.34);
+  world.use('r');
+  world.advance(.5, idle);
+  assert.equal(world.frame.dummy.hp, 51000);
+  world.use('ss');
+  world.advance(3.01, idle);
+  assert.equal(world.frame.playerHealth, 90500);
+  assert.equal(world.frame.totalDamage, 0);
+  world.use('mode');
+  assert.equal(world.frame.mode, 'combat');
+  assert.equal(world.frame.dummy.hp, 100000);
+});
+
+test('Naeling moves on the third regular left-click stage only', () => {
+  const world = classWorld('네일링');
+  const start = world.frame.player.z;
+  for (let index = 0; index < 2; index++) {
+    world.use('l');
+    world.advance(.71, idle);
+    assert.equal(world.frame.player.z, start);
+  }
+  world.use('l');
+  world.advance(.1, idle);
+  assert.ok(world.frame.player.z > start + .2);
+});
+
+test('Sephir weapon contact pulls without dragging a stationary player', () => {
+  const world = classWorld('세피르');
+  world.use('r');
+  world.advance(.66, idle);
+  assert.ok(world.frame.dummy.z < 1);
+  world.advance(1.8, idle);
+  assert.equal(world.frame.player.z, -1.5);
+  assert.equal(world.frame.totalDamage, 1000);
+});
+
+test('Herman charges and spends nightmare stacks, then transports the player and struck dummy', () => {
+  const world = classWorld('헤르만');
+  for (let stack = 1; stack <= 3; stack++) {
+    world.use('r');
+    assert.equal(world.frame.nightmareStacks, stack);
+    world.advance(1.01, idle);
+  }
+  world.use('r');
+  assert.equal(world.frame.nightmareStacks, 0);
+  world.advance(.22, idle);
+  assert.ok(world.frame.player.z > -1.5);
+  world.reset();
+  world.use('sr');
+  world.advance(1.99, idle);
+  assert.equal(world.frame.realm, 'courtyard');
+  world.advance(.01, idle);
+  assert.equal(world.frame.realm, 'nightmare');
+  assert.equal(world.frame.dummy.visible, true);
+  assert.equal(world.frame.dummy.z, 5);
+  assert.equal(world.frame.nightmareStacks, 3);
+  assert.equal(world.frame.totalDamage, 20000);
+  assert.match(world.frame.status, /악몽.*침묵/);
+  world.advance(8, idle);
+  assert.equal(world.frame.realm, 'courtyard');
+  assert.equal(world.frame.player.z, -1.5);
+  assert.equal(world.frame.dummy.z, 3.1);
+  assert.equal(world.frame.nightmareStacks, 3);
+  world.use('ss');
+  world.advance(2, idle);
+  assert.equal(world.frame.realm, 'nightmare');
+  assert.equal(world.frame.dummy.visible, false);
 });

@@ -4,12 +4,16 @@ const controlLabels = { l: '좌클릭', r: '우클릭', ss: '쉬쉬', sl: '쉬�
 
 export function openTrainingArena({ name, color, model, slots, meleeProfile, createArenaWorld, createArenaRenderer, bindArenaControls, hasArenaDamage, arenaMovementSounds, createArenaAudio, siteAudio, onClose, escape }) {
   const dialog = document.createElement('dialog');
+  const hasHealing = slots.some(slot => slot.spell?.healMode);
+  const hasNightmare = slots.some(slot => slot.spell?.nightmareCharge);
+  const energyLimit = slots.find(slot => slot.spell?.energyLimit)?.spell.energyLimit;
   dialog.className = 'arena-dialog';
   dialog.setAttribute('aria-labelledby', 'arena-title');
   dialog.innerHTML = `
     <header class="arena-header">
       <div class="arena-header-title"><h2 id="arena-title">베르디아 수련장</h2><strong>${escape(name)}</strong></div>
       <div class="arena-header-actions">
+        ${hasHealing ? '<button type="button" data-arena-input="mode" data-arena-mode aria-pressed="false" title="Q로 모드 전환">전투 모드 · Q</button>' : ''}
         <button type="button" data-arena-input="view" data-arena-view aria-label="시점 변경" aria-pressed="false" title="F5 또는 V로 시점 변경">1인칭</button>
         <button type="button" data-arena-input="pause" data-arena-pause hidden>멈춤</button>
         <button type="button" data-arena-reset title="T로도 초기화할 수 있어요">초기화</button>
@@ -23,7 +27,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
       <div class="arena-warp-shade" aria-hidden="true"></div>
       <div class="arena-hud" aria-hidden="true">
         <div class="arena-target">
-          <span>훈련 허수아비</span><strong data-arena-hp></strong>
+          <span data-arena-target-label>훈련 허수아비</span><strong data-arena-hp></strong>
           <progress aria-label="허수아비 체력" data-arena-health></progress>
           <span class="arena-protection" data-arena-protection hidden></span>
           <span class="arena-target-status" data-arena-state hidden></span>
@@ -32,7 +36,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
           </div>
         </div>
         <div class="arena-score">
-          <span>누적 기본 피해</span><strong data-arena-damage>0</strong>
+          <span data-arena-score-label>누적 기본 피해</span><strong data-arena-damage>0</strong>
           <small data-arena-strikes>0회 적중</small>
         </div>
       </div>
@@ -95,6 +99,10 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
   const hpLabel = dialog.querySelector('[data-arena-hp]');
   const health = dialog.querySelector('[data-arena-health]');
   const targetState = dialog.querySelector('[data-arena-state]');
+  const targetPanel = dialog.querySelector('.arena-target');
+  const targetLabel = dialog.querySelector('[data-arena-target-label]');
+  const scoreLabel = dialog.querySelector('[data-arena-score-label]');
+  const modeButton = dialog.querySelector('[data-arena-mode]');
   const protectionLabel = dialog.querySelector('[data-arena-protection]');
   const meleeLabel = dialog.querySelector('[data-arena-melee-state]');
   const meleeCharge = dialog.querySelector('[data-arena-melee-charge]');
@@ -188,6 +196,20 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
       say('영혼이 원래 자리로 돌아왔어요.');
     } else if (event.type === 'cooldown') {
       say(`${event.name} · ${display(Math.ceil(event.remaining * 100) / 100)}초 뒤 사용 가능`);
+    } else if (event.type === 'heal') {
+      say([event.name, event.ally ? `아군 +${display(event.ally)}` : '', event.self ? `자신 +${display(event.self)}` : ''].filter(Boolean).join(' · '));
+    } else if (event.type === 'mode') {
+      say(event.mode === 'healing' ? '회복 모드 · 아군 허수아비를 치료하세요.' : '전투 모드');
+    } else if (event.type === 'mode-unavailable') {
+      say('회복 모드에서는 이 스킬을 사용할 수 없어요.');
+    } else if (event.type === 'energy-needed') {
+      say(`${event.name} · 생명의 기운 ${event.amount} 필요`);
+    } else if (event.type === 'buff-unavailable') {
+      say(`${event.name} · 다른 강화가 끝난 뒤 사용할 수 있어요.`);
+    } else if (event.type === 'realm') {
+      warp = undefined;
+      shade.style.opacity = '';
+      say(event.realm === 'nightmare' ? '악몽에 진입했어요.' : '수련장으로 돌아왔어요.');
     } else if (event.type === 'restored') {
       say('허수아비가 다시 준비됐어요.');
     } else if (event.type === 'warp' && !reduceMotion.matches) {
@@ -198,15 +220,29 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
 
   function drawHud() {
     const { dummy, melee, player, totalDamage, strikes, blocked, protection, now, status: targetStatus, playerStatus, marks } = world.frame;
+    const healing = world.frame.mode === 'healing';
+    const nightmare = world.frame.realm === 'nightmare';
+    dialog.toggleAttribute('data-nightmare', nightmare);
+    if (modeButton) {
+      modeButton.setAttribute('aria-pressed', String(healing));
+      setText(modeButton, healing ? '회복 모드 · Q' : '전투 모드 · Q');
+    }
+    targetPanel.toggleAttribute('hidden', dummy.visible === false && !hasNightmare);
+    setText(targetLabel, dummy.visible === false ? '다른 공간에 있는 허수아비' : healing ? '아군 허수아비' : '훈련 허수아비');
     setText(hpLabel, `${display(dummy.hp)} / ${display(dummy.maxHp)}`);
     if (health.max !== dummy.maxHp) health.max = dummy.maxHp;
     if (health.value !== dummy.hp) health.value = dummy.hp;
-    setText(damageLabel, display(totalDamage));
-    setText(strikesLabel, `${strikes}회 적중${melee.hits ? ` · 평타 ${melee.hits}회` : ''}${blocked ? ` · ${blocked}회 차단` : ''}`);
+    setText(scoreLabel, healing ? '누적 회복' : '누적 기본 피해');
+    setText(damageLabel, display(healing ? world.frame.healing : totalDamage));
+    setText(strikesLabel, healing ? `내 체력 ${display(world.frame.playerHealth / 1000)}%` :
+      `${strikes}회 적중${melee.hits ? ` · 평타 ${melee.hits}회` : ''}${blocked ? ` · ${blocked}회 차단` : ''}`);
     const protectedNow = dummy.hp > 0 && protection > 0;
     setText(protectionLabel, protectedNow ? `피격 보호 ${protection}틱` : '');
     protectionLabel.toggleAttribute('hidden', !protectedNow);
     const summary = [dummy.hp ? targetStatus : '재정비 중', marks && `영혼 표식 ${marks}/5`,
+      energyLimit && `생명의 기운 ${world.frame.energy}/${energyLimit}`,
+      hasNightmare && `악몽 ${world.frame.nightmareStacks}/3`,
+      nightmare && `귀환까지 ${Math.ceil(world.frame.nightmareRemaining)}초`,
       playerStatus && `내 상태 ${playerStatus}`].filter(Boolean).join(' · ');
     setText(targetState, summary);
     targetState.toggleAttribute('hidden', !summary);
@@ -221,7 +257,9 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
       melee.strength >= .99 ? '평타 준비' : `평타 충전 ${Math.round(charge * 100)}%`);
     for (const { slot, element, state, damage } of skillRows) {
       const remaining = world.cooldown(slot.input);
-      const next = remaining > 0 ? `${display(Math.ceil(remaining * 100) / 100)}초` : damage ? '준비' : '동작';
+      const disabled = healing && !slot.spell?.healMode;
+      const next = disabled ? '회복 모드에서 잠김' : remaining > 0 ? `${display(Math.ceil(remaining * 100) / 100)}초` : healing || damage ? '준비' : '동작';
+      element.toggleAttribute('data-unavailable', disabled);
       element.toggleAttribute('data-cooling', remaining > 0);
       element.toggleAttribute('data-recent-cast', now < castUntil && castInput === slot.input);
       setText(state, next);
@@ -337,6 +375,11 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
         world.use(input);
       },
       onPause: () => setControl('paused'), onReset: resetWorld, onView: changeView, onStatus: setControl,
+      onMode: hasHealing ? () => {
+        world.use('mode');
+        drawHud();
+        if (!active) renderer.draw(world.frame);
+      } : undefined,
     });
     dialog.showModal();
     start.focus();

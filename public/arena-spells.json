@@ -641,29 +641,25 @@
       "hits": [
         {
           "shape": "projectile",
-          "damage": 0,
-          "range": 15,
           "speed": 40,
+          "range": 15,
           "radius": 4,
           "verticalRadius": 4,
-          "delay": 0,
-          "forwardOffset": 0,
-          "yawOffset": 0,
-          "verticalOffset": 0,
+          "damage": 0,
           "originHeight": 1,
+          "visual": false,
           "soundOnly": true,
-          "hitEntities": true,
-          "pierce": false,
           "vanillaParticle": {
             "name": "reddust",
-            "color": "#F58181",
-            "count": 12,
-            "horizontal": 0.45,
-            "vertical": 0.35,
-            "speed": 0.03
+            "color": "#f58181",
+            "count": 16,
+            "horizontal": 0.22,
+            "vertical": 0.2,
+            "speed": 0.001
           },
           "landing": {
             "impact": true,
+            "atTarget": true,
             "hits": [
               {
                 "shape": "area",
@@ -671,15 +667,43 @@
                 "radius": 3,
                 "verticalRadius": 2,
                 "areaBox": true,
+                "originHeight": 0,
                 "damage": 0,
                 "delay": 0,
-                "visual": true
+                "visual": false,
+                "center": "field"
+              }
+            ],
+            "particles": [
+              {
+                "duration": 420,
+                "delay": 0,
+                "vanillaParticle": {
+                  "name": "reddust",
+                  "color": "#fc5f5f",
+                  "count": 35,
+                  "horizontal": 1.2,
+                  "vertical": 0.8,
+                  "speed": 0.04
+                }
+              },
+              {
+                "duration": 340,
+                "delay": 0,
+                "vanillaParticle": {
+                  "name": "spell_instant",
+                  "color": "#fff0f1",
+                  "count": 10,
+                  "horizontal": 0.6,
+                  "vertical": 0.6,
+                  "speed": 0.04
+                }
               }
             ]
           }
         }
       ],
-      "notes": "전방 최대 15블록에 마법탄을 발사합니다. 착탄한 지점에 반경 3블록 폭발이 생깁니다. 원본 좌클릭 기본 피해는 0입니다."
+      "notes": "별빛을 직선으로 발사하고, 적이나 블록에 닿거나 사거리가 끝나면 그 위치에서 별빛 파티클이 퍼집니다. 첨부된 에티델 좌클릭의 기본 피해는 0입니다."
     },
     "r": {
       "hits": [
@@ -1087,7 +1111,11 @@
           "range": 6,
           "delay": 0,
           "radius": 6,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.9
+          }
         },
         {
           "shape": "area",
@@ -1103,7 +1131,15 @@
           "range": 6,
           "delay": 600,
           "radius": 6,
-          "verticalRadius": 6
+          "verticalRadius": 6,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": -1.0
+          },
+          "status": {
+            "label": "둔화 II",
+            "ms": 1000
+          }
         }
       ],
       "notes": "메이스로 적을 먼저 세 번 공격하고 0.6초에 올라갔다가 1.35초에 내리꽂힙니다. 착지 순간 반경 8블록 안의 적에게 피해를 주고 1초 동안 기절시킵니다.",
@@ -1467,7 +1503,11 @@
           "range": 6,
           "delay": 200,
           "radius": 6,
-          "verticalRadius": 3
+          "verticalRadius": 3,
+          "onHitForce": {
+            "horizontal": -0.6,
+            "vertical": 0.4
+          }
         },
         {
           "shape": "area",
@@ -1475,7 +1515,11 @@
           "range": 6,
           "delay": 1200,
           "radius": 6,
-          "verticalRadius": 3
+          "verticalRadius": 3,
+          "onHitForce": {
+            "horizontal": -0.6,
+            "vertical": 0.4
+          }
         },
         {
           "shape": "area",
@@ -1483,7 +1527,11 @@
           "range": 6,
           "delay": 2200,
           "radius": 6,
-          "verticalRadius": 3
+          "verticalRadius": 3,
+          "onHitForce": {
+            "horizontal": -0.6,
+            "vertical": 0.4
+          }
         },
         {
           "shape": "area",
@@ -1491,7 +1539,11 @@
           "range": 6,
           "delay": 3200,
           "radius": 6,
-          "verticalRadius": 3
+          "verticalRadius": 3,
+          "onHitForce": {
+            "horizontal": -0.6,
+            "vertical": 0.4
+          }
         },
         {
           "shape": "area",
@@ -1499,7 +1551,11 @@
           "range": 6,
           "delay": 4200,
           "radius": 6,
-          "verticalRadius": 3
+          "verticalRadius": 3,
+          "onHitForce": {
+            "horizontal": -0.6,
+            "vertical": 0.4
+          }
         },
         {
           "shape": "area",
@@ -1507,7 +1563,11 @@
           "range": 6,
           "delay": 5200,
           "radius": 6,
-          "verticalRadius": 3
+          "verticalRadius": 3,
+          "onHitForce": {
+            "horizontal": -0.6,
+            "vertical": 0.4
+          }
         }
       ],
       "notes": "5초 동안 신속을 얻습니다. 수평 반경 6블록 안의 적에게 1초 간격으로 6차례 피해를 주며 끌어당겨 띄웁니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
@@ -1686,13 +1746,7 @@
           "visual": false
         }
       ],
-      "motion": [
-        {
-          "delay": 0,
-          "forwardVelocity": 2.5,
-          "upwardVelocity": -0.1
-        }
-      ],
+      "motion": [],
       "particles": [
         {
           "pattern": "naeling-thrust",
@@ -1744,13 +1798,7 @@
               "visual": false
             }
           ],
-          "motion": [
-            {
-              "delay": 0,
-              "forwardVelocity": 2.5,
-              "upwardVelocity": -0.1
-            }
-          ],
+          "motion": [],
           "particles": [
             {
               "pattern": "naeling-thrust",
@@ -1836,6 +1884,13 @@
               "sound": "entity.wither.shoot",
               "pitch": 1.3,
               "volume": 0.8
+            }
+          ],
+          "motion": [
+            {
+              "delay": 0,
+              "forwardVelocity": 2.5,
+              "upwardVelocity": -0.1
             }
           ]
         }
@@ -1985,7 +2040,7 @@
           }
         ]
       },
-      "notes": "돌진 찌르기 → 오른쪽 검격 → 왼쪽 검격을 이어갑니다. 우클릭 강화 중에는 바라보는 방향으로 돌진하고 네 번의 범위 검격을 가합니다."
+      "notes": "좌클릭은 찌르기, 오른쪽 검격, 왼쪽 검격으로 이어집니다. 기본 연계의 도약은 세 번째 타격에서 발동합니다. 우클릭으로 강화하면 별도의 방향 돌진과 네 번의 검격이 발동합니다."
     },
     "r": {
       "hits": [],
@@ -3467,7 +3522,8 @@
                 "speed": 0.01
               }
             }
-          ]
+          ],
+          "energyDelta": 2
         },
         {
           "hits": [
@@ -3481,7 +3537,8 @@
             }
           ]
         }
-      ]
+      ],
+      "energyLimit": 30
     },
     "r": {
       "hits": [
@@ -3665,7 +3722,8 @@
           "liveAim": true
         }
       ],
-      "notes": "주변 8블록에 피해를 주고 적을 밀어냅니다. 잠시 뒤 맞은 플레이어에게 기절을 걸면서 네 방향으로 투사체를 발사합니다."
+      "notes": "주변 8블록에 피해를 주고 적을 밀어냅니다. 잠시 뒤 맞은 플레이어에게 기절을 걸면서 네 방향으로 투사체를 발사합니다.",
+      "energyDelta": -5
     },
     "ss": {
       "hits": [
@@ -3684,11 +3742,167 @@
           }
         }
       ],
-      "notes": "생명의 기운을 최대치인 30까지 채우고 주변 8블록 안의 적을 밀어 올립니다."
+      "notes": "생명의 기운을 최대치인 30까지 채우고 주변 8블록 안의 적을 밀어 올립니다.",
+      "energyDelta": 30
     },
     "sl": {
-      "hits": [],
-      "notes": "지면을 따라 검격을 보냅니다. 검격이 지나가는 곳에 후속 범위 공격이 일어나 적에게 피해를 주고 2초간 둔화를 겁니다."
+      "hits": [
+        {
+          "shape": "projectile",
+          "speed": 60,
+          "range": 21,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "damage": 0,
+          "originHeight": 1.2,
+          "visual": false,
+          "forwardOffset": 1,
+          "pierce": true,
+          "soundOnly": true,
+          "vanillaParticle": {
+            "name": "happyvillager",
+            "color": "#91bb62",
+            "count": 7,
+            "horizontal": 0.22,
+            "vertical": 0.2,
+            "speed": 0
+          },
+          "flight": {
+            "interval": 100,
+            "delay": 100,
+            "hits": [
+              {
+                "shape": "area",
+                "range": 0,
+                "damage": 0,
+                "visual": false,
+                "effectParticles": [
+                  {
+                    "duration": 500,
+                    "delay": 500,
+                    "vanillaParticle": {
+                      "name": "blockcrack_17_0",
+                      "color": "#63523a",
+                      "count": 28,
+                      "horizontal": 1.2,
+                      "vertical": 0.95,
+                      "speed": 0.04
+                    },
+                    "height": 0.6
+                  },
+                  {
+                    "duration": 540,
+                    "delay": 650,
+                    "vanillaParticle": {
+                      "name": "blockcrack_18_0",
+                      "color": "#74a44c",
+                      "count": 28,
+                      "horizontal": 1.15,
+                      "vertical": 0.85,
+                      "speed": 0.04
+                    },
+                    "height": 1.2
+                  }
+                ]
+              },
+              {
+                "shape": "area",
+                "center": "field",
+                "range": 6,
+                "radius": 6,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "damage": 10000,
+                "delay": 800,
+                "visual": false,
+                "status": {
+                  "label": "둔화 III",
+                  "ms": 2000
+                }
+              }
+            ]
+          },
+          "landing": {
+            "impact": true,
+            "onPierce": true,
+            "hits": [
+              {
+                "shape": "area",
+                "center": "field",
+                "range": 6,
+                "radius": 6,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "damage": 10000,
+                "delay": 800,
+                "visual": false,
+                "status": {
+                  "label": "둔화 III",
+                  "ms": 2000
+                }
+              }
+            ],
+            "particles": [
+              {
+                "duration": 500,
+                "delay": 500,
+                "vanillaParticle": {
+                  "name": "blockcrack_17_0",
+                  "color": "#63523a",
+                  "count": 28,
+                  "horizontal": 1.2,
+                  "vertical": 0.95,
+                  "speed": 0.04
+                },
+                "height": 0.6
+              },
+              {
+                "duration": 540,
+                "delay": 650,
+                "vanillaParticle": {
+                  "name": "blockcrack_18_0",
+                  "color": "#74a44c",
+                  "count": 28,
+                  "horizontal": 1.15,
+                  "vertical": 0.85,
+                  "speed": 0.04
+                },
+                "height": 1.2
+              }
+            ]
+          }
+        }
+      ],
+      "energyDelta": -15,
+      "particles": [
+        {
+          "duration": 480,
+          "delay": 0,
+          "vanillaParticle": {
+            "name": "blockcrack_17_0",
+            "color": "#675439",
+            "count": 42,
+            "horizontal": 1.6,
+            "vertical": 0.38,
+            "speed": 0.04
+          },
+          "height": 0.5
+        },
+        {
+          "duration": 460,
+          "delay": 0,
+          "vanillaParticle": {
+            "name": "blockcrack_18_0",
+            "color": "#8bbd51",
+            "count": 22,
+            "horizontal": 0.85,
+            "vertical": 0.46,
+            "speed": 0.04
+          },
+          "height": 0.65
+        }
+      ],
+      "notes": "생명의 기운 15를 써서 전방으로 지면 균열을 보냅니다. 지나간 위치에서 대지가 솟아 주변을 공격하고 2초간 둔화 III을 겁니다."
     },
     "sr": {
       "hits": [
@@ -3757,7 +3971,8 @@
           "center": "field"
         }
       ],
-      "notes": "자신의 위치에 기운을 모은 뒤 수평 반경 12블록에 폭발 공격을 반복합니다."
+      "notes": "자신의 위치에 기운을 모은 뒤 수평 반경 12블록에 폭발 공격을 반복합니다.",
+      "energyDelta": -30
     }
   },
   "classes:드레파논": {
@@ -4413,6 +4628,36 @@
           "delay": 500,
           "radius": 8,
           "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "range": 8,
+          "radius": 8,
+          "verticalRadius": 5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 0,
+          "onHitForce": {
+            "horizontal": -1.5,
+            "vertical": 0.4
+          },
+          "followUp": {
+            "hits": [
+              {
+                "targetFromHit": -1,
+                "delay": 500,
+                "damage": 0,
+                "visual": false,
+                "status": {
+                  "label": "기절",
+                  "ms": 1000,
+                  "stun": true
+                }
+              }
+            ]
+          }
         }
       ],
       "notes": "수평 반경 8블록, 높이 방향 5블록 안의 적을 끌어당기면서 띄웁니다. 범위 피해와 0.5초 기절 효과를 함께 줍니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
@@ -4443,7 +4688,11 @@
           "range": 8,
           "delay": 500,
           "radius": 8,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "onHitForce": {
+            "horizontal": -1.5,
+            "vertical": 0.4
+          }
         },
         {
           "shape": "area",
@@ -4459,7 +4708,11 @@
           "range": 8,
           "delay": 1500,
           "radius": 8,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "onHitForce": {
+            "horizontal": -1.5,
+            "vertical": 0.4
+          }
         },
         {
           "shape": "area",
@@ -4744,7 +4997,11 @@
           "range": 7,
           "delay": 0,
           "radius": 7,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.8
+          }
         },
         {
           "shape": "area",
@@ -4752,7 +5009,11 @@
           "range": 7,
           "delay": 750,
           "radius": 7,
-          "verticalRadius": 6
+          "verticalRadius": 6,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": -2.0
+          }
         },
         {
           "shape": "area",
@@ -4761,6 +5022,22 @@
           "delay": 2000,
           "radius": 8,
           "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "range": 7,
+          "radius": 7,
+          "verticalRadius": 6,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 900,
+          "status": {
+            "label": "기절",
+            "ms": 1000,
+            "stun": true
+          }
         }
       ],
       "notes": "두 차례 공격 뒤 0.9초에 도약하고 1.65초에 내려찍습니다. 마지막 공격은 시전 2초 뒤에 발동합니다.",
@@ -5161,7 +5438,87 @@
           }
         }
       ],
-      "notes": "전방 12블록까지 투사체를 보냅니다. 투사체에서 이어지는 유도탄은 최대 3블록을 날아갑니다."
+      "notes": "전방 12블록까지 투사체를 보냅니다. 투사체에서 이어지는 유도탄은 최대 3블록을 날아갑니다.",
+      "healMode": {
+        "hits": [
+          {
+            "shape": "projectile",
+            "speed": 20,
+            "range": 10,
+            "radius": 3,
+            "verticalRadius": 1,
+            "damage": 0,
+            "originHeight": 0.8,
+            "visual": false,
+            "pierce": true,
+            "soundOnly": true,
+            "vanillaParticle": {
+              "name": "reddust",
+              "color": "#8ddfff",
+              "count": 10,
+              "horizontal": 0.19,
+              "vertical": 0.17,
+              "speed": 0.002
+            },
+            "landing": {
+              "impact": true,
+              "onPierce": true,
+              "contactOnly": false,
+              "hits": [
+                {
+                  "shape": "area",
+                  "range": 6,
+                  "radius": 6,
+                  "verticalRadius": 4,
+                  "areaBox": true,
+                  "originHeight": 0,
+                  "damage": 0,
+                  "delay": 0,
+                  "visual": false,
+                  "center": "field",
+                  "launchAtTarget": {
+                    "shape": "projectile",
+                    "speed": 10,
+                    "range": 3,
+                    "radius": 1.2,
+                    "verticalRadius": 1.5,
+                    "damage": 0,
+                    "visual": false,
+                    "homing": true,
+                    "healPercent": 1,
+                    "healSelfPercent": 0.5,
+                    "vanillaParticle": {
+                      "name": "reddust",
+                      "color": "#6de1ff",
+                      "count": 13,
+                      "horizontal": 0.2,
+                      "vertical": 0.17,
+                      "speed": 0.025
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "cooldown": 0.6,
+        "sounds": [
+          {
+            "sound": "entity.generic.explode",
+            "pitch": 1,
+            "volume": 1,
+            "delay": 0,
+            "phase": "cast"
+          },
+          {
+            "sound": "block.glass.break",
+            "pitch": 0,
+            "volume": 1,
+            "delay": 0,
+            "phase": "cast"
+          }
+        ]
+      }
     },
     "r": {
       "groundTarget": {
@@ -5198,7 +5555,72 @@
           }
         }
       ],
-      "notes": "조준한 지점에 마법을 새깁니다. 0.5초 뒤 반경 6블록에 피해를 주고 2초 동안 구속 V를 겁니다."
+      "notes": "조준한 지점에 마법을 새깁니다. 0.5초 뒤 반경 6블록에 피해를 주고 2초 동안 구속 V를 겁니다.",
+      "healMode": {
+        "hits": [
+          {
+            "shape": "area",
+            "range": 6,
+            "radius": 6,
+            "verticalRadius": 6,
+            "areaBox": true,
+            "originHeight": 0,
+            "damage": 0,
+            "delay": 500,
+            "visual": false,
+            "center": "field",
+            "healPercent": 10
+          }
+        ],
+        "groundTarget": {
+          "range": 30
+        },
+        "cooldown": 12,
+        "particles": [
+          {
+            "duration": 500,
+            "delay": 0,
+            "vanillaParticle": {
+              "name": "reddust",
+              "color": "#7bcfff",
+              "count": 24,
+              "horizontal": 0.7,
+              "vertical": 0.13,
+              "speed": 0.04
+            },
+            "center": "field"
+          },
+          {
+            "duration": 670,
+            "delay": 500,
+            "vanillaParticle": {
+              "name": "happyVillager",
+              "color": "#a5f3d7",
+              "count": 64,
+              "horizontal": 2.8,
+              "vertical": 0.4,
+              "speed": 0.04
+            },
+            "center": "field"
+          }
+        ],
+        "sounds": [
+          {
+            "sound": "entity.enderdragon.flap",
+            "pitch": 1.5,
+            "volume": 1,
+            "delay": 0,
+            "phase": "cast"
+          },
+          {
+            "sound": "entity.player.levelup",
+            "pitch": 2,
+            "volume": 1,
+            "delay": 500,
+            "phase": "cast"
+          }
+        ]
+      }
     },
     "ss": {
       "requireTarget": true,
@@ -5206,9 +5628,13 @@
       "hits": [
         {
           "shape": "target",
-          "damage": 0,
           "range": 30,
-          "delay": 0,
+          "damage": 0,
+          "visual": false,
+          "onHitForce": {
+            "horizontal": 0,
+            "vertical": 0.7
+          },
           "mark": {
             "name": "ceris-curse",
             "ms": 10000
@@ -5217,26 +5643,553 @@
             "label": "저주",
             "ms": 10000
           },
-          "onHitForce": {
-            "horizontal": 0,
-            "vertical": 0.7
-          }
+          "onHitParticles": [
+            {
+              "duration": 520,
+              "delay": 0,
+              "vanillaParticle": {
+                "name": "witchMagic",
+                "color": "#9e60dd",
+                "count": 22,
+                "horizontal": 0.55,
+                "vertical": 0.7,
+                "speed": 0.04
+              },
+              "height": 0.85
+            }
+          ]
         },
         {
           "targetFromHit": 0,
-          "damage": 0,
           "delay": 350,
+          "damage": 0,
           "status": {
             "label": "기절 · 침묵",
-            "ms": 2000
+            "ms": 2000,
+            "stun": true,
+            "suspend": true
+          },
+          "onHitParticles": [
+            {
+              "duration": 2000,
+              "delay": 0,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#b292e0",
+                "count": 19,
+                "horizontal": 0.45,
+                "vertical": 0.35,
+                "speed": 0.04
+              },
+              "height": 1.1
+            }
+          ]
+        }
+      ],
+      "healMode": {
+        "hits": [
+          {
+            "shape": "self",
+            "healSelfPercent": 5,
+            "damage": 0,
+            "repeat": {
+              "count": 4,
+              "interval": 1000
+            }
+          }
+        ],
+        "requireTarget": false,
+        "targetRange": 0,
+        "cooldown": 50,
+        "particles": [
+          {
+            "duration": 570,
+            "delay": 0,
+            "vanillaParticle": {
+              "name": "happyvillager",
+              "color": "#9cfdc1",
+              "count": 16,
+              "horizontal": 0.3,
+              "vertical": 0.3,
+              "speed": 0.04
+            },
+            "height": 1,
+            "repeat": {
+              "count": 4,
+              "interval": 1000
+            }
+          }
+        ],
+        "sounds": []
+      },
+      "notes": "조준한 적을 즉시 띄워 저주를 겁니다. 7틱 뒤 2초 동안 공중에 멈춰 기절·침묵 상태가 되고, 풀리면 중력으로 내려옵니다. 회복 모드에서는 자신의 체력을 네 차례 회복합니다."
+    },
+    "sl": {
+      "hits": [
+        {
+          "shape": "projectile",
+          "speed": 30,
+          "range": 20,
+          "radius": 3,
+          "verticalRadius": 3,
+          "damage": 0,
+          "originHeight": 4,
+          "visual": false,
+          "forwardOffset": 3,
+          "yawOffset": 0,
+          "delay": 1000,
+          "center": "cast",
+          "pierce": true,
+          "soundOnly": true,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#c287ff",
+            "count": 15,
+            "horizontal": 0.3,
+            "vertical": 0.3,
+            "speed": 0.001
+          },
+          "landing": {
+            "onPierce": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "range": 10,
+                "radius": 10,
+                "verticalRadius": 5,
+                "areaBox": true,
+                "originHeight": 0,
+                "damage": 0,
+                "delay": 0,
+                "visual": false,
+                "center": "field",
+                "launchAtTarget": {
+                  "shape": "projectile",
+                  "speed": 15,
+                  "range": 20,
+                  "radius": 1.3,
+                  "verticalRadius": 1.3,
+                  "damage": 15000,
+                  "visual": false,
+                  "homing": true,
+                  "vanillaParticle": {
+                    "name": "witchMagic",
+                    "color": "#d37dff",
+                    "count": 12,
+                    "horizontal": 0.2,
+                    "vertical": 0.17,
+                    "speed": 0.04
+                  },
+                  "mark": {
+                    "name": "ceris-curse",
+                    "ms": 10000,
+                    "label": "저주"
+                  },
+                  "status": {
+                    "label": "침묵",
+                    "ms": 2000
+                  },
+                  "onHitParticles": [
+                    {
+                      "duration": 770,
+                      "delay": 0,
+                      "vanillaParticle": {
+                        "name": "reddust",
+                        "color": "#663f8d",
+                        "count": 32,
+                        "horizontal": 0.75,
+                        "vertical": 0.2,
+                        "speed": 0.04
+                      },
+                      "height": 1.3
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "shape": "projectile",
+          "speed": 30,
+          "range": 20,
+          "radius": 3,
+          "verticalRadius": 3,
+          "damage": 0,
+          "originHeight": 2.5,
+          "visual": false,
+          "forwardOffset": 3,
+          "yawOffset": -35,
+          "delay": 1000,
+          "center": "cast",
+          "pierce": true,
+          "soundOnly": true,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#c287ff",
+            "count": 15,
+            "horizontal": 0.3,
+            "vertical": 0.3,
+            "speed": 0.001
+          },
+          "landing": {
+            "onPierce": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "range": 10,
+                "radius": 10,
+                "verticalRadius": 5,
+                "areaBox": true,
+                "originHeight": 0,
+                "damage": 0,
+                "delay": 0,
+                "visual": false,
+                "center": "field",
+                "launchAtTarget": {
+                  "shape": "projectile",
+                  "speed": 15,
+                  "range": 20,
+                  "radius": 1.3,
+                  "verticalRadius": 1.3,
+                  "damage": 15000,
+                  "visual": false,
+                  "homing": true,
+                  "vanillaParticle": {
+                    "name": "witchMagic",
+                    "color": "#d37dff",
+                    "count": 12,
+                    "horizontal": 0.2,
+                    "vertical": 0.17,
+                    "speed": 0.04
+                  },
+                  "mark": {
+                    "name": "ceris-curse",
+                    "ms": 10000,
+                    "label": "저주"
+                  },
+                  "status": {
+                    "label": "침묵",
+                    "ms": 2000
+                  },
+                  "onHitParticles": [
+                    {
+                      "duration": 770,
+                      "delay": 0,
+                      "vanillaParticle": {
+                        "name": "reddust",
+                        "color": "#663f8d",
+                        "count": 32,
+                        "horizontal": 0.75,
+                        "vertical": 0.2,
+                        "speed": 0.04
+                      },
+                      "height": 1.3
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "shape": "projectile",
+          "speed": 30,
+          "range": 20,
+          "radius": 3,
+          "verticalRadius": 3,
+          "damage": 0,
+          "originHeight": 2.5,
+          "visual": false,
+          "forwardOffset": 3,
+          "yawOffset": 35,
+          "delay": 1000,
+          "center": "cast",
+          "pierce": true,
+          "soundOnly": true,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#c287ff",
+            "count": 15,
+            "horizontal": 0.3,
+            "vertical": 0.3,
+            "speed": 0.001
+          },
+          "landing": {
+            "onPierce": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "range": 10,
+                "radius": 10,
+                "verticalRadius": 5,
+                "areaBox": true,
+                "originHeight": 0,
+                "damage": 0,
+                "delay": 0,
+                "visual": false,
+                "center": "field",
+                "launchAtTarget": {
+                  "shape": "projectile",
+                  "speed": 15,
+                  "range": 20,
+                  "radius": 1.3,
+                  "verticalRadius": 1.3,
+                  "damage": 15000,
+                  "visual": false,
+                  "homing": true,
+                  "vanillaParticle": {
+                    "name": "witchMagic",
+                    "color": "#d37dff",
+                    "count": 12,
+                    "horizontal": 0.2,
+                    "vertical": 0.17,
+                    "speed": 0.04
+                  },
+                  "mark": {
+                    "name": "ceris-curse",
+                    "ms": 10000,
+                    "label": "저주"
+                  },
+                  "status": {
+                    "label": "침묵",
+                    "ms": 2000
+                  },
+                  "onHitParticles": [
+                    {
+                      "duration": 770,
+                      "delay": 0,
+                      "vanillaParticle": {
+                        "name": "reddust",
+                        "color": "#663f8d",
+                        "count": 32,
+                        "horizontal": 0.75,
+                        "vertical": 0.2,
+                        "speed": 0.04
+                      },
+                      "height": 1.3
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "shape": "projectile",
+          "speed": 30,
+          "range": 20,
+          "radius": 3,
+          "verticalRadius": 3,
+          "damage": 0,
+          "originHeight": 1,
+          "visual": false,
+          "forwardOffset": 3,
+          "yawOffset": -20,
+          "delay": 1000,
+          "center": "cast",
+          "pierce": true,
+          "soundOnly": true,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#c287ff",
+            "count": 15,
+            "horizontal": 0.3,
+            "vertical": 0.3,
+            "speed": 0.001
+          },
+          "landing": {
+            "onPierce": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "range": 10,
+                "radius": 10,
+                "verticalRadius": 5,
+                "areaBox": true,
+                "originHeight": 0,
+                "damage": 0,
+                "delay": 0,
+                "visual": false,
+                "center": "field",
+                "launchAtTarget": {
+                  "shape": "projectile",
+                  "speed": 15,
+                  "range": 20,
+                  "radius": 1.3,
+                  "verticalRadius": 1.3,
+                  "damage": 15000,
+                  "visual": false,
+                  "homing": true,
+                  "vanillaParticle": {
+                    "name": "witchMagic",
+                    "color": "#d37dff",
+                    "count": 12,
+                    "horizontal": 0.2,
+                    "vertical": 0.17,
+                    "speed": 0.04
+                  },
+                  "mark": {
+                    "name": "ceris-curse",
+                    "ms": 10000,
+                    "label": "저주"
+                  },
+                  "status": {
+                    "label": "침묵",
+                    "ms": 2000
+                  },
+                  "onHitParticles": [
+                    {
+                      "duration": 770,
+                      "delay": 0,
+                      "vanillaParticle": {
+                        "name": "reddust",
+                        "color": "#663f8d",
+                        "count": 32,
+                        "horizontal": 0.75,
+                        "vertical": 0.2,
+                        "speed": 0.04
+                      },
+                      "height": 1.3
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "shape": "projectile",
+          "speed": 30,
+          "range": 20,
+          "radius": 3,
+          "verticalRadius": 3,
+          "damage": 0,
+          "originHeight": 1,
+          "visual": false,
+          "forwardOffset": 3,
+          "yawOffset": 20,
+          "delay": 1000,
+          "center": "cast",
+          "pierce": true,
+          "soundOnly": true,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#c287ff",
+            "count": 15,
+            "horizontal": 0.3,
+            "vertical": 0.3,
+            "speed": 0.001
+          },
+          "landing": {
+            "onPierce": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "range": 10,
+                "radius": 10,
+                "verticalRadius": 5,
+                "areaBox": true,
+                "originHeight": 0,
+                "damage": 0,
+                "delay": 0,
+                "visual": false,
+                "center": "field",
+                "launchAtTarget": {
+                  "shape": "projectile",
+                  "speed": 15,
+                  "range": 20,
+                  "radius": 1.3,
+                  "verticalRadius": 1.3,
+                  "damage": 15000,
+                  "visual": false,
+                  "homing": true,
+                  "vanillaParticle": {
+                    "name": "witchMagic",
+                    "color": "#d37dff",
+                    "count": 12,
+                    "horizontal": 0.2,
+                    "vertical": 0.17,
+                    "speed": 0.04
+                  },
+                  "mark": {
+                    "name": "ceris-curse",
+                    "ms": 10000,
+                    "label": "저주"
+                  },
+                  "status": {
+                    "label": "침묵",
+                    "ms": 2000
+                  },
+                  "onHitParticles": [
+                    {
+                      "duration": 770,
+                      "delay": 0,
+                      "vanillaParticle": {
+                        "name": "reddust",
+                        "color": "#663f8d",
+                        "count": 32,
+                        "horizontal": 0.75,
+                        "vertical": 0.2,
+                        "speed": 0.04
+                      },
+                      "height": 1.3
+                    }
+                  ]
+                }
+              }
+            ]
           }
         }
       ],
-      "notes": "조준한 적을 띄워 10초간 저주를 겁니다. 7틱 뒤부터 2초 동안 기절과 침묵이 적용됩니다."
-    },
-    "sl": {
-      "hits": [],
-      "notes": "공격 모드에서 전방에 투사체를 여러 발 발사합니다. 이어 주변의 적 플레이어를 추적하는 유도탄이 명중하면 피해를 주고 10초 동안 저주와 2초 동안 침묵을 부여합니다."
+      "cooldown": 35,
+      "particles": [
+        {
+          "duration": 480,
+          "delay": 250,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#ae68d7",
+            "count": 30,
+            "horizontal": 1.2,
+            "vertical": 0.6,
+            "speed": 0.04
+          },
+          "height": 4
+        },
+        {
+          "duration": 480,
+          "delay": 500,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#ae68d7",
+            "count": 30,
+            "horizontal": 1.2,
+            "vertical": 0.6,
+            "speed": 0.04
+          },
+          "height": 2.5
+        },
+        {
+          "duration": 480,
+          "delay": 750,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#ae68d7",
+            "count": 30,
+            "horizontal": 1.2,
+            "vertical": 0.6,
+            "speed": 0.04
+          },
+          "height": 1
+        }
+      ],
+      "notes": "시전 1초 뒤 높이와 방향이 다른 구체 다섯 개를 보냅니다. 구체가 닿은 주변에서 적을 찾으면 유도탄이 따라가 피해, 저주, 침묵을 부여합니다."
     },
     "sr": {
       "particles": [
@@ -5335,14 +6288,85 @@
       "hits": [
         {
           "shape": "area",
-          "damage": 500,
           "range": 6,
-          "delay": 100,
           "radius": 6,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 500,
+          "delay": 100,
+          "visual": false
+        },
+        {
+          "shape": "projectile",
+          "speed": 25,
+          "range": 17,
+          "radius": 2,
+          "verticalRadius": 2,
+          "damage": 0,
+          "originHeight": 1,
+          "visual": false,
+          "delay": 300,
+          "forwardOffset": 1,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#9d313d",
+            "count": 14,
+            "horizontal": 0.39,
+            "vertical": 0.36,
+            "speed": 0.02
+          },
+          "onHitForce": {
+            "horizontal": -0.7,
+            "vertical": 0.1
+          },
+          "followUp": {
+            "hits": [
+              {
+                "targetFromHit": -1,
+                "damage": 0,
+                "delay": 200,
+                "repeat": {
+                  "interval": 200,
+                  "count": 8
+                },
+                "onHitForce": {
+                  "horizontal": -0.7,
+                  "vertical": 0.1
+                }
+              },
+              {
+                "shape": "area",
+                "range": 6,
+                "radius": 6,
+                "verticalRadius": 4,
+                "areaBox": true,
+                "originHeight": 0,
+                "damage": 500,
+                "delay": 1850,
+                "visual": false,
+                "center": "player"
+              }
+            ]
+          }
         }
       ],
-      "notes": "수평 반경 6블록 안을 공격한 뒤 최대 17블록까지 투사체를 날립니다. 투사체에 맞은 적을 반복해서 끌어당깁니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+      "particles": [
+        {
+          "duration": 450,
+          "delay": 0,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#94333b",
+            "count": 24,
+            "horizontal": 1.44,
+            "vertical": 0.44,
+            "speed": 0.04
+          },
+          "height": 1
+        }
+      ],
+      "notes": "0.1초 뒤 주위를 베고, 0.3초에 낫을 던집니다. 낫에 맞은 적을 0.2초 간격으로 여러 번 자기 쪽으로 끌고, 후속 검격을 가합니다."
     },
     "ss": {
       "hits": [
@@ -5390,30 +6414,129 @@
       "hits": [
         {
           "shape": "area",
-          "damage": 15000,
           "range": 8,
+          "radius": 8,
+          "verticalRadius": 5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "delay": 500,
+          "visual": false,
+          "status": {
+            "label": "침묵",
+            "ms": 3500
+          },
+          "mark": {
+            "name": "sephir-silence",
+            "ms": 3500
+          },
+          "onHitForce": {
+            "horizontal": -0.6,
+            "vertical": 0.2
+          }
+        },
+        {
+          "shape": "area",
+          "range": 9,
+          "radius": 9,
+          "verticalRadius": 9,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "delay": 700,
+          "visual": false,
+          "requiresMark": "sephir-silence",
+          "repeat": {
+            "count": 8,
+            "interval": 200
+          },
+          "onHitForce": {
+            "horizontal": -0.6,
+            "vertical": 0.2
+          }
+        },
+        {
+          "shape": "area",
+          "range": 8,
+          "radius": 8,
+          "verticalRadius": 8,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 10000,
           "delay": 2500,
-          "radius": 8,
-          "verticalRadius": 8
-        },
-        {
-          "shape": "area",
-          "damage": 15000,
-          "range": 8,
-          "delay": 2750,
-          "radius": 8,
-          "verticalRadius": 8
-        },
-        {
-          "shape": "area",
-          "damage": 15000,
-          "range": 8,
-          "delay": 3000,
-          "radius": 8,
-          "verticalRadius": 8
+          "visual": false,
+          "repeat": {
+            "count": 3,
+            "interval": 250
+          }
         }
       ],
-      "notes": "수평 반경 8블록 안의 적에게 3.5초 침묵을 부여하고 반복해 끌어당깁니다. 이어 낫을 소환해 주변을 세 번 벱니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+      "particles": [
+        {
+          "duration": 1800,
+          "delay": 0,
+          "vanillaParticle": {
+            "name": "smoke_large",
+            "color": "#443039",
+            "count": 45,
+            "horizontal": 3.5,
+            "vertical": 0.85,
+            "speed": 0.04
+          }
+        },
+        {
+          "duration": 1600,
+          "delay": 500,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#a82d39",
+            "count": 48,
+            "horizontal": 2.8,
+            "vertical": 0.72,
+            "speed": 0.04
+          }
+        },
+        {
+          "duration": 360,
+          "delay": 2500,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#c53b41",
+            "count": 56,
+            "horizontal": 2.5,
+            "vertical": 0.45,
+            "speed": 0.04
+          },
+          "height": 1
+        },
+        {
+          "duration": 360,
+          "delay": 2750,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#c53b41",
+            "count": 56,
+            "horizontal": 2.5,
+            "vertical": 0.45,
+            "speed": 0.04
+          },
+          "height": 1
+        },
+        {
+          "duration": 360,
+          "delay": 3000,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#c53b41",
+            "count": 56,
+            "horizontal": 2.5,
+            "vertical": 0.45,
+            "speed": 0.04
+          },
+          "height": 1
+        }
+      ],
+      "notes": "주변을 침묵시키고 0.2초 간격으로 적을 끌어옵니다. 마지막에 낫으로 세 차례 벱니다."
     }
   },
   "classes:카엘릭": {
@@ -6132,24 +7255,124 @@
       "hits": [
         {
           "shape": "area",
-          "damage": 1,
           "range": 6,
-          "delay": 100,
           "radius": 6,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 1,
+          "delay": 100,
+          "visual": false
+        },
+        {
+          "shape": "area",
+          "range": 6.5,
+          "radius": 6.5,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 1000,
+          "delay": 100,
+          "visual": false,
+          "requiresBuff": "floren-dance"
+        },
+        {
+          "shape": "area",
+          "range": 6.5,
+          "radius": 6.5,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 1000,
+          "delay": 100,
+          "visual": false,
+          "requiresBuff": "floren-dash"
         }
       ],
-      "notes": "좌클릭할 때마다 검격이 3단계로 이어집니다. 자신을 중심으로 수평 반경 6블록 안의 적을 공격하고, 개화 중에는 강화 검격으로 바뀝니다.",
+      "particles": [
+        {
+          "duration": 460,
+          "delay": 0,
+          "height": 0,
+          "pattern": "floren-arc",
+          "mirrored": false
+        },
+        {
+          "duration": 460,
+          "delay": 50,
+          "height": 0,
+          "pattern": "floren-arc",
+          "mirrored": true
+        },
+        {
+          "duration": 460,
+          "delay": 100,
+          "height": 0,
+          "pattern": "floren-arc",
+          "mirrored": false
+        }
+      ],
+      "cooldown": 0.6,
       "combo": [
         {
           "hits": [
             {
               "shape": "area",
-              "damage": 1,
               "range": 6,
-              "delay": 100,
               "radius": 6,
-              "verticalRadius": 4
+              "verticalRadius": 4,
+              "areaBox": true,
+              "originHeight": 0,
+              "damage": 1,
+              "delay": 100,
+              "visual": false
+            },
+            {
+              "shape": "area",
+              "range": 6.5,
+              "radius": 6.5,
+              "verticalRadius": 4,
+              "areaBox": true,
+              "originHeight": 0,
+              "damage": 1000,
+              "delay": 100,
+              "visual": false,
+              "requiresBuff": "floren-dance"
+            },
+            {
+              "shape": "area",
+              "range": 6.5,
+              "radius": 6.5,
+              "verticalRadius": 4,
+              "areaBox": true,
+              "originHeight": 0,
+              "damage": 1000,
+              "delay": 100,
+              "visual": false,
+              "requiresBuff": "floren-dash"
+            }
+          ],
+          "particles": [
+            {
+              "duration": 460,
+              "delay": 0,
+              "height": 0,
+              "pattern": "floren-arc",
+              "mirrored": false
+            },
+            {
+              "duration": 460,
+              "delay": 50,
+              "height": 0,
+              "pattern": "floren-arc",
+              "mirrored": true
+            },
+            {
+              "duration": 460,
+              "delay": 100,
+              "height": 0,
+              "pattern": "floren-arc",
+              "mirrored": false
             }
           ]
         },
@@ -6157,11 +7380,61 @@
           "hits": [
             {
               "shape": "area",
-              "damage": 1,
               "range": 6,
-              "delay": 100,
               "radius": 6,
-              "verticalRadius": 4
+              "verticalRadius": 4,
+              "areaBox": true,
+              "originHeight": 0,
+              "damage": 1,
+              "delay": 100,
+              "visual": false
+            },
+            {
+              "shape": "area",
+              "range": 6.5,
+              "radius": 6.5,
+              "verticalRadius": 4,
+              "areaBox": true,
+              "originHeight": 0,
+              "damage": 1000,
+              "delay": 100,
+              "visual": false,
+              "requiresBuff": "floren-dance"
+            },
+            {
+              "shape": "area",
+              "range": 6.5,
+              "radius": 6.5,
+              "verticalRadius": 4,
+              "areaBox": true,
+              "originHeight": 0,
+              "damage": 1000,
+              "delay": 100,
+              "visual": false,
+              "requiresBuff": "floren-dash"
+            }
+          ],
+          "particles": [
+            {
+              "duration": 460,
+              "delay": 0,
+              "height": 0,
+              "pattern": "floren-ascending",
+              "mirrored": false
+            },
+            {
+              "duration": 460,
+              "delay": 50,
+              "height": 0,
+              "pattern": "floren-ascending",
+              "mirrored": true
+            },
+            {
+              "duration": 460,
+              "delay": 100,
+              "height": 0,
+              "pattern": "floren-ascending",
+              "mirrored": false
             }
           ]
         },
@@ -6169,47 +7442,506 @@
           "hits": [
             {
               "shape": "area",
-              "damage": 1,
               "range": 6,
-              "delay": 100,
               "radius": 6,
-              "verticalRadius": 4
+              "verticalRadius": 4,
+              "areaBox": true,
+              "originHeight": 0,
+              "damage": 1,
+              "delay": 100,
+              "visual": false
+            },
+            {
+              "shape": "area",
+              "range": 6.5,
+              "radius": 6.5,
+              "verticalRadius": 4,
+              "areaBox": true,
+              "originHeight": 0,
+              "damage": 1000,
+              "delay": 100,
+              "visual": false,
+              "requiresBuff": "floren-dance"
+            },
+            {
+              "shape": "area",
+              "range": 6.5,
+              "radius": 6.5,
+              "verticalRadius": 4,
+              "areaBox": true,
+              "originHeight": 0,
+              "damage": 1000,
+              "delay": 100,
+              "visual": false,
+              "requiresBuff": "floren-dash"
+            }
+          ],
+          "particles": [
+            {
+              "duration": 460,
+              "delay": 0,
+              "height": 0,
+              "pattern": "floren-spinning",
+              "mirrored": false
+            },
+            {
+              "duration": 460,
+              "delay": 50,
+              "height": 0,
+              "pattern": "floren-spinning",
+              "mirrored": true
+            },
+            {
+              "duration": 460,
+              "delay": 100,
+              "height": 0,
+              "pattern": "floren-spinning",
+              "mirrored": false
             }
           ]
-        }
-      ]
-    },
-    "r": {
-      "hits": [
-        {
-          "shape": "area",
-          "damage": 2000,
-          "range": 5,
-          "delay": 400,
-          "radius": 5,
-          "verticalRadius": 4
         }
       ],
-      "notes": "앞으로 돌진한 뒤 수평 반경 5블록 안의 적을 벱니다. 시전 후 3초 동안 좌클릭에 추가 참격이 붙습니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다.",
+      "buffed": {
+        "requires": "floren-ultimate",
+        "cooldown": 0.5,
+        "combo": [
+          {
+            "hits": [
+              {
+                "shape": "area",
+                "range": 7,
+                "radius": 7,
+                "verticalRadius": 4,
+                "areaBox": true,
+                "originHeight": 0,
+                "damage": 5000,
+                "delay": 100,
+                "visual": false,
+                "status": {
+                  "label": "기절",
+                  "ms": 300,
+                  "stun": true,
+                  "suspend": false
+                }
+              }
+            ],
+            "particles": [
+              {
+                "duration": 460,
+                "delay": 0,
+                "height": 0,
+                "pattern": "floren-arc",
+                "mirrored": false
+              },
+              {
+                "duration": 460,
+                "delay": 50,
+                "height": 0,
+                "pattern": "floren-arc",
+                "mirrored": true
+              },
+              {
+                "duration": 460,
+                "delay": 100,
+                "height": 0,
+                "pattern": "floren-arc",
+                "mirrored": false
+              }
+            ]
+          },
+          {
+            "hits": [
+              {
+                "shape": "area",
+                "range": 7,
+                "radius": 7,
+                "verticalRadius": 4,
+                "areaBox": true,
+                "originHeight": 0,
+                "damage": 5000,
+                "delay": 100,
+                "visual": false,
+                "status": {
+                  "label": "기절",
+                  "ms": 300,
+                  "stun": true,
+                  "suspend": false
+                }
+              }
+            ],
+            "particles": [
+              {
+                "duration": 460,
+                "delay": 0,
+                "height": 0,
+                "pattern": "floren-ascending",
+                "mirrored": false
+              },
+              {
+                "duration": 460,
+                "delay": 50,
+                "height": 0,
+                "pattern": "floren-ascending",
+                "mirrored": true
+              },
+              {
+                "duration": 460,
+                "delay": 100,
+                "height": 0,
+                "pattern": "floren-ascending",
+                "mirrored": false
+              }
+            ]
+          },
+          {
+            "hits": [
+              {
+                "shape": "area",
+                "range": 7,
+                "radius": 7,
+                "verticalRadius": 4,
+                "areaBox": true,
+                "originHeight": 0,
+                "damage": 5000,
+                "delay": 100,
+                "visual": false,
+                "status": {
+                  "label": "기절",
+                  "ms": 300,
+                  "stun": true,
+                  "suspend": false
+                }
+              }
+            ],
+            "particles": [
+              {
+                "duration": 460,
+                "delay": 0,
+                "height": 0,
+                "pattern": "floren-spinning",
+                "mirrored": false
+              },
+              {
+                "duration": 460,
+                "delay": 50,
+                "height": 0,
+                "pattern": "floren-spinning",
+                "mirrored": true
+              },
+              {
+                "duration": 460,
+                "delay": 100,
+                "height": 0,
+                "pattern": "floren-spinning",
+                "mirrored": false
+              }
+            ]
+          },
+          {
+            "hits": [
+              {
+                "shape": "area",
+                "range": 7,
+                "radius": 7,
+                "verticalRadius": 4,
+                "areaBox": true,
+                "originHeight": 0,
+                "damage": 5000,
+                "delay": 150,
+                "visual": false,
+                "status": {
+                  "label": "기절",
+                  "ms": 300,
+                  "stun": true,
+                  "suspend": false
+                }
+              }
+            ],
+            "particles": [
+              {
+                "duration": 460,
+                "delay": 0,
+                "height": 0,
+                "pattern": "floren-crossing",
+                "mirrored": false
+              },
+              {
+                "duration": 460,
+                "delay": 50,
+                "height": 0,
+                "pattern": "floren-crossing",
+                "mirrored": true
+              },
+              {
+                "duration": 460,
+                "delay": 100,
+                "height": 0,
+                "pattern": "floren-crossing",
+                "mirrored": false
+              },
+              {
+                "duration": 460,
+                "delay": 150,
+                "height": 0,
+                "pattern": "floren-crossing",
+                "mirrored": true
+              }
+            ]
+          }
+        ]
+      },
+      "notes": "기본 검격은 세 단계입니다. 쉬쉬 또는 우클릭의 연계 상태에서는 추가 피해가 있고, 쉬우 강화는 좌클릭을 네 단계 기절 검격으로 바꿉니다."
+    },
+    "r": {
+      "cooldown": 12,
       "motion": [
         {
           "delay": 50,
           "forwardVelocity": 0.7,
-          "upwardVelocity": 0.0
+          "upwardVelocity": 0
+        }
+      ],
+      "hits": [
+        {
+          "shape": "area",
+          "range": 5,
+          "radius": 5,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 2000,
+          "delay": 400,
+          "visual": false,
+          "status": {
+            "label": "기절",
+            "ms": 1000,
+            "stun": true,
+            "suspend": false
+          }
+        }
+      ],
+      "status": {
+        "target": "self",
+        "buff": "floren-dash",
+        "label": "섬화난무 연계",
+        "ms": 3000,
+        "delay": 400
+      },
+      "particles": [
+        {
+          "duration": 420,
+          "delay": 0,
+          "height": 0,
+          "pattern": "floren-crossing",
+          "mirrored": false
+        },
+        {
+          "duration": 420,
+          "delay": 100,
+          "height": 0,
+          "pattern": "floren-crossing",
+          "mirrored": true
+        },
+        {
+          "duration": 420,
+          "delay": 150,
+          "height": 0,
+          "pattern": "floren-crossing",
+          "mirrored": false
+        },
+        {
+          "duration": 420,
+          "delay": 200,
+          "height": 0,
+          "pattern": "floren-crossing",
+          "mirrored": true
+        },
+        {
+          "duration": 420,
+          "delay": 250,
+          "height": 0,
+          "pattern": "floren-crossing",
+          "mirrored": false
+        },
+        {
+          "duration": 420,
+          "delay": 350,
+          "height": 0,
+          "pattern": "floren-crossing",
+          "mirrored": true
+        },
+        {
+          "duration": 420,
+          "delay": 400,
+          "height": 0,
+          "pattern": "floren-crossing",
+          "mirrored": false
         }
       ]
     },
     "ss": {
+      "cooldown": 30,
       "hits": [],
-      "notes": "10초 동안 이동 속도가 빨라지고 좌클릭에 추가 매화 참격이 붙습니다. 개화 중에는 사용할 수 없습니다."
+      "deniesBuff": [
+        "floren-ultimate"
+      ],
+      "status": {
+        "target": "self",
+        "buff": "floren-dance",
+        "label": "낙화유영 · 신속 I",
+        "ms": 10000,
+        "speedMultiplier": 1.2,
+        "particles": [
+          {
+            "duration": 700,
+            "delay": 0,
+            "height": 0,
+            "repeat": {
+              "count": 20,
+              "interval": 500
+            },
+            "pattern": "floren-petals",
+            "mirrored": false
+          }
+        ]
+      },
+      "notes": "10초 동안 신속 I과 좌클릭 추가 검격을 얻습니다."
     },
     "sl": {
-      "hits": [],
-      "notes": "30블록 이내에서 조준한 적에게 순간이동합니다. 이동 경로 주변에 피해를 주고 대상에게 직접 검격을 가합니다."
+      "cooldown": 20,
+      "hits": [
+        {
+          "shape": "projectile",
+          "speed": 64,
+          "range": 30,
+          "radius": 0,
+          "verticalRadius": 0,
+          "damage": 0,
+          "originHeight": 1,
+          "visual": false,
+          "delay": 50,
+          "soundOnly": true,
+          "hitEntities": false,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#ff8fb8",
+            "count": 9,
+            "horizontal": 0.22,
+            "vertical": 0.15,
+            "speed": 0
+          },
+          "flight": {
+            "interval": 50,
+            "delay": 50,
+            "hits": [
+              {
+                "shape": "area",
+                "range": 2.2,
+                "radius": 2.2,
+                "verticalRadius": 2.4,
+                "areaBox": true,
+                "originHeight": 0,
+                "damage": 3000,
+                "delay": 0,
+                "visual": false,
+                "center": "field"
+              }
+            ]
+          }
+        },
+        {
+          "shape": "target",
+          "range": 30,
+          "damage": 0,
+          "visual": false
+        },
+        {
+          "targetFromHit": 1,
+          "delay": 50,
+          "damage": 7000,
+          "onHitShadowstep": 1,
+          "visual": false,
+          "onHitParticles": [
+            {
+              "duration": 640,
+              "delay": 0,
+              "height": 0,
+              "pattern": "floren-spinning",
+              "mirrored": false
+            }
+          ]
+        }
+      ],
+      "requireTarget": true,
+      "targetRange": 30,
+      "particles": [
+        {
+          "duration": 430,
+          "delay": 0,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#ff9ec4",
+            "count": 33,
+            "horizontal": 2,
+            "vertical": 0.5,
+            "speed": 0.04
+          },
+          "height": 1.0
+        }
+      ],
+      "notes": "적을 지정한 뒤 1틱 후 뒤로 순간이동해 직격을 가합니다. 그 경로에 별도의 분홍색 검격이 따라갑니다."
     },
     "sr": {
+      "cooldown": 110,
       "hits": [],
-      "notes": "10초 동안 이동 속도가 빨라지고, 좌클릭이 수평 반경 7블록의 4단계 강화 검격으로 바뀝니다. 낙화유영이 유지되는 동안에는 발동할 수 없습니다."
+      "deniesBuff": [
+        "floren-dance",
+        "floren-ultimate"
+      ],
+      "status": {
+        "target": "self",
+        "buff": "floren-ultimate",
+        "label": "천화 · 신속 III",
+        "ms": 10000,
+        "speedMultiplier": 1.6,
+        "particles": [
+          {
+            "duration": 650,
+            "delay": 0,
+            "height": 0,
+            "repeat": {
+              "count": 20,
+              "interval": 500
+            },
+            "pattern": "floren-petals",
+            "mirrored": false
+          }
+        ]
+      },
+      "particles": [
+        {
+          "duration": 760,
+          "delay": 0,
+          "height": 0,
+          "pattern": "floren-ascending",
+          "mirrored": false
+        },
+        {
+          "duration": 760,
+          "delay": 100,
+          "height": 0,
+          "pattern": "floren-ascending",
+          "mirrored": true
+        },
+        {
+          "duration": 760,
+          "delay": 200,
+          "height": 0,
+          "pattern": "floren-ascending",
+          "mirrored": false
+        }
+      ],
+      "notes": "10초 동안 신속 III을 얻고 좌클릭이 0.5초 간격으로 쓰는 네 단계 기절 검격으로 변합니다."
     }
   },
   "classes:하르페": {
@@ -6384,6 +8116,86 @@
           "status": {
             "label": "경직",
             "ms": 500
+          }
+        },
+        {
+          "shape": "area",
+          "range": 7,
+          "radius": 7,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 100,
+          "status": {
+            "label": "기절",
+            "ms": 500,
+            "stun": true
+          }
+        },
+        {
+          "shape": "area",
+          "range": 7,
+          "radius": 7,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 200,
+          "status": {
+            "label": "기절",
+            "ms": 500,
+            "stun": true
+          }
+        },
+        {
+          "shape": "area",
+          "range": 7,
+          "radius": 7,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 300,
+          "status": {
+            "label": "기절",
+            "ms": 500,
+            "stun": true
+          }
+        },
+        {
+          "shape": "area",
+          "range": 7,
+          "radius": 7,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 400,
+          "status": {
+            "label": "기절",
+            "ms": 500,
+            "stun": true
+          }
+        },
+        {
+          "shape": "area",
+          "range": 7,
+          "radius": 7,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 550,
+          "status": {
+            "label": "기절",
+            "ms": 500,
+            "stun": true
           }
         }
       ],
@@ -6587,24 +8399,44 @@
       "hits": [
         {
           "shape": "area",
-          "damage": 1,
           "range": 6,
-          "delay": 0,
           "radius": 6,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 1,
+          "delay": 0,
+          "visual": false
         }
       ],
-      "notes": "기본 검격은 주변 6블록을 베며 3타를 순환합니다. 서버에서 악몽 중첩을 얻으면 피해가 커지고 2중첩부터 수평 반경이 6.5블록이 됩니다.",
-      "combo": [
+      "nightmareStages": [
         {
           "hits": [
             {
               "shape": "area",
-              "damage": 1,
               "range": 6,
-              "delay": 0,
               "radius": 6,
-              "verticalRadius": 4
+              "verticalRadius": 4,
+              "areaBox": true,
+              "originHeight": 0,
+              "damage": 1,
+              "delay": 0,
+              "visual": false
+            }
+          ],
+          "particles": [
+            {
+              "duration": 490,
+              "delay": 0,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#3f393f",
+                "count": 35,
+                "horizontal": 1.75,
+                "vertical": 0.55,
+                "speed": 0.04
+              },
+              "height": 0.9
             }
           ]
         },
@@ -6612,11 +8444,29 @@
           "hits": [
             {
               "shape": "area",
-              "damage": 1,
               "range": 6,
-              "delay": 0,
               "radius": 6,
-              "verticalRadius": 4
+              "verticalRadius": 4,
+              "areaBox": true,
+              "originHeight": 0,
+              "damage": 500,
+              "delay": 0,
+              "visual": false
+            }
+          ],
+          "particles": [
+            {
+              "duration": 490,
+              "delay": 0,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#6b4356",
+                "count": 35,
+                "horizontal": 1.75,
+                "vertical": 0.55,
+                "speed": 0.04
+              },
+              "height": 0.9
             }
           ]
         },
@@ -6624,121 +8474,645 @@
           "hits": [
             {
               "shape": "area",
-              "damage": 1,
-              "range": 6,
+              "range": 6.5,
+              "radius": 6.5,
+              "verticalRadius": 4,
+              "areaBox": true,
+              "originHeight": 0,
+              "damage": 1000,
               "delay": 0,
-              "radius": 6,
-              "verticalRadius": 4
+              "visual": false
+            }
+          ],
+          "particles": [
+            {
+              "duration": 490,
+              "delay": 0,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#83465f",
+                "count": 35,
+                "horizontal": 1.75,
+                "vertical": 0.55,
+                "speed": 0.04
+              },
+              "height": 0.9
+            }
+          ]
+        },
+        {
+          "hits": [
+            {
+              "shape": "area",
+              "range": 6.5,
+              "radius": 6.5,
+              "verticalRadius": 4,
+              "areaBox": true,
+              "originHeight": 0,
+              "damage": 1500,
+              "delay": 0,
+              "visual": false
+            }
+          ],
+          "particles": [
+            {
+              "duration": 490,
+              "delay": 0,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#a74b62",
+                "count": 35,
+                "horizontal": 1.75,
+                "vertical": 0.55,
+                "speed": 0.04
+              },
+              "height": 0.9
             }
           ]
         }
       ]
     },
     "r": {
+      "cooldown": 1,
       "hits": [],
-      "notes": "악몽 중첩에 따라 충전과 그림자 도약을 전환합니다."
+      "nightmareCharge": true,
+      "nightmareStages": [
+        {
+          "hits": [],
+          "particles": [
+            {
+              "duration": 540,
+              "delay": 0,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#8b4557",
+                "count": 29,
+                "horizontal": 0.8,
+                "vertical": 0.65,
+                "speed": 0.04
+              },
+              "height": 1.4
+            }
+          ]
+        },
+        {
+          "hits": [],
+          "particles": [
+            {
+              "duration": 540,
+              "delay": 0,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#8b4557",
+                "count": 29,
+                "horizontal": 0.8,
+                "vertical": 0.65,
+                "speed": 0.04
+              },
+              "height": 1.4
+            }
+          ]
+        },
+        {
+          "hits": [],
+          "particles": [
+            {
+              "duration": 540,
+              "delay": 0,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#8b4557",
+                "count": 29,
+                "horizontal": 0.8,
+                "vertical": 0.65,
+                "speed": 0.04
+              },
+              "height": 1.4
+            }
+          ]
+        },
+        {
+          "hits": [
+            {
+              "shape": "area",
+              "range": 8,
+              "radius": 8,
+              "verticalRadius": 6,
+              "areaBox": true,
+              "originHeight": 0,
+              "damage": 2000,
+              "delay": 0,
+              "visual": false,
+              "repeat": {
+                "count": 4,
+                "interval": 250
+              }
+            }
+          ],
+          "motion": [
+            {
+              "delay": 0,
+              "forwardVelocity": 1,
+              "upwardVelocity": 0.1
+            },
+            {
+              "delay": 250,
+              "forwardVelocity": 1,
+              "upwardVelocity": 0.1
+            },
+            {
+              "delay": 500,
+              "forwardVelocity": 1,
+              "upwardVelocity": 0.1
+            },
+            {
+              "delay": 750,
+              "forwardVelocity": 1,
+              "upwardVelocity": 0.4
+            }
+          ],
+          "particles": [
+            {
+              "duration": 390,
+              "delay": 0,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#854358",
+                "count": 39,
+                "horizontal": 1.6,
+                "vertical": 0.55,
+                "speed": 0.04
+              },
+              "height": 1
+            },
+            {
+              "duration": 390,
+              "delay": 250,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#854358",
+                "count": 39,
+                "horizontal": 1.6,
+                "vertical": 0.55,
+                "speed": 0.04
+              },
+              "height": 1
+            },
+            {
+              "duration": 390,
+              "delay": 500,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#854358",
+                "count": 39,
+                "horizontal": 1.6,
+                "vertical": 0.55,
+                "speed": 0.04
+              },
+              "height": 1
+            },
+            {
+              "duration": 390,
+              "delay": 750,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#854358",
+                "count": 39,
+                "horizontal": 1.6,
+                "vertical": 0.55,
+                "speed": 0.04
+              },
+              "height": 1
+            }
+          ]
+        }
+      ],
+      "notes": "우클릭으로 악몽 중첩을 쌓습니다. 3중첩에서 우클릭하면 돌진 네 번이 발동하고, 악몽 밖에서는 중첩이 초기화됩니다."
     },
     "ss": {
       "hits": [],
-      "notes": "약 2초간 느려진 뒤 위치를 저장하고 악몽에 들어갑니다. 악몽 중첩을 최대치로 채우고 우클릭과 쉬좌의 대기시간을 반복해서 초기화합니다. 악몽 구역에 남아 있으면 입장 약 7초 뒤 시작 위치로 돌아오고 두 스킬의 대기시간이 다시 초기화됩니다."
+      "enterNightmare": {
+        "delay": 2000,
+        "duration": 8000
+      },
+      "particles": [
+        {
+          "duration": 2000,
+          "delay": 0,
+          "vanillaParticle": {
+            "name": "smoke_large",
+            "color": "#31232e",
+            "count": 45,
+            "horizontal": 1.5,
+            "vertical": 0.6,
+            "speed": 0.04
+          },
+          "height": 0.7
+        }
+      ],
+      "notes": "2초 뒤 자신을 8초 동안 악몽으로 보냅니다. 입장·귀환 시 중첩은 3이 되고 우클릭과 쉬좌의 쿨타임을 초기화합니다.",
+      "status": {
+        "target": "self",
+        "key": "nightmare-windup",
+        "label": "악몽 진입 준비",
+        "speedMultiplier": 0.1,
+        "ms": 2000
+      }
     },
     "sl": {
       "hits": [
         {
           "shape": "area",
-          "damage": 5000,
           "range": 7,
+          "radius": 7,
+          "verticalRadius": 5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 6000,
           "delay": 0,
-          "radius": 7,
-          "verticalRadius": 5
-        },
-        {
-          "shape": "area",
-          "damage": 5000,
-          "range": 7,
-          "delay": 200,
-          "radius": 7,
-          "verticalRadius": 5
-        },
-        {
-          "shape": "area",
-          "damage": 5000,
-          "range": 7,
-          "delay": 400,
-          "radius": 7,
-          "verticalRadius": 5
-        },
-        {
-          "shape": "area",
-          "damage": 5000,
-          "range": 7,
-          "delay": 600,
-          "radius": 7,
-          "verticalRadius": 5
-        },
-        {
-          "shape": "area",
-          "damage": 5000,
-          "range": 3.5,
-          "delay": 900,
-          "radius": 3.5,
-          "verticalRadius": 3.5
-        },
-        {
-          "shape": "area",
-          "damage": 5000,
-          "range": 3.5,
-          "delay": 950,
-          "radius": 3.5,
-          "verticalRadius": 3.5
-        },
-        {
-          "shape": "area",
-          "damage": 5000,
-          "range": 3.5,
-          "delay": 1000,
-          "radius": 3.5,
-          "verticalRadius": 3.5
-        },
-        {
-          "shape": "area",
-          "damage": 5000,
-          "range": 3.5,
-          "delay": 1050,
-          "radius": 3.5,
-          "verticalRadius": 3.5
-        },
-        {
-          "shape": "area",
-          "damage": 5000,
-          "range": 3.5,
-          "delay": 1100,
-          "radius": 3.5,
-          "verticalRadius": 3.5
-        },
-        {
-          "shape": "area",
-          "damage": 5000,
-          "range": 3.5,
-          "delay": 1150,
-          "radius": 3.5,
-          "verticalRadius": 3.5
+          "visual": false
         }
       ],
-      "notes": "시전자 중심 수평 반경 7블록 안을 약 0.2초 간격으로 네 번 벱니다. 첫 네 타의 피해는 악몽 중첩에 따라 달라집니다. 2중첩 이상에서는 이어서 전방으로 돌진하며 수평 반경 3.5블록 안에 후속 타격을 연속으로 가합니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
+      "nightmareStages": [
+        {
+          "hits": [
+            {
+              "shape": "area",
+              "range": 7,
+              "radius": 7,
+              "verticalRadius": 5,
+              "areaBox": true,
+              "originHeight": 0,
+              "damage": 6000,
+              "delay": 0,
+              "visual": false,
+              "repeat": {
+                "count": 4,
+                "interval": 200
+              }
+            }
+          ],
+          "motion": [],
+          "particles": [
+            {
+              "duration": 500,
+              "delay": 0,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#5b3448",
+                "count": 32,
+                "horizontal": 2.1,
+                "vertical": 0.6,
+                "speed": 0.04
+              },
+              "height": 1
+            },
+            {
+              "duration": 500,
+              "delay": 200,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#5b3448",
+                "count": 32,
+                "horizontal": 2.1,
+                "vertical": 0.6,
+                "speed": 0.04
+              },
+              "height": 1
+            },
+            {
+              "duration": 500,
+              "delay": 400,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#5b3448",
+                "count": 32,
+                "horizontal": 2.1,
+                "vertical": 0.6,
+                "speed": 0.04
+              },
+              "height": 1
+            },
+            {
+              "duration": 500,
+              "delay": 600,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#5b3448",
+                "count": 32,
+                "horizontal": 2.1,
+                "vertical": 0.6,
+                "speed": 0.04
+              },
+              "height": 1
+            }
+          ]
+        },
+        {
+          "hits": [
+            {
+              "shape": "area",
+              "range": 7,
+              "radius": 7,
+              "verticalRadius": 5,
+              "areaBox": true,
+              "originHeight": 0,
+              "damage": 7000,
+              "delay": 0,
+              "visual": false,
+              "repeat": {
+                "count": 4,
+                "interval": 200
+              }
+            }
+          ],
+          "motion": [],
+          "particles": [
+            {
+              "duration": 500,
+              "delay": 0,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#5b3448",
+                "count": 32,
+                "horizontal": 2.1,
+                "vertical": 0.6,
+                "speed": 0.04
+              },
+              "height": 1
+            },
+            {
+              "duration": 500,
+              "delay": 200,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#5b3448",
+                "count": 32,
+                "horizontal": 2.1,
+                "vertical": 0.6,
+                "speed": 0.04
+              },
+              "height": 1
+            },
+            {
+              "duration": 500,
+              "delay": 400,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#5b3448",
+                "count": 32,
+                "horizontal": 2.1,
+                "vertical": 0.6,
+                "speed": 0.04
+              },
+              "height": 1
+            },
+            {
+              "duration": 500,
+              "delay": 600,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#5b3448",
+                "count": 32,
+                "horizontal": 2.1,
+                "vertical": 0.6,
+                "speed": 0.04
+              },
+              "height": 1
+            }
+          ]
+        },
+        {
+          "hits": [
+            {
+              "shape": "area",
+              "range": 7,
+              "radius": 7,
+              "verticalRadius": 5,
+              "areaBox": true,
+              "originHeight": 0,
+              "damage": 8000,
+              "delay": 0,
+              "visual": false,
+              "repeat": {
+                "count": 4,
+                "interval": 200
+              }
+            },
+            {
+              "shape": "area",
+              "range": 3.5,
+              "radius": 3.5,
+              "verticalRadius": 3.5,
+              "areaBox": true,
+              "originHeight": 0,
+              "damage": 6000,
+              "delay": 900,
+              "visual": false,
+              "repeat": {
+                "count": 6,
+                "interval": 50
+              }
+            }
+          ],
+          "motion": [
+            {
+              "delay": 900,
+              "forwardVelocity": 3,
+              "upwardVelocity": 0
+            }
+          ],
+          "particles": [
+            {
+              "duration": 500,
+              "delay": 0,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#5b3448",
+                "count": 32,
+                "horizontal": 2.1,
+                "vertical": 0.6,
+                "speed": 0.04
+              },
+              "height": 1
+            },
+            {
+              "duration": 500,
+              "delay": 200,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#5b3448",
+                "count": 32,
+                "horizontal": 2.1,
+                "vertical": 0.6,
+                "speed": 0.04
+              },
+              "height": 1
+            },
+            {
+              "duration": 500,
+              "delay": 400,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#5b3448",
+                "count": 32,
+                "horizontal": 2.1,
+                "vertical": 0.6,
+                "speed": 0.04
+              },
+              "height": 1
+            },
+            {
+              "duration": 500,
+              "delay": 600,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#5b3448",
+                "count": 32,
+                "horizontal": 2.1,
+                "vertical": 0.6,
+                "speed": 0.04
+              },
+              "height": 1
+            }
+          ]
+        },
+        {
+          "hits": [
+            {
+              "shape": "area",
+              "range": 7,
+              "radius": 7,
+              "verticalRadius": 5,
+              "areaBox": true,
+              "originHeight": 0,
+              "damage": 9000,
+              "delay": 0,
+              "visual": false,
+              "repeat": {
+                "count": 4,
+                "interval": 200
+              }
+            },
+            {
+              "shape": "area",
+              "range": 3.5,
+              "radius": 3.5,
+              "verticalRadius": 3.5,
+              "areaBox": true,
+              "originHeight": 0,
+              "damage": 6000,
+              "delay": 900,
+              "visual": false,
+              "repeat": {
+                "count": 6,
+                "interval": 50
+              }
+            }
+          ],
+          "motion": [
+            {
+              "delay": 900,
+              "forwardVelocity": 3,
+              "upwardVelocity": 0
+            }
+          ],
+          "particles": [
+            {
+              "duration": 500,
+              "delay": 0,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#aa5b71",
+                "count": 32,
+                "horizontal": 2.1,
+                "vertical": 0.6,
+                "speed": 0.04
+              },
+              "height": 1
+            },
+            {
+              "duration": 500,
+              "delay": 200,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#aa5b71",
+                "count": 32,
+                "horizontal": 2.1,
+                "vertical": 0.6,
+                "speed": 0.04
+              },
+              "height": 1
+            },
+            {
+              "duration": 500,
+              "delay": 400,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#aa5b71",
+                "count": 32,
+                "horizontal": 2.1,
+                "vertical": 0.6,
+                "speed": 0.04
+              },
+              "height": 1
+            },
+            {
+              "duration": 500,
+              "delay": 600,
+              "vanillaParticle": {
+                "name": "reddust",
+                "color": "#aa5b71",
+                "count": 32,
+                "horizontal": 2.1,
+                "vertical": 0.6,
+                "speed": 0.04
+              },
+              "height": 1
+            }
+          ]
+        }
+      ]
     },
     "sr": {
       "hits": [
         {
           "shape": "area",
-          "damage": 20000,
-          "range": 8,
-          "delay": 2000,
-          "radius": 8,
-          "verticalRadius": 4
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "delay": 0,
+          "visual": false,
+          "status": {
+            "label": "침묵 · 둔화",
+            "ms": 2000
+          },
+          "nightmare": {
+            "delay": 2000,
+            "duration": 8000,
+            "damage": 20000
+          }
         }
       ],
-      "notes": "악몽 중첩과 관계없이 수평 반경 8블록, 높이 방향 반경 4블록 안에 피해를 줍니다. 범위 안의 플레이어는 이동이 제한되고 침묵에 걸리며, 약 2초 뒤 위치를 저장한 채 악몽으로 이동합니다. 악몽 구역에 남아 있으면 입장 약 7초 뒤 저장한 위치로 돌아옵니다. 악몽 구역에서는 이 스킬을 사용할 수 없습니다."
+      "particles": [
+        {
+          "duration": 2000,
+          "delay": 0,
+          "vanillaParticle": {
+            "name": "smoke_large",
+            "color": "#5f394e",
+            "count": 60,
+            "horizontal": 2.6,
+            "vertical": 0.71,
+            "speed": 0.04
+          },
+          "height": 0.55
+        }
+      ],
+      "notes": "범위에 닿은 적에게 침묵을 걸고 2초 뒤 8초 동안 악몽으로 보냅니다. 수련장에서는 적중하면 함께 입장해 같은 공간에서 연습합니다."
     }
   },
   "classes:히룬": {
@@ -6901,7 +9275,21 @@
           "range": 6.5,
           "delay": 0,
           "radius": 6.5,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "followUp": {
+            "hits": [
+              {
+                "targetFromHit": -1,
+                "delay": 250,
+                "damage": 0,
+                "visual": false,
+                "onHitForce": {
+                  "horizontal": -0.4,
+                  "vertical": 0.0
+                }
+              }
+            ]
+          }
         }
       ],
       "notes": "네 단계 검격의 첫 타격은 모두 수평 반경 6.5블록입니다. 3·4타에서 0.25초 후의 후속타는 각각 반경 6.5블록과 7.5블록입니다.",
@@ -6979,7 +9367,21 @@
           "damage": 8000,
           "range": 7.5,
           "delay": 250,
-          "radius": 7.5
+          "radius": 7.5,
+          "followUp": {
+            "hits": [
+              {
+                "targetFromHit": -1,
+                "delay": 200,
+                "damage": 0,
+                "visual": false,
+                "onHitForce": {
+                  "horizontal": -1.0,
+                  "vertical": 0.0
+                }
+              }
+            ]
+          }
         }
       ],
       "notes": "돌진을 시작하고 0.25초 뒤, 시전자 주변 반경 7.5블록을 공격합니다. 명중한 적을 0.2초 뒤 끌어당깁니다.",
@@ -7005,6 +9407,55 @@
           "delay": 1000,
           "radius": 10,
           "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 0,
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.0
+          },
+          "followUp": {
+            "hits": [
+              {
+                "targetFromHit": -1,
+                "delay": 150,
+                "damage": 0,
+                "visual": false,
+                "onHitForce": {
+                  "horizontal": -0.5,
+                  "vertical": 0.0
+                }
+              },
+              {
+                "targetFromHit": -1,
+                "delay": 300,
+                "damage": 0,
+                "visual": false,
+                "onHitForce": {
+                  "horizontal": -0.5,
+                  "vertical": 0.0
+                }
+              },
+              {
+                "targetFromHit": -1,
+                "delay": 450,
+                "damage": 0,
+                "visual": false,
+                "onHitForce": {
+                  "horizontal": -0.5,
+                  "vertical": 0.0
+                }
+              }
+            ]
+          }
         }
       ],
       "motion": [
@@ -7281,7 +9732,12 @@
           "range": 9,
           "delay": 0,
           "radius": 9,
-          "verticalRadius": 6
+          "verticalRadius": 6,
+          "status": {
+            "label": "기절",
+            "ms": 1500,
+            "stun": true
+          }
         }
       ],
       "notes": "주변 수평 반경 9블록의 적에게 피해를 주며 기절시킵니다."
@@ -7299,6 +9755,22 @@
           "delay": 1450,
           "radius": 16,
           "verticalRadius": 8
+        },
+        {
+          "shape": "area",
+          "range": 18,
+          "radius": 18,
+          "verticalRadius": 6,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 1800,
+          "status": {
+            "label": "기절",
+            "ms": 1000,
+            "stun": true
+          }
         }
       ],
       "notes": "연속 검격을 하며 전진하고 0.5초에 올라갔다가 1.2초에 내려갑니다. 반경 16블록 타격은 시전 1.45초 뒤에 발동합니다.",
@@ -7399,7 +9871,21 @@
           "range": 10,
           "delay": 0,
           "radius": 10,
-          "verticalRadius": 7.5
+          "verticalRadius": 7.5,
+          "followUp": {
+            "hits": [
+              {
+                "targetFromHit": -1,
+                "delay": 50,
+                "damage": 0,
+                "visual": false,
+                "onHitForce": {
+                  "horizontal": 1.4,
+                  "vertical": 1.0
+                }
+              }
+            ]
+          }
         }
       ],
       "notes": "주변 적에게 피해를 주고 밀어낸 뒤 자신에게 3초 동안 신속을 부여합니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
@@ -7416,7 +9902,15 @@
           "range": 10,
           "delay": 0,
           "radius": 10,
-          "verticalRadius": 7.5
+          "verticalRadius": 7.5,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.2
+          },
+          "status": {
+            "label": "침묵",
+            "ms": 200
+          }
         },
         {
           "shape": "area",
@@ -7424,7 +9918,372 @@
           "range": 10,
           "delay": 2000,
           "radius": 10,
-          "verticalRadius": 7.5
+          "verticalRadius": 7.5,
+          "onHitForce": {
+            "horizontal": 2.0,
+            "vertical": 0.5
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 7.5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 100,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.2
+          },
+          "status": {
+            "label": "침묵",
+            "ms": 200
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 7.5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 200,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.2
+          },
+          "status": {
+            "label": "침묵",
+            "ms": 200
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 7.5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 300,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.2
+          },
+          "status": {
+            "label": "침묵",
+            "ms": 200
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 7.5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 400,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.2
+          },
+          "status": {
+            "label": "침묵",
+            "ms": 200
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 7.5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 500,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.2
+          },
+          "status": {
+            "label": "침묵",
+            "ms": 200
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 7.5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 600,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.2
+          },
+          "status": {
+            "label": "침묵",
+            "ms": 200
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 7.5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 700,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.2
+          },
+          "status": {
+            "label": "침묵",
+            "ms": 200
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 7.5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 800,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.2
+          },
+          "status": {
+            "label": "침묵",
+            "ms": 200
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 7.5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 900,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.2
+          },
+          "status": {
+            "label": "침묵",
+            "ms": 200
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 7.5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 1000,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.2
+          },
+          "status": {
+            "label": "침묵",
+            "ms": 200
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 7.5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 1100,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.2
+          },
+          "status": {
+            "label": "침묵",
+            "ms": 200
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 7.5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 1200,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.2
+          },
+          "status": {
+            "label": "침묵",
+            "ms": 200
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 7.5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 1300,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.2
+          },
+          "status": {
+            "label": "침묵",
+            "ms": 200
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 7.5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 1400,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.2
+          },
+          "status": {
+            "label": "침묵",
+            "ms": 200
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 7.5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 1500,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.2
+          },
+          "status": {
+            "label": "침묵",
+            "ms": 200
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 7.5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 1600,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.2
+          },
+          "status": {
+            "label": "침묵",
+            "ms": 200
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 7.5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 1700,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.2
+          },
+          "status": {
+            "label": "침묵",
+            "ms": 200
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 7.5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 1800,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.2
+          },
+          "status": {
+            "label": "침묵",
+            "ms": 200
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 7.5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 1900,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.2
+          },
+          "status": {
+            "label": "침묵",
+            "ms": 200
+          }
         }
       ],
       "notes": "2초 동안 받는 피해를 25% 줄이면서 주변 적을 공중으로 띄우고 침묵시킵니다. 도약 후에는 피해를 주고 적을 아래로 밀어냅니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다.",
@@ -7544,7 +10403,11 @@
           "range": 15,
           "delay": 1000,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7552,7 +10415,11 @@
           "range": 15,
           "delay": 1100,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7560,7 +10427,11 @@
           "range": 15,
           "delay": 1200,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7568,7 +10439,11 @@
           "range": 15,
           "delay": 1300,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7576,7 +10451,11 @@
           "range": 15,
           "delay": 1400,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7584,7 +10463,11 @@
           "range": 15,
           "delay": 1500,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7592,7 +10475,11 @@
           "range": 15,
           "delay": 1600,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7600,7 +10487,11 @@
           "range": 15,
           "delay": 1700,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7608,7 +10499,11 @@
           "range": 15,
           "delay": 1800,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7616,7 +10511,11 @@
           "range": 15,
           "delay": 1900,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7624,7 +10523,11 @@
           "range": 15,
           "delay": 2000,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7632,7 +10535,11 @@
           "range": 15,
           "delay": 2100,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7640,7 +10547,11 @@
           "range": 15,
           "delay": 2200,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7648,7 +10559,11 @@
           "range": 15,
           "delay": 2300,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7656,7 +10571,11 @@
           "range": 15,
           "delay": 2400,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7664,7 +10583,11 @@
           "range": 15,
           "delay": 2500,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7672,7 +10595,11 @@
           "range": 15,
           "delay": 2600,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7680,7 +10607,11 @@
           "range": 15,
           "delay": 2700,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7688,7 +10619,11 @@
           "range": 15,
           "delay": 2800,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7696,7 +10631,11 @@
           "range": 15,
           "delay": 2900,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7704,7 +10643,11 @@
           "range": 15,
           "delay": 3000,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7712,7 +10655,11 @@
           "range": 15,
           "delay": 3100,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7720,7 +10667,11 @@
           "range": 15,
           "delay": 3200,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7728,7 +10679,11 @@
           "range": 15,
           "delay": 3300,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7736,7 +10691,11 @@
           "range": 15,
           "delay": 3400,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7744,7 +10703,11 @@
           "range": 15,
           "delay": 3500,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7752,7 +10715,11 @@
           "range": 15,
           "delay": 3600,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7760,7 +10727,11 @@
           "range": 15,
           "delay": 3700,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7768,7 +10739,11 @@
           "range": 15,
           "delay": 3800,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7776,7 +10751,11 @@
           "range": 15,
           "delay": 3900,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7784,7 +10763,11 @@
           "range": 15,
           "delay": 4000,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7792,7 +10775,11 @@
           "range": 15,
           "delay": 4100,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7800,7 +10787,11 @@
           "range": 15,
           "delay": 4200,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7808,7 +10799,11 @@
           "range": 15,
           "delay": 4300,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7816,7 +10811,11 @@
           "range": 15,
           "delay": 4400,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7824,7 +10823,11 @@
           "range": 15,
           "delay": 4500,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7832,7 +10835,11 @@
           "range": 15,
           "delay": 4600,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7840,7 +10847,11 @@
           "range": 15,
           "delay": 4700,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7848,7 +10859,11 @@
           "range": 15,
           "delay": 4800,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7856,7 +10871,11 @@
           "range": 15,
           "delay": 4900,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7864,7 +10883,11 @@
           "range": 15,
           "delay": 5000,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7872,7 +10895,11 @@
           "range": 15,
           "delay": 5100,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7880,7 +10907,11 @@
           "range": 15,
           "delay": 5200,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7888,7 +10919,11 @@
           "range": 15,
           "delay": 5300,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7896,7 +10931,11 @@
           "range": 15,
           "delay": 5400,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7904,7 +10943,11 @@
           "range": 15,
           "delay": 5500,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7912,7 +10955,11 @@
           "range": 15,
           "delay": 5600,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7920,7 +10967,11 @@
           "range": 15,
           "delay": 5700,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7928,7 +10979,11 @@
           "range": 15,
           "delay": 5800,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         },
         {
           "shape": "area",
@@ -7936,7 +10991,11 @@
           "range": 15,
           "delay": 5900,
           "radius": 15,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "status": {
+            "label": "침묵",
+            "ms": 450
+          }
         }
       ],
       "notes": "시전자가 잠시 멈춘 뒤 수평 반경 15블록의 적을 공격하고 이동을 방해합니다. 시전 중에는 자동 유도 공격이 잠시 멈춥니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
@@ -8007,6 +11066,21 @@
           "delay": 1500,
           "radius": 14,
           "verticalRadius": 7
+        },
+        {
+          "shape": "area",
+          "range": 6,
+          "radius": 6,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 150,
+          "status": {
+            "label": "둔화 V",
+            "ms": 1000
+          }
         }
       ],
       "notes": "주변 적을 1초 동안 둔화시키고 전방으로 도약해 넓은 범위를 공격합니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다.",
@@ -8372,7 +11446,11 @@
           "range": 15,
           "delay": 0,
           "radius": 15,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.1
+          }
         },
         {
           "shape": "area",
@@ -8380,7 +11458,11 @@
           "range": 15,
           "delay": 300,
           "radius": 15,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.1
+          }
         },
         {
           "shape": "area",
@@ -8388,7 +11470,11 @@
           "range": 15,
           "delay": 500,
           "radius": 15,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.1
+          }
         },
         {
           "shape": "area",
@@ -8396,7 +11482,11 @@
           "range": 15,
           "delay": 650,
           "radius": 15,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.1
+          }
         },
         {
           "shape": "area",
@@ -8404,7 +11494,11 @@
           "range": 15,
           "delay": 800,
           "radius": 15,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.1
+          }
         },
         {
           "shape": "area",
@@ -8412,7 +11506,11 @@
           "range": 15,
           "delay": 900,
           "radius": 15,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.1
+          }
         },
         {
           "shape": "area",
@@ -8420,7 +11518,11 @@
           "range": 15,
           "delay": 1000,
           "radius": 15,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.1
+          }
         },
         {
           "shape": "area",
@@ -8428,7 +11530,11 @@
           "range": 15,
           "delay": 1250,
           "radius": 15,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.1
+          }
         },
         {
           "shape": "area",
@@ -8436,7 +11542,11 @@
           "range": 15,
           "delay": 1450,
           "radius": 15,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.1
+          }
         },
         {
           "shape": "area",
@@ -8444,7 +11554,11 @@
           "range": 15,
           "delay": 1750,
           "radius": 15,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.1
+          }
         },
         {
           "shape": "area",
@@ -8452,7 +11566,11 @@
           "range": 15,
           "delay": 2050,
           "radius": 15,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.1
+          }
         },
         {
           "shape": "area",
@@ -8460,7 +11578,11 @@
           "range": 15,
           "delay": 2250,
           "radius": 15,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.1
+          }
         },
         {
           "shape": "area",
@@ -8468,7 +11590,11 @@
           "range": 15,
           "delay": 2400,
           "radius": 15,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.1
+          }
         },
         {
           "shape": "area",
@@ -8476,7 +11602,11 @@
           "range": 15,
           "delay": 2550,
           "radius": 15,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.1
+          }
         },
         {
           "shape": "area",
@@ -8484,7 +11614,11 @@
           "range": 15,
           "delay": 2650,
           "radius": 15,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.1
+          }
         },
         {
           "shape": "area",
@@ -8492,7 +11626,11 @@
           "range": 15,
           "delay": 2750,
           "radius": 15,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.1
+          }
         },
         {
           "shape": "area",
@@ -8500,7 +11638,11 @@
           "range": 15,
           "delay": 3000,
           "radius": 15,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.1
+          }
         },
         {
           "shape": "area",
@@ -8508,7 +11650,11 @@
           "range": 15,
           "delay": 3200,
           "radius": 15,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.1
+          }
         },
         {
           "shape": "area",
@@ -8516,7 +11662,11 @@
           "range": 15,
           "delay": 3500,
           "radius": 15,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.1
+          }
         }
       ],
       "notes": "범위 안의 대상을 끌어들여 여러 차례 피해를 주고 운석을 떨어뜨립니다. 시전 흐름의 마지막에는 3초간 무적이 발동합니다. 연습은 확인된 범위와 직접 명중 판정을 사용합니다."
@@ -8754,7 +11904,26 @@
           "range": 100,
           "delay": 0,
           "verticalRadius": 100,
-          "soundOnly": true
+          "soundOnly": true,
+          "status": {
+            "label": "침묵",
+            "ms": 5000
+          }
+        },
+        {
+          "shape": "area",
+          "range": 100,
+          "radius": 100,
+          "verticalRadius": 100,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 0,
+          "status": {
+            "label": "실명",
+            "ms": 5000
+          }
         }
       ],
       "notes": "수평·수직 100블록 반경 안의 적에게 5초간 침묵과 실명을 부여합니다. 아군은 효과를 받지 않습니다."
@@ -9466,7 +12635,23 @@
       "notes": "반경 8블록의 집게 두 타에 이어 반경 6블록의 도끼 두 타가 0.5초 간격으로 이어집니다. v0.6.2 피해 수치는 공개되지 않았습니다."
     },
     "ss": {
-      "hits": [],
+      "hits": [
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 0,
+          "onHitForce": {
+            "horizontal": -1.0,
+            "vertical": 0.3
+          }
+        }
+      ],
       "notes": "처음에 주변 10블록 안의 적을 모으고, 주변 15블록 안의 한 대상을 고르는 유도 공격을 반복합니다. v0.6.2 피해 수치는 공개되지 않았습니다."
     },
     "sl": {
@@ -9683,6 +12868,21 @@
           "range": 24,
           "delay": 2000,
           "radius": 24
+        },
+        {
+          "shape": "area",
+          "range": 4,
+          "radius": 4,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 700,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.9
+          }
         }
       ],
       "notes": "반경 15블록 안에서 네 번 공격합니다. 연격 중 적을 띄웠다가 내리꽂으며 반경 24블록 마무리 공격을 날립니다.",
@@ -9704,6 +12904,21 @@
           "range": 7,
           "delay": 350,
           "radius": 7
+        },
+        {
+          "shape": "area",
+          "range": 8,
+          "radius": 8,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 350,
+          "status": {
+            "label": "둔화 II",
+            "ms": 2000
+          }
         }
       ],
       "status": {
@@ -10521,6 +13736,22 @@
             "label": "둔화 IV",
             "ms": 2000
           }
+        },
+        {
+          "shape": "area",
+          "range": 8,
+          "radius": 8,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 0,
+          "status": {
+            "label": "기절",
+            "ms": 750,
+            "stun": true
+          }
         }
       ],
       "notes": "첫 강타가 즉시 기절을 적용하고 두 번째 강타가 둔화를 적용합니다."
@@ -10668,6 +13899,246 @@
           "delay": 950,
           "radius": 10,
           "verticalRadius": 5
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 5,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 0,
+          "onHitForce": {
+            "horizontal": 0.0,
+            "vertical": 0.6
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 6,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 200,
+          "onHitForce": {
+            "horizontal": -0.4,
+            "vertical": -0.1
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 6,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 250,
+          "onHitForce": {
+            "horizontal": -0.4,
+            "vertical": -0.1
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 6,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 300,
+          "onHitForce": {
+            "horizontal": -0.4,
+            "vertical": -0.1
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 6,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 350,
+          "onHitForce": {
+            "horizontal": -0.4,
+            "vertical": -0.1
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 6,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 400,
+          "onHitForce": {
+            "horizontal": -0.4,
+            "vertical": -0.1
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 6,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 450,
+          "onHitForce": {
+            "horizontal": -0.4,
+            "vertical": -0.1
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 6,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 500,
+          "onHitForce": {
+            "horizontal": -0.4,
+            "vertical": -0.1
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 6,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 550,
+          "onHitForce": {
+            "horizontal": -0.4,
+            "vertical": -0.1
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 6,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 600,
+          "onHitForce": {
+            "horizontal": -0.4,
+            "vertical": -0.1
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 6,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 650,
+          "onHitForce": {
+            "horizontal": -0.4,
+            "vertical": -0.1
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 6,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 700,
+          "onHitForce": {
+            "horizontal": -0.4,
+            "vertical": -0.1
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 6,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 750,
+          "onHitForce": {
+            "horizontal": -0.4,
+            "vertical": -0.1
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 6,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 800,
+          "onHitForce": {
+            "horizontal": -0.4,
+            "vertical": -0.1
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 6,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 850,
+          "onHitForce": {
+            "horizontal": -0.4,
+            "vertical": -0.1
+          }
+        },
+        {
+          "shape": "area",
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 6,
+          "areaBox": true,
+          "originHeight": 0,
+          "damage": 0,
+          "visual": false,
+          "delay": 900,
+          "onHitForce": {
+            "horizontal": -0.4,
+            "vertical": -0.1
+          }
         }
       ],
       "notes": "시전 직후 주변 적을 띄우고, 0.2초부터 0.05초 간격으로 15회 끌어당긴 뒤 가시 피해를 줍니다."
@@ -10922,7 +14393,11 @@
           "range": 6,
           "delay": 350,
           "radius": 6,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "onHitForce": {
+            "horizontal": -0.2,
+            "vertical": 0.0
+          }
         }
       ],
       "notes": "첫 투사체가 닿은 곳을 중심으로 공간 분해가 반경 6/8블록을 오가며 여섯 차례 발동합니다. 별도의 투사체는 적을 밀어내고, 0.35초에 시전자 주변으로 끌어당기는 범위 공격이 있습니다."
@@ -10975,7 +14450,21 @@
           "range": 7,
           "delay": 0,
           "radius": 7,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "followUp": {
+            "hits": [
+              {
+                "targetFromHit": -1,
+                "delay": 50,
+                "damage": 0,
+                "visual": false,
+                "onHitForce": {
+                  "horizontal": -1.0,
+                  "vertical": 0.1
+                }
+              }
+            ]
+          }
         },
         {
           "shape": "area",
@@ -11158,6 +14647,10 @@
           "status": {
             "label": "띄우기",
             "ms": 250
+          },
+          "onHitForce": {
+            "horizontal": 0.8,
+            "vertical": 0.7
           }
         },
         {
@@ -11468,6 +14961,10 @@
           "status": {
             "label": "끌어당기기",
             "ms": 250
+          },
+          "onHitForce": {
+            "horizontal": -0.5,
+            "vertical": 0.1
           }
         }
       ],

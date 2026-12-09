@@ -2596,6 +2596,9 @@ body:has(.arena-dialog[open]) .site-atmosphere *::before { animation-play-state:
   background: #242e23;
 }
 .arena-slot[data-cooling] { background: #33291c; border-color: #927347; }
+.arena-slot[data-unavailable] { opacity: .62; }
+.arena-dialog [data-arena-mode][aria-pressed="true"] { color: #d2fae8; border-color: #79bfbf; background: #305357; }
+.arena-dialog[data-nightmare] .arena-target, .arena-dialog[data-nightmare] .arena-score { border-color: #92576c; background: #251b2be8; }
 .arena-slot[data-recent-cast] { border-color: #e4b677; box-shadow: inset 0 0 16px #d3a46835; }
 .arena-slot span, .arena-slot small { color: #d0dfbc; font-size: 12px; font-weight: 730; }
 .arena-slot[data-cooling] small { color: #ffcf8b; }

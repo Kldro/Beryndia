@@ -11,7 +11,7 @@ const shiftTapTime = 260;
 const shiftGapTime = 300;
 const sprintTapTime = 350;
 
-export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus, onView }) {
+export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus, onView, onMode }) {
   const doc = canvas.ownerDocument;
   const view = doc.defaultView;
   const dialog = canvas.closest('dialog');
@@ -241,6 +241,11 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus, 
       return;
     }
     if (!canvasFocused) return;
+    if (onMode && active && code === 'KeyQ' && !event.shiftKey) {
+      event.preventDefault();
+      if (!event.repeat) onMode();
+      return;
+    }
     if (!active) {
       if (code === 'Enter' || code === 'Space') {
         event.preventDefault();
@@ -372,6 +377,8 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus, 
       reset();
     } else if (action === 'view') {
       onView?.();
+    } else if (action === 'mode') {
+      onMode?.();
     } else if (action === 'sprint') {
       if (!active) start(false);
       setTouchSprint(!touchSprint);
