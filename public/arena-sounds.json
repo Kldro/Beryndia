@@ -680,22 +680,15 @@
     ],
     "r": [
       {
-        "phase": "cast",
+        "phase": "landing",
         "delay": 0,
-        "sound": "block.note.chime",
-        "pitch": 0.5,
-        "volume": 1
-      },
-      {
-        "phase": "cast",
-        "delay": 550,
         "sound": "entity.firework.twinkle_far",
         "pitch": 0.8,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 550,
+        "phase": "landing",
+        "delay": 0,
         "sound": "entity.generic.explode",
         "pitch": 0.9,
         "volume": 1
@@ -710,15 +703,15 @@
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 1500,
+        "phase": "blink",
+        "delay": 0,
         "sound": "entity.firework.twinkle_far",
         "pitch": 1.5,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 1500,
+        "phase": "blink",
+        "delay": 0,
         "sound": "entity.player.levelup",
         "pitch": 1.3,
         "volume": 1
@@ -726,71 +719,64 @@
     ],
     "sl": [
       {
-        "phase": "cast",
+        "phase": "landing",
         "delay": 0,
-        "sound": "block.note.chime",
-        "pitch": 0.6,
-        "volume": 1
-      },
-      {
-        "phase": "cast",
-        "delay": 1200,
         "sound": "entity.firework.twinkle_far",
         "pitch": 0.8,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 1200,
+        "phase": "landing",
+        "delay": 0,
         "sound": "entity.generic.explode",
         "pitch": 0.9,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 1200,
+        "phase": "landing",
+        "delay": 0,
         "sound": "entity.player.levelup",
         "pitch": 1.3,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 2200,
+        "phase": "landing",
+        "delay": 1000,
         "sound": "block.note.bell",
         "pitch": 0.7,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 2200,
+        "phase": "landing",
+        "delay": 1000,
         "sound": "entity.firework.blast",
         "pitch": 0.8,
         "volume": 1.0
       },
       {
-        "phase": "cast",
-        "delay": 3200,
+        "phase": "landing",
+        "delay": 2000,
         "sound": "block.note.bell",
         "pitch": 0.7,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 3200,
+        "phase": "landing",
+        "delay": 2000,
         "sound": "entity.firework.blast",
         "pitch": 0.8,
         "volume": 1.0
       },
       {
-        "phase": "cast",
-        "delay": 4200,
+        "phase": "landing",
+        "delay": 3000,
         "sound": "block.note.bell",
         "pitch": 0.7,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 4200,
+        "phase": "landing",
+        "delay": 3000,
         "sound": "entity.firework.blast",
         "pitch": 0.8,
         "volume": 1.0
@@ -798,134 +784,134 @@
     ],
     "sr": [
       {
-        "phase": "cast",
-        "delay": 400,
+        "phase": "landing",
+        "delay": 0,
         "sound": "block.fire.extinguish",
         "pitch": 1.2,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 400,
+        "phase": "landing",
+        "delay": 0,
         "sound": "entity.firework.twinkle",
         "pitch": 2.0,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 400,
+        "phase": "landing",
+        "delay": 0,
         "sound": "entity.player.levelup",
         "pitch": 1.8,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 900,
+        "phase": "landing",
+        "delay": 500,
         "sound": "block.fire.extinguish",
         "pitch": 1.2,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 900,
+        "phase": "landing",
+        "delay": 500,
         "sound": "entity.firework.twinkle",
         "pitch": 2.0,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 900,
+        "phase": "landing",
+        "delay": 500,
         "sound": "entity.player.levelup",
         "pitch": 1.8,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 1400,
+        "phase": "landing",
+        "delay": 1000,
         "sound": "block.fire.extinguish",
         "pitch": 1.2,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 1400,
+        "phase": "landing",
+        "delay": 1000,
         "sound": "entity.firework.twinkle",
         "pitch": 2.0,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 1400,
+        "phase": "landing",
+        "delay": 1000,
         "sound": "entity.player.levelup",
         "pitch": 1.8,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 1900,
+        "phase": "landing",
+        "delay": 1500,
         "sound": "block.fire.extinguish",
         "pitch": 1.2,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 1900,
+        "phase": "landing",
+        "delay": 1500,
         "sound": "entity.firework.twinkle",
         "pitch": 2.0,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 1900,
+        "phase": "landing",
+        "delay": 1500,
         "sound": "entity.player.levelup",
         "pitch": 1.8,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 2400,
+        "phase": "landing",
+        "delay": 2000,
         "sound": "block.fire.extinguish",
         "pitch": 1.2,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 2400,
+        "phase": "landing",
+        "delay": 2000,
         "sound": "entity.firework.twinkle",
         "pitch": 2.0,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 2400,
+        "phase": "landing",
+        "delay": 2000,
         "sound": "entity.player.levelup",
         "pitch": 1.8,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 2900,
+        "phase": "landing",
+        "delay": 2500,
         "sound": "block.fire.extinguish",
         "pitch": 1.2,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 2900,
+        "phase": "landing",
+        "delay": 2500,
         "sound": "entity.firework.twinkle",
         "pitch": 2.0,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 2900,
+        "phase": "landing",
+        "delay": 2500,
         "sound": "entity.player.levelup",
         "pitch": 1.8,
         "volume": 1
       },
       {
-        "phase": "cast",
-        "delay": 3400,
+        "phase": "landing",
+        "delay": 3000,
         "sound": "entity.player.levelup",
         "pitch": 0.7,
         "volume": 1.5
@@ -3305,25 +3291,18 @@
     ],
     "r": [
       {
-        "phase": "cast",
-        "delay": 0,
-        "sound": "entity.ghast.death",
-        "pitch": 2,
-        "volume": 1
-      },
-      {
-        "phase": "impact",
-        "delay": 0,
         "sound": "entity.firework.twinkle_far",
+        "volume": 1,
         "pitch": 0.8,
-        "volume": 1
+        "delay": 0,
+        "phase": "landing"
       },
       {
-        "phase": "impact",
-        "delay": 0,
         "sound": "entity.generic.explode",
+        "volume": 1,
         "pitch": 0.9,
-        "volume": 1
+        "delay": 0,
+        "phase": "landing"
       }
     ],
     "ss": [
@@ -3335,15 +3314,16 @@
         "volume": 1
       },
       {
-        "phase": "impact",
+        "phase": "cast",
         "delay": 0,
         "sound": "entity.wither.spawn",
         "pitch": 0.89,
-        "volume": 1.5
+        "volume": 1.5,
+        "center": "field"
       },
       {
-        "phase": "cast",
-        "delay": 1500,
+        "phase": "blink",
+        "delay": 0,
         "sound": "entity.firework.twinkle_far",
         "pitch": 1.5,
         "volume": 1
@@ -3353,11 +3333,12 @@
         "delay": 1500,
         "sound": "entity.irongolem.death",
         "pitch": 1.2,
-        "volume": 1.0
+        "volume": 1.0,
+        "center": "field"
       },
       {
-        "phase": "cast",
-        "delay": 1500,
+        "phase": "blink",
+        "delay": 0,
         "sound": "entity.player.levelup",
         "pitch": 1.3,
         "volume": 1
@@ -3367,7 +3348,8 @@
         "delay": 1500,
         "sound": "minecraft:entity.zombie_villager.cure",
         "pitch": 1.3,
-        "volume": 0.8
+        "volume": 0.8,
+        "center": "field"
       }
     ],
     "sl": [
@@ -4259,14 +4241,16 @@
         "delay": 500,
         "sound": "block.glass.break",
         "pitch": 1,
-        "volume": 1
+        "volume": 1,
+        "center": "field"
       },
       {
         "phase": "cast",
         "delay": 500,
         "sound": "entity.generic.explode",
         "pitch": 2,
-        "volume": 1
+        "volume": 1,
+        "center": "field"
       }
     ],
     "ss": [
@@ -4453,8 +4437,8 @@
     "l": [
       {
         "phase": "cast",
-        "delay": 0,
         "sound": "entity.ghast.shoot",
+        "delay": 0,
         "pitch": 2,
         "volume": 2
       }
@@ -4501,57 +4485,43 @@
     "sl": [
       {
         "phase": "cast",
-        "delay": 0,
         "sound": "entity.wither.shoot",
+        "delay": 0,
         "pitch": 1,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 0,
         "sound": "entity.zombie.attack_iron_door",
+        "delay": 0,
         "pitch": 0.5,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 300,
         "sound": "entity.wither.shoot",
+        "delay": 300,
         "pitch": 1,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 300,
         "sound": "entity.zombie.attack_iron_door",
+        "delay": 300,
         "pitch": 0.5,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 500,
-        "sound": "entity.generic.explode",
-        "pitch": 0,
-        "volume": 0.5
-      },
-      {
-        "phase": "cast",
-        "delay": 500,
-        "sound": "entity.wither.death",
-        "pitch": 0,
-        "volume": 0.5
-      },
-      {
-        "phase": "cast",
-        "delay": 500,
         "sound": "entity.wither.shoot",
+        "delay": 500,
         "pitch": 1,
         "volume": 1
       },
       {
         "phase": "cast",
-        "delay": 500,
         "sound": "entity.zombie.attack_iron_door",
+        "delay": 500,
         "pitch": 0.5,
         "volume": 1
       }

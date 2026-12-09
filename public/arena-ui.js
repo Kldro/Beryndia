@@ -183,7 +183,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     } else if (event.type === 'miss') {
       say(`${event.name} · 빗나감`);
     } else if (event.type === 'aim-needed') {
-      say(`${event.name} · 허수아비를 조준하세요.`);
+      say(`${event.name} · ${event.target === 'ground' ? '바닥이나 벽을' : '허수아비를'} 조준하세요.`);
     } else if (event.type === 'recall') {
       say('영혼이 원래 자리로 돌아왔어요.');
     } else if (event.type === 'cooldown') {

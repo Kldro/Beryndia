@@ -808,9 +808,99 @@ const particleFragment = `
   }
 `;
 
+const vanillaParticleStyles = {
+  reddust: ['#de3129', .12], redstone: ['#de3129', .12],
+  spell: ['#d4d9dc', .1], spell_instant: ['#edf6ff', .12], instantspell: ['#edf6ff', .12],
+  witchmagic: ['#892fd4', .13], totem: ['#e5d663', .13], happyvillager: ['#73db30', .13],
+  endrod: ['#fffdf2', .095], cloud: ['#eceef1', -.38],
+  smokenormal: ['#34383b', -.28], smokelarge: ['#42454c', -.64], smoke: ['#34383b', -.28],
+  driplava: ['#ff7b18', .11], blockdust_152_0: ['#ae1512', .12], blockcrack_35_14: ['#9c2421', .15],
+  blockcrack_17_0: ['#6f5138', .16], blockcrack_18_0: ['#42762f', .15],
+};
+
+function drawVanillaParticles(effect, gentle, point) {
+  const { vanillaParticle: particle, vector, x, y, z } = effect;
+  const name = particle.name?.toLowerCase().replace(/^smoke_/, 'smoke');
+  const style = vanillaParticleStyles[name] || vanillaParticleStyles.spell;
+  const count = Math.min(vector ? 40 : 80, Math.max(1, particle.count || 1));
+  const horizontal = particle.horizontal ?? .08;
+  const vertical = particle.vertical ?? horizontal;
+  const life = clamp(effect.life ?? 1, 0, 1);
+  const age = (effect.duration || 0) * (1 - life);
+  const traveled = (effect.hitspec?.range || 0) - (effect.remaining || 0);
+  function distribution(index, channel) {
+    const size = Math.sqrt(-2 * Math.log(Math.max(.001, seed(index, channel))));
+    return clamp(size * Math.cos(Math.PI * 2 * seed(index, channel + 1)), -2.8, 2.8);
+  }
+  for (let index = 0; index < count; index += gentle ? 2 : 1) {
+    const offset = vector ? Math.min(traveled, .06 * index + (effect.speed || 1) * .008 * index) : 0;
+    const spread = (particle.speed || 0) * age * 3;
+    point(x - (vector?.[0] || 0) * offset + distribution(index, 71) * (horizontal + spread),
+      y - (vector?.[1] || 0) * offset + distribution(index, 79) * (vertical + spread),
+      z - (vector?.[2] || 0) * offset + distribution(index, 89) * (horizontal + spread),
+      name === 'totem' && index % 2 ? '#79b44e' : particle.color || style[0], life * (.9 - .45 * index / count), style[1]);
+  }
+}
+
+function drawDraphanonParticles(effect, gentle, point) {
+  const { x, y, z, yaw, life, duration, pattern, mirrored } = effect;
+  const cos = Math.cos(yaw);
+  const sin = Math.sin(yaw);
+  const tick = Math.floor(duration * (1 - life) * 20);
+  const step = gentle ? 3 : 2;
+  const sign = mirrored ? -1 : 1;
+  const colors = ['#c70900', '#ad0800', '#610400'];
+  function local(forward, height, side, color, alpha, scale) {
+    point(x + sin * forward + cos * side, y + height, z + cos * forward - sin * side, color, alpha, scale);
+  }
+  if (pattern === 'draphanon-bleed') {
+    for (let index = 0; index < 45; index += step) {
+      const radians = .03 * (tick * 10 - index);
+      const alpha = (1 - index / 50) * Math.min(1, life * 4);
+      local(Math.cos(radians), 1, Math.sin(radians), '#cc3d3d', alpha, .11);
+      local(-Math.cos(radians), 1, -Math.sin(radians), '#353132', alpha, -.29);
+    }
+    return;
+  }
+  const basic = pattern === 'draphanon-claw';
+  const fog = pattern === 'draphanon-fog-claw';
+  const width = fog ? 3 : 5;
+  const spread = [ .7, .5, .4 ];
+  const offsets = [ -1, -.3, .2 ];
+  for (let layer = 0; layer < 3; layer++) {
+    for (let index = 0; index < 25; index += step) {
+      const t = tick * 25 - 12 + index;
+      const angle = t * (basic ? .05 : .028);
+      const wave = Math.sin(angle);
+      const arc = Math.cos(angle);
+      const height = basic ? (.5 + layer) * (arc + 1) : .5 * wave - arc + 1.25 + .5 * layer;
+      for (let shade = 0; shade < (basic ? 3 : 2); shade++) {
+        const jitter = seed(t + layer, 11 + shade);
+        const side = basic ? 4 * wave + offsets[shade] + spread[shade] * jitter
+          : width * wave * (1 + (.2 - shade * .05) * jitter) + (fog ? -1.5 : 0) + shade * .3;
+        local((basic ? 4 : width) * arc * (fog ? -1 : sign), height, side, colors[basic ? shade : 2 - shade], life, .14);
+      }
+    }
+  }
+}
+
 function drawParticleTrail(effect, gentle, point) {
   const { x, y, z, vector, particleTrail } = effect;
-  if (!vector) return;
+  if (!vector || particleTrail === 'hidden') return;
+  if (particleTrail === 'hidden') return;
+  if (particleTrail === 'kaelic-crossing-wave') {
+    const traveled = effect.hitspec.range - effect.remaining;
+    const sin = Math.sin(effect.yaw);
+    const cos = Math.cos(effect.yaw);
+    for (let echo = 0; echo < 2; echo++) {
+      if (echo * 2.5 > traveled) break;
+      drawKaelicCuts('cross', echo ? .42 : .88, gentle, (forward, height, side, color, alpha, diameter) => {
+        const along = forward - echo * 2.5;
+        point(x + sin * along + cos * side, y + height, z + cos * along - sin * side, color, alpha, diameter);
+      });
+    }
+    return;
+  }
   const white = particleTrail === 'david-white-arrow';
   const powered = particleTrail === 'david-powered-arrow';
   const color = effect.particleColor || (white ? '#eeeeee' : '#81de4b');
@@ -833,6 +923,264 @@ function drawParticleTrail(effect, gentle, point) {
   }
 }
 
+function drawNaelingParticles(pattern, age, life, gentle, point) {
+  const tick = Math.floor(age * 20);
+  const step = gentle ? 3 : 2;
+  const opacity = Math.min(1, 4 * life);
+  const cyan = '#2cf2ff';
+  const pale = '#93edf3';
+  const flip = pattern.endsWith('-left') ? -1 : 1;
+  if (pattern === 'naeling-cleanse' || pattern === 'naeling-ready') {
+    const cleanse = pattern === 'naeling-cleanse';
+    for (let index = 0; index < 24; index += step) {
+      const t = tick * 10 - index;
+      const alpha = opacity * (1 - index / 30);
+      if (cleanse) {
+        const bend = .08 * t;
+        for (const sign of [-1, 1]) {
+          point(sign * Math.sin(bend), 1 + Math.cos(bend), sign * Math.cos(bend), sign > 0 ? '#00d8ff' : '#5cd1e5', alpha, .13);
+        }
+      } else {
+        const burst = Math.sin(.5 * t) * (seed(t, 14) - .5);
+        point(2 * burst, burst + .1, 2 * burst, index % 3 ? cyan : '#f3f9ff', alpha * .8, index % 3 ? .095 : -.25);
+      }
+    }
+  } else if (pattern === 'naeling-dash-cloud' || pattern === 'naeling-sr-contact') {
+    for (let index = 0; index < 28; index += gentle ? 2 : 1) {
+      const spread = pattern === 'naeling-sr-contact' ? 1.1 : age * 5;
+      point((seed(index, 23) - .5) * spread, (seed(index, 29) - .5) * spread, (seed(index, 38) - .5) * spread,
+        index % 3 ? '#e1f8ff' : cyan, life, index % 3 ? .11 : -.46);
+    }
+  } else if (pattern === 'naeling-charge') {
+    for (let index = 0; index < 38; index += step) {
+      const t = Math.max(0, tick * 14 + index - 24);
+      const angle = .2 * t;
+      const radius = Math.sqrt(.1 * t);
+      point(radius * Math.sin(angle) + 1.2, .1, -radius * Math.cos(angle) + .05, index % 2 ? cyan : pale, opacity, .12);
+    }
+  } else if (pattern === 'naeling-dragon-body' || pattern === 'naeling-dragon-head') {
+    const body = pattern === 'naeling-dragon-body';
+    const colors = ['#0091ff', '#57b5fd', '#89ccff'];
+    const head = Math.min(15, tick) * 10;
+    for (let index = 0; index < 35 && index <= head; index += step) {
+      const t = head - index;
+      const alpha = opacity * (1 - index / 40);
+      if (body) {
+        for (let layer = 0; layer < 15; layer += 2) {
+          point(.2 * t - 10, 6 * Math.sin(.1 * t) + 1 + .2 * layer, .5 * Math.cos(.1 * t) + .1,
+            colors[Math.floor(layer / 5)], alpha, .135);
+        }
+      } else {
+        point(.2 * t - 10, 6 * Math.sin(.1 * t) + 2, 3 * Math.cos(.1 * t) + .1, '#99cfff', alpha, .16);
+      }
+    }
+  } else if (pattern.startsWith('naeling-dragon-')) {
+    const colors = ['#0091ff', '#4ab1ff', '#a4d8ff'];
+    const head = Math.min(10, tick) * 3;
+    for (let index = 0; index < 20 && index <= head; index += step) {
+      const t = head - index;
+      const angle = .3 * t;
+      for (let layer = 0; layer < colors.length; layer++) {
+        point(.4 * t + 2, 1 + .5 * Math.sin(angle), flip * ((2 + .2 * layer) * Math.cos(angle) + .1),
+          colors[layer], opacity * (1 - index / 25), .14);
+      }
+    }
+  } else {
+    const thrust = pattern === 'naeling-thrust';
+    const boost = pattern.startsWith('naeling-boost-');
+    const final = pattern.startsWith('naeling-final-');
+    const head = thrust ? Math.min(2, tick) * 20 : Math.min(5, tick) * 5;
+    for (let index = 0; index <= Math.max(12, head) && index < 35; index += step) {
+      const angle = (thrust ? .4 : final ? .1 : .2) * index;
+      const wave = Math.sin(angle);
+      const cross = Math.cos(angle);
+      const jitter = seed(index, 63) - .5;
+      const forward = .5 + wave * jitter * (final ? 4 : 1.5) + (thrust ? .4 * index : (boost ? 2.9 : final ? 3.9 : 5.9) * wave);
+      const y = .7 + (thrust ? .9 * wave : (boost || final ? 1 : .5) * cross);
+      const side = flip * (cross * (thrust ? .7 : boost ? 2.7 : 3.7) + wave * jitter);
+      point(forward, y, side, cyan, life * .92, .135);
+      point(forward - .2, y, side - .2 * flip, pale, life, .1);
+      if (index % 3 === 0) point(forward, y + .1, side + .15, '#e8fbff', life * .7, index % 2 ? .09 : -.28);
+    }
+  }
+}
+
+const altairDust = '#266fff';
+const altairDarkDust = '#1c50b6';
+const altairLapis = '#22519c';
+const endRod = '#fff9e9';
+const spellSmoke = '#44434a';
+const spellExplosion = '#bcbcc1';
+
+// EffectLib advances t for each particle, with separate counters for each equation.
+function altairRay(color, count, size, rate, linear, offset, rise, side, spread = 1) {
+  return { color, count, size, rate, offset: [offset, 1, 0], linear, sin: [0, rise, 0], cos: [0, 0, side], spread: [0, spread, spread] };
+}
+
+function altairLift(color, count, size, rate, duration, radius, side, spread = 2.5) {
+  return { color, count, size, rate, duration, offset: [side, side ? .5 : 0, 0], sin: [0, radius, 0],
+    cos: [0, 0, -radius], spread: [spread, spread, spread] };
+}
+
+function altairSweep(side) {
+  const layer = (color, count, size, rate, duration, rise, spread = 4.5) => ({ color, count, size, rate, duration,
+    offset: [-1, 1, 0], sin: [7.5, 0, 0], cos: [0, rise, side * 4.2], spread: [spread, 0, spread] });
+  return [layer(altairDarkDust, 15, .12, .05, .3, 2.5), layer(altairDust, 15, .12, .05, .3, 1),
+    layer(altairLapis, 15, .13, .075, .2, 1), layer(spellSmoke, 15, -.5, .15, .2, 1),
+    { ...layer(spellExplosion, 2, -.8, 1, .2, 1, 0), offset: [0, 1, 0] }];
+}
+
+const altairShotBurst = {
+  color: spellExplosion, count: 6, size: -.8, rate: 5, duration: .02, offset: [-3, 1, 0],
+  linear: 5, sin: [0, .1, 0], cos: [0, 0, .1], spread: [10, 10, 10],
+};
+
+const altairEquations = {
+  'altair-left-first': [altairRay(altairDust, 10, .12, .2, .2, -1, 1.5, 1.5),
+    altairRay(altairDust, 19, .12, .2, .2, 1, .5, -.5), altairRay(altairDarkDust, 15, .12, .2, .2, 1, .9, .9),
+    altairRay(altairDust, 40, .12, .2, .2, -3, .1, .1), altairRay(altairLapis, 40, .13, .2, .2, -3, .1, .1),
+    altairRay(endRod, 20, .088, .4, .4, -3, .1, .1), { ...altairShotBurst, count: 4 }],
+  'altair-left-second': altairSweep(1),
+  'altair-left-third': altairSweep(-1),
+  'altair-ascend': [altairLift(altairDarkDust, 15, .12, .05, .2, 5.5, 0),
+    altairLift(altairDust, 15, .12, .05, .2, 5.5, 0), altairLift(altairLapis, 15, .13, .075, .15, 5.5, 0),
+    altairLift(endRod, 15, .087, .15, .3, 5.5, 0),
+    { ...altairLift(spellExplosion, 3, -.8, 1, .2, 7.5, 0, 0), cos: [0, 0, -4.2] },
+    ...[-1.5, 1.5].flatMap(side => [altairLift(altairDust, 15, .12, .05, .45, 4.5, side),
+      altairLift(spellSmoke, 15, -.55, .3, .15, 4.5, side)])],
+  'altair-shift-cut': [altairRay(endRod, 10, .088, .2, .2, -3, 2, 2), altairRay(spellSmoke, 10, -.5, .2, .2, -3, -2, -2),
+    ...[-1, 1].flatMap(side => [altairRay(altairDust, 11, .12, .2, .2, -1, 1.5, side * 1.5),
+      altairRay(altairDust, 24, .12, .2, .2, 1, .5, side * .5), altairRay(altairDarkDust, 19, .12, .2, .2, 1, .9, side * .9)]),
+    altairRay(altairDust, 50, .12, .2, .2, -3, .1, .1), altairRay(altairLapis, 50, .13, .2, .2, -3, .1, .1), altairShotBurst],
+};
+
+function drawAltairEquations(effect, equations, age, gentle, point) {
+  const yaw = effect.yaw - (effect.pattern === 'altair-ascend' ? Math.PI / 2 : 0);
+  const pitch = effect.pattern === 'altair-shift-cut' ? effect.pitch : 0;
+  const cosYaw = Math.cos(yaw);
+  const sinYaw = Math.sin(yaw);
+  const cosPitch = Math.cos(pitch);
+  const sinPitch = Math.sin(pitch);
+  const tick = Math.floor(age * 20);
+  for (const [layer, equation] of equations.entries()) {
+    const { count, duration = .1, color, size, rate, linear = 0, offset, sin, cos, spread } = equation;
+    const end = Math.min(tick, Math.max(0, Math.round(duration * 20) - 1));
+    for (let step = end; step >= 0 && tick - step < 4; step--) {
+      const alpha = .92 - (tick - step) * .22;
+      for (let index = 0; index < count; index += gentle ? 4 : 2) {
+        const t = step * count + index;
+        const wave = Math.sin(rate * t);
+        const cross = Math.cos(rate * t);
+        const at = axis => offset[axis] + sin[axis] * wave + cos[axis] * cross
+          + spread[axis] * wave * (seed(t + layer * 257, axis + 106) - .5);
+        const along = at(0) + linear * t;
+        const up = at(1);
+        const side = -at(2);
+        const forward = along * cosPitch - up * sinPitch;
+        const rise = along * sinPitch + up * cosPitch;
+        point(effect.x + sinYaw * forward + cosYaw * side, effect.y + rise,
+          effect.z + cosYaw * forward - sinYaw * side, color, alpha, size);
+      }
+    }
+  }
+}
+
+const kaelicGreen = '#cefbc9';
+const kaelicIce = '#d4f4fa';
+
+function drawKaelicCuts(style, alpha, gentle, point) {
+  const standard = style === 'standard';
+  const final = style === 'final';
+  const horizontal = style === 'horizontal' || style === 'cross';
+  const vertical = style === 'vertical' || style === 'cross';
+  const count = final ? 28 : 36;
+  for (let index = 0; index < count; index += gentle ? 2 : 1) {
+    const angle = (final ? .077 : .04) * index;
+    const color = index % 2 === 0 ? kaelicGreen : kaelicIce;
+    const jitter = seed(index, 44) - .5;
+    const forward = (final ? 8 : standard ? 3.75 : 5) * Math.sin(angle) + (index % 2 ? 1 : 1.5);
+    const across = Math.cos(angle);
+    if (standard) point(forward, 1.5 + across * (1.55 + jitter * .8), -3.75 * across, color, alpha, .105);
+    if (vertical) point(forward, 2.5 + across * (5 + jitter * .5), .7 * across, color, alpha, .119);
+    if (horizontal) point(forward, 2.5 + across * (.7 + jitter * .5), 5 * across, color, alpha, .119);
+    if (final) point(forward, 5 * Math.cos(.028 * index), across * 8, color, alpha, .111);
+    if (index % 5 === 0) {
+      const height = standard ? 1.5 + 1.55 * across : final ? 5 * Math.cos(.028 * index) : 2.5 + (vertical ? 5 : .7) * across;
+      point(forward, height, (standard ? -3.75 : final ? 8 : horizontal ? 5 : .7) * across, '#f2faff', alpha * .62, index % 2 ? .075 : -.24);
+    }
+  }
+}
+
+function drawKaelicParticles(pattern, age, life, gentle, point) {
+  const alpha = Math.min(1, life * 4);
+  const tick = Math.floor(age * 20);
+  if (pattern.endsWith('-cut')) {
+    drawKaelicCuts(pattern.split('-')[1], alpha, gentle, point);
+  } else if (pattern === 'kaelic-wings') {
+    for (let index = 0; index < 32; index += gentle ? 2 : 1) {
+      const t = tick * 3 - index;
+      if (t < 0) continue;
+      const bend = Math.sin(.5 * t);
+      const bendSquared = bend * bend;
+      const opacity = alpha * (1 - index / 35);
+      for (const sign of [-1, 1]) {
+        const color = sign > 0 ? kaelicGreen : kaelicIce;
+        point(-.2, 1 - .3 * Math.sin(t), sign * (.4 + .2 * Math.sin(t)), color, opacity, .093);
+        point(-.2, 1.5 + .9 * bend, sign * (1.8 - bendSquared), color, opacity, .108);
+        point(-.2, 2.3 + .5 * bendSquared, sign * (2.45 + 2 * bend), color, opacity, .105);
+        point(-.2, 1.8 + 1.9 * bendSquared, sign * (2.45 + 2.5 * bend), color, opacity, .116);
+        point(-.5, 1.8 + 1.9 * bendSquared * bendSquared, sign * 2.5 * bend, color, opacity, .108);
+        point(-.5, 1.8 + 2.3 * bendSquared * bend, sign * 2.5 * bend, color, opacity, .095);
+        const angle = .03 * (tick * 20 - index);
+        point(sign * Math.sin(angle), 1, sign * Math.cos(angle), color, opacity, .077);
+      }
+    }
+  } else if (pattern === 'kaelic-charge') {
+    for (let index = 0; index < 24; index += gentle ? 2 : 1) {
+      const t = tick * 5 + index;
+      const jitter = seed(t, 15) - .5;
+      const mist = index % 6 === 0;
+      const stroke = Math.sin(.5 * t) * jitter;
+      point(stroke, 1 + stroke, 2 * stroke, mist ? '#e8f0e6' : index % 2 === 0 ? kaelicGreen : '#f2fefa',
+        alpha * .75, mist ? -.22 : .09);
+    }
+  } else if (pattern === 'kaelic-ribbon' || pattern === 'kaelic-charged-ribbon') {
+    const wide = pattern === 'kaelic-charged-ribbon';
+    for (let index = 0; index < 24; index += gentle ? 2 : 1) {
+      const t = tick * 20 + index;
+      const bend = .4 * t;
+      const jitter = seed(t, 39) - .5;
+      const wave = Math.sin(bend);
+      const side = wave * jitter + .7 * Math.cos(bend);
+      const forward = 1.5 * wave * jitter + .4 * t + .5;
+      point(forward, .7 + .9 * wave, side, kaelicGreen, alpha, .104);
+      if (wide) {
+        point(forward, .7 + .9 * wave, side - 3, kaelicGreen, alpha, .112);
+        point(forward, .7 + .9 * wave, side + 3, kaelicIce, alpha, .112);
+      } else {
+        const innerBend = .2 * t;
+        point(.2 * t + .5, .7 + .6 * Math.sin(innerBend), -.5 * Math.cos(innerBend), kaelicIce, alpha, .103);
+      }
+      if (index % 5 === 0) point(forward, .7 + .4 * wave, side, '#f1fffa', alpha * .72, index % 2 ? -.25 : .081);
+    }
+  } else if (pattern === 'kaelic-ultimate' || pattern === 'kaelic-ultimate-rise') {
+    const rise = pattern === 'kaelic-ultimate-rise';
+    const radius = rise ? 7 : 10;
+    const head = tick * 40;
+    for (let index = 0; index < 52; index += gentle ? 3 : 2) {
+      const t = head - index;
+      if (t < 0) break;
+      const angle = .03 * t;
+      const forward = radius * Math.sin(angle);
+      const side = radius * Math.cos(angle);
+      const height = .2 + (rise ? .1 * t : 0);
+      const opacity = alpha * (1 - index / 65);
+      point(forward, height, side, kaelicGreen, opacity, .126);
+      point(-forward, height, -side, '#14b56f', opacity, .13);
+    }
+  }
+}
+
 function drawSourceParticles(effect, gentle, point) {
   const life = clamp(effect.life ?? 1, 0, 1);
   if (!life) return;
@@ -845,7 +1193,28 @@ function drawSourceParticles(effect, gentle, point) {
     point(x + sin * forward + cos * side, y + height, z + cos * forward - sin * side, color, alpha, diameter);
   }
 
-  if (pattern === 'altair-field') {
+  if (pattern?.startsWith('kaelic-')) {
+    drawKaelicParticles(pattern, age, life, gentle, local);
+    return;
+  }
+  if (pattern?.startsWith('naeling-')) {
+    drawNaelingParticles(pattern, age, life, gentle, local);
+    return;
+  }
+
+  if (altairEquations[pattern]) {
+    drawAltairEquations(effect, altairEquations[pattern], age, gentle, point);
+  } else if (pattern === 'altair-draw') {
+    const t = Math.min(59, Math.floor(age * 20)) * 30;
+    for (let back = 0; back < 124 && back <= t; back += gentle ? 4 : 2) {
+      const angle = .03 * (t - back);
+      const opacity = Math.min(.9, life * 8) * (1 - back / 125);
+      const dx = 7 * Math.sin(angle);
+      const dz = 7 * Math.cos(angle);
+      point(x + dx, y + .2, z + dz, '#0100ff', opacity, .126);
+      point(x - dx, y + .2, z - dz, altairLapis, opacity, .137);
+    }
+  } else if (pattern === 'altair-field') {
     // EquationEffect increments t once per emitted particle and runs once per tick.
     const head = Math.floor(Math.min(age, 4) * 20) * 15;
     const dustFade = 1 - clamp((age - 4) / .29, 0, 1);
@@ -1434,7 +1803,9 @@ export function createArenaRenderer(canvas, weapon, accent) {
     }, gentle)) queued++;
     for (let index = effects.length - 1; index >= 0; index--) {
       const effect = effects[index];
-      if (effect.kind === 'particles') drawSourceParticles(effect, gentle, queueParticle);
+      if (effect.vanillaParticle) drawVanillaParticles(effect, gentle, queueParticle);
+      else if (effect.pattern?.startsWith('draphanon-')) drawDraphanonParticles(effect, gentle, queueParticle);
+      else if (effect.kind === 'particles') drawSourceParticles(effect, gentle, queueParticle);
       else if (effect.kind === 'projectile' && effect.particleTrail) drawParticleTrail(effect, gentle, queueParticle);
       else if (queued < maxEffects && queueEffect(effect, gentle)) queued++;
     }

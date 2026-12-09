@@ -110,29 +110,6 @@
       "duration": 0.6
     }
   },
-  "classes:네일링": {
-    "r": {
-      "style": "burst",
-      "color": "#2cf2ff"
-    },
-    "ss": {
-      "style": "halo",
-      "color": "#5cd1e5",
-      "secondary": "#00d8ff"
-    },
-    "sl": {
-      "style": "arc",
-      "color": "#0091ff",
-      "secondary": "#4ab1ff",
-      "duration": 0.5
-    },
-    "sr": {
-      "style": "burst",
-      "color": "#2cf2ff",
-      "secondary": "#93edf3",
-      "duration": 0.25
-    }
-  },
   "classes:데비드": {
     "l": {
       "style": "arc",
@@ -173,30 +150,6 @@
       "color": "#0bcb65",
       "secondary": "#27d76e",
       "duration": 0.6
-    }
-  },
-  "classes:드레파논": {
-    "r": {
-      "style": "arc",
-      "color": "#c70900",
-      "secondary": "#ad0800",
-      "duration": 0.13
-    },
-    "ss": {
-      "style": "halo",
-      "color": "#cc3d3d"
-    },
-    "sl": {
-      "style": "arc",
-      "color": "#ad0800",
-      "secondary": "#610400",
-      "duration": 0.15
-    },
-    "sr": {
-      "style": "burst",
-      "color": "#ad0800",
-      "secondary": "#610400",
-      "duration": 0.15
     }
   },
   "classes:라베스": {
@@ -362,29 +315,6 @@
       "style": "arc",
       "color": "#000000",
       "secondary": "#1f0329",
-      "duration": 0.7
-    }
-  },
-  "classes:카엘릭": {
-    "r": {
-      "style": "burst",
-      "color": "#cefbc9"
-    },
-    "ss": {
-      "style": "arc",
-      "color": "#cefbc9",
-      "secondary": "#d4f4fa"
-    },
-    "sl": {
-      "style": "burst",
-      "color": "#b81414",
-      "secondary": "#cefbc9",
-      "duration": 0.2
-    },
-    "sr": {
-      "style": "arc",
-      "color": "#7dff8a",
-      "secondary": "#cefbc9",
       "duration": 0.7
     }
   },

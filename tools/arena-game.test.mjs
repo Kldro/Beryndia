@@ -72,6 +72,58 @@ test('fast ground charges cannot cross a dummy between frames', () => {
   assert.ok(world.frame.dummy.z - world.frame.player.z >= .67);
 });
 
+test('spell movement retains Minecraft drag after the cast and travels farther while jumping', () => {
+  const spell = { motion: [{ forwardVelocity: .8, upwardVelocity: 0 }] };
+  const grounded = trainingWorld([], [], spell);
+  const airborne = trainingWorld([], [], spell);
+  airborne.advance(.1, { ...idle, jump: true });
+  for (const world of [grounded, airborne]) {
+    world.look(Math.PI / 2, 0);
+    world.use('l');
+    world.advance(.05, { ...idle, crouch: true });
+    assert.ok(Math.abs(world.frame.player.x - .8) < .0001);
+    world.advance(.2, idle);
+  }
+  const distance = drag => .8 * (1 - drag ** 5) / (1 - drag);
+  assert.ok(Math.abs(grounded.frame.player.x - distance(.546)) < .0001);
+  assert.ok(Math.abs(airborne.frame.player.x - distance(.91)) < .0001);
+  const airborneX = airborne.frame.player.x;
+  airborne.advance(.2, idle);
+  assert.ok(airborne.frame.player.x > airborneX + .8);
+});
+
+test('delayed Velocity uses the live three-dimensional aim while Leap uses a flat yaw', () => {
+  const angled = trainingWorld([], [], { motion: [{ delay: 100, type: 'velocity', speed: 1 }] });
+  const leap = trainingWorld([], [], { motion: [{ delay: 100, forwardVelocity: 1, upwardVelocity: .2 }] });
+  for (const world of [angled, leap]) {
+    world.use('l');
+    world.advance(.09, idle);
+    assert.equal(world.frame.player.x, 0);
+    world.look(Math.PI / 2, Math.PI / 6);
+    world.advance(.06, idle);
+    assert.ok(Math.abs(world.frame.player.z + 1.5) < .0001);
+  }
+  assert.ok(Math.abs(angled.frame.player.x - Math.sqrt(3) / 2) < .0001);
+  assert.ok(Math.abs(angled.frame.player.groundY - .5) < .0001);
+  assert.ok(Math.abs(leap.frame.player.x - 1) < .0001);
+  assert.ok(Math.abs(leap.frame.player.groundY - .2) < .0001);
+});
+
+test('an explicit zero Leap replaces horizontal and vertical velocity before gravity resumes', () => {
+  const spell = { motion: [{ forwardVelocity: 1, upwardVelocity: .7 }, { delay: 100, forwardVelocity: 0, upwardVelocity: 0 }] };
+  const world = trainingWorld([], [], spell);
+  world.look(Math.PI / 2, 0);
+  world.use('l');
+  world.advance(.1, idle);
+  const { x, groundY } = world.frame.player;
+  world.advance(.05, idle);
+  assert.equal(world.frame.player.x, x);
+  assert.equal(world.frame.player.groundY, groundY);
+  world.advance(.05, idle);
+  assert.ok(world.frame.player.groundY < groundY);
+  assert.equal(world.frame.player.x, x);
+});
+
 test('held movement travels the same distance through a slow presentation frame', () => {
   const normal = trainingWorld([]);
   const slow = trainingWorld([]);
@@ -243,7 +295,11 @@ test('David buffs the shot for five seconds and plays the source buff sound ever
   world.use('sr');
   world.use('l');
   world.advance(.01, idle);
-  assert.equal(world.frame.effects.filter(effect => effect.particleTrail === 'david-powered-arrow').length, 3);
+  const powered = world.frame.effects.filter(effect => effect.particleTrail === 'david-powered-arrow');
+  assert.equal(powered.length, 1);
+  assert.deepEqual(powered[0].vector, [0, 0, 1]);
+  world.advance(.2, idle);
+  assert.equal(world.frame.totalDamage, 3000);
   world.advance(5.01, idle);
   assert.deepEqual(cues, [0, 1000, 2000, 3000, 4000].map(delay => [delay, 0, .7]));
   world.use('l');
@@ -267,6 +323,61 @@ test('Altair leaves a fixed five-pulse field and its persistent source particles
   assert.ok(world.frame.dummy.z < 3.1);
   world.advance(2, idle);
   assert.ok(!world.frame.effects.some(effect => effect.pattern === 'altair-field'));
+});
+
+test('Altair tosses the dummy and uses the current look vector on tick ten', () => {
+  const world = classWorld('알타이르');
+  world.use('r');
+  assert.equal(world.frame.totalDamage, 600);
+  world.advance(.49, idle);
+  assert.ok(world.frame.dummy.y > 4);
+  assert.ok(world.frame.player.groundY > 4);
+  world.look(Math.PI / 2, -.45);
+  world.advance(.01, idle);
+  const { x, z, groundY } = world.frame.player;
+  world.advance(.1, idle);
+  assert.ok(world.frame.player.x > x + 2);
+  assert.ok(Math.abs(world.frame.player.z - z) < .01);
+  assert.ok(world.frame.player.groundY < groundY);
+});
+
+test('Naeling charge consumes once and the regular three-stage attack resumes', () => {
+  const world = classWorld('네일링');
+  const patterns = () => world.frame.effects.map(effect => effect.pattern);
+  world.use('l');
+  world.advance(.01, idle);
+  assert.ok(patterns().includes('naeling-thrust'));
+  world.use('r');
+  world.advance(.01, idle);
+  assert.ok(patterns().includes('naeling-ready'));
+  world.use('l');
+  world.advance(.16, idle);
+  assert.ok(patterns().includes('naeling-boost-cut-right'));
+  assert.ok(patterns().includes('naeling-boost-cut-left'));
+  assert.ok(!patterns().includes('naeling-ready'));
+  world.advance(.55, idle);
+  world.use('l');
+  world.advance(.01, idle);
+  assert.ok(patterns().includes('naeling-cut-right'));
+  world.advance(.7, idle);
+  world.use('l');
+  world.advance(.01, idle);
+  assert.ok(patterns().includes('naeling-cut-left'));
+});
+
+test('Draphanon bleed adds two spaced hits only after the first connected attack', () => {
+  const world = classWorld('드레파논');
+  world.use('ss');
+  world.advance(.5, idle);
+  assert.equal(world.frame.totalDamage, 0);
+  world.use('l');
+  world.advance(.25, idle);
+  assert.equal(world.frame.totalDamage, 1);
+  world.advance(.5, idle);
+  assert.equal(world.frame.totalDamage, 501);
+  world.advance(.5, idle);
+  assert.equal(world.frame.totalDamage, 1001);
+  assert.notEqual(world.frame.playerStatus, '출혈 준비');
 });
 
 test('Lavess swaps with the target and detonates at the original position', () => {
@@ -388,4 +499,63 @@ test('presentation interpolates fractional movement without stepping the combat 
   assert.equal(world.frame.now, .01);
   assert.ok(world.presentationPlayer({}).z > first);
   assert.ok(world.presentationPlayer({}).z < world.frame.player.z);
+});
+
+test('Kaelic consumes the right-click charge during base cooldown and preserves the attack sequence', () => {
+  const events = [];
+  const world = classWorld('카엘릭', event => events.push(event));
+  world.frame.player.x = 10.9;
+  world.frame.dummy.x = 8.5;
+  world.look(Math.PI / 2, 0);
+
+  world.use('l');
+  world.advance(.01, idle);
+  world.use('r');
+  world.advance(.01, idle);
+  assert.ok(world.frame.effects.some(effect => effect.pattern === 'kaelic-charge'));
+  world.use('l');
+  world.advance(.46, idle);
+  assert.ok(!world.frame.effects.some(effect => effect.pattern === 'kaelic-charge'));
+  assert.equal(world.frame.totalDamage, 1500);
+  assert.equal(events.filter(event => event.type === 'blocked').length, 8);
+  assert.equal(events.filter(event => event.cue?.sound === 'entity.enderdragon.flap').length, 9);
+
+  world.advance(.36, idle);
+  world.use('l');
+  assert.equal(world.frame.playerStatus, '신속 II');
+});
+
+test('Kaelic can cast the enhanced attack with the grounded crossing wave and lifts separately', () => {
+  const cues = [];
+  const world = classWorld('카엘릭', ({ cue }) => {
+    if (cue) cues.push({ sound: cue.sound, tick: Math.round(world.frame.now * 20) });
+  });
+  world.frame.dummy.z = 17;
+  world.look(Math.PI / 2, 1);
+  world.use('ss');
+  world.use('sl');
+  world.advance(.02, idle);
+  assert.ok(world.frame.effects.some(effect => effect.particleTrail === 'hidden'));
+  assert.ok(world.frame.effects.some(effect => effect.pattern === 'kaelic-wings'));
+  assert.equal(world.frame.playerStatus, '신속 IV');
+
+  world.advance(.47, idle);
+  world.look(-Math.PI / 2, 0);
+  world.advance(.03, idle);
+  const wave = world.frame.effects.find(effect => effect.particleTrail === 'kaelic-crossing-wave');
+  assert.ok(wave);
+  assert.equal(wave.vector[1], 0);
+  assert.ok(wave.vector[2] > .999);
+  assert.equal(wave.speed, 50 / 3);
+  assert.equal(wave.y, .6);
+  world.advance(.5, idle);
+  assert.deepEqual(cues.filter(cue => cue.sound === 'entity.generic.explode').map(cue => cue.tick), [11, 14, 17, 20]);
+
+  world.reset();
+  world.use('sr');
+  world.advance(.5, idle);
+  assert.ok(world.frame.dummy.y > 3);
+  assert.ok(world.frame.dummy.z > 3.4);
+  assert.equal(world.frame.totalDamage, 0);
+  assert.equal(world.frame.playerStatus, '신속 IV');
 });
