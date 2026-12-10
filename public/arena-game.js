@@ -103,7 +103,7 @@ function leapPosition(leap, now) {
 }
 
 export function hasArenaDamage(spell) {
-  const damaging = hit => hit.damage > 0 || hit.landing?.hits?.some(damaging)
+  const damaging = hit => hit.damage > 0 || hit.statDamage || hit.landing?.hits?.some(damaging)
     || hit.flight?.hits?.some(damaging) || hit.followUp?.hits?.some(damaging)
     || hit.launchAtTarget?.damage > 0 || hit.nightmare?.damage > 0;
   return Boolean(spell?.hits?.some(damaging) || spell?.onLandingHits?.some(damaging) || spell?.recall?.damageByStack.length
@@ -405,7 +405,8 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
 
   function damage(hitspec, slot, time = frame.now) {
     if (dummy.hp <= 0) return;
-    const incoming = hitspec.damage;
+    // Stat-only Pain spells still submit a server damage event. The dummy uses one unit for that hit.
+    const incoming = hitspec.statDamage ? (hitspec.damage || 0) + 1 : hitspec.damage;
     const tick = tickAt(time);
     const protectedHit = tick < protectedUntil;
     // The first half of the usual 20-tick hurt timer only accepts an increase.
@@ -628,9 +629,19 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     const aim = hitspec.liveAim ? player : cast;
     const yaw = aim.yaw + (hitspec.yawOffset || 0) * Math.PI / 180;
     let vector = direction(yaw, hitspec.flatAim ? 0 : aim.pitch);
+    if (hitspec.groundOffset) {
+      const forward = hitspec.forwardOffset || 0;
+      const side = hitspec.sideOffset || 0;
+      origin.x += vector[0] * forward + Math.cos(yaw) * side;
+      origin.z += vector[2] * forward - Math.sin(yaw) * side;
+      origin.y = hitspec.originHeight || 0;
+    }
     if (center === 'forward' && Number.isFinite(offset)) {
       origin.x += Math.sin(cast.yaw) * offset;
       origin.z += Math.cos(cast.yaw) * offset;
+    }
+    if (hitspec.atOriginParticles?.length) {
+      scheduleEmitters(hitspec.atOriginParticles, { ...cast, origin, yaw, pitch: aim.pitch });
     }
     if (hitspec.placeField) cast.field = { ...origin };
     if (hitspec.force) {

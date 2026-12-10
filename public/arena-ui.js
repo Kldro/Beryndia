@@ -139,9 +139,13 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
   }, { signal });
   const presentedPlayer = {};
   const audio = createArenaAudio();
+  const skillSounds = slots.flatMap(({ sounds, spell }) => [
+    ...(sounds || []),
+    ...(spell?.sounds || []),
+    ...(spell?.combo || []).flatMap(stage => stage.sounds || []),
+  ].map(cue => cue.sound));
   const soundNames = ['arena.melee.normal', 'arena.melee.critical', 'arena.melee.blocked',
-    ...Object.values(arenaMovementSounds),
-    ...slots.flatMap(slot => (slot.sounds || []).map(cue => cue.sound))];
+    ...Object.values(arenaMovementSounds), ...skillSounds];
   let currentAssets;
   let soundEnabled = false;
   siteAudio?.mount(dialog.querySelector('[data-arena-audio]'), signal);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { arenaMovementSounds, createArenaWorld } from '../public/arena-game.js';
+import { arenaMovementSounds, createArenaWorld, hasArenaDamage } from '../public/arena-game.js';
 import spells from '../public/arena-spells.json' with { type: 'json' };
 import soundBank from '../public/arena-sounds.json' with { type: 'json' };
 import gameData from '../public/game-data.json' with { type: 'json' };
@@ -62,6 +62,49 @@ test('zero-damage contact does not open the protection window', () => {
   world.advance(.06, idle);
   assert.equal(world.frame.totalDamage, 500);
   assert.equal(world.frame.blocked, 0);
+});
+
+test('Eigengarde left-click records stat-only hits and plays each of the four distinct attacks', () => {
+  const spell = spells['weapons:eigengarde'].l;
+  const world = createArenaWorld([{ name: '쌍두룡 4연격', input: 'l', cooldown: .6, spell }]);
+  assert.equal(hasArenaDamage(spell), true);
+  assert.deepEqual(spell.combo.map(stage => stage.hits.length), [1, 1, 4, 4]);
+
+  const openingPatterns = ['eigengarde-sweep-front', 'eigengarde-sweep-back', 'eigengarde-sweep-low', 'eigengarde-finish-flat'];
+  for (const [stage, wait] of [.61, .61, 1.56, 1.06].entries()) {
+    world.use('l');
+    assert.ok(Math.abs(world.cooldown('l') - (stage === 3 ? 1 : .6)) < 1e-6);
+    const openingDelay = stage === 3 ? .26 : .01;
+    world.advance(openingDelay, idle);
+    assert.ok(world.frame.effects.some(effect => effect.pattern === openingPatterns[stage]));
+    world.advance(wait - openingDelay, idle);
+  }
+  assert.equal(world.frame.totalDamage, 8);
+  assert.equal(world.frame.blocked, 2);
+});
+
+test('Origin shift-left places ten separate arrows on the ground before spawning the sword', () => {
+  const spell = spells['weapons:origin'].sl;
+  const world = createArenaWorld([{ name: '화살과 검 소환', input: 'sl', cooldown: 40, spell }]);
+  world.frame.dummy.z = -.4; // Within all eighteen candidate arrow areas.
+  world.use('sl');
+  for (let shot = 0; shot < 10; shot++) {
+    world.advance(shot === 0 ? .01 : .15, idle);
+    const arrow = world.frame.effects.filter(effect => effect.pattern === 'origin-arrow').at(-1);
+    assert.ok(Math.abs(arrow.expires - (shot * .15 + .5)) < 1e-6);
+    assert.equal(arrow.y, .8);
+    assert.ok(spell.hits[0].choices.some(({ forwardOffset, sideOffset }) => (
+      arrow.x === sideOffset && arrow.z === world.frame.player.z + forwardOffset
+    )));
+  }
+  assert.equal(world.frame.totalDamage, 9000);
+  assert.equal(world.frame.blocked, 7);
+  world.advance(.58, idle);
+  assert.equal(world.frame.totalDamage, 9000);
+  world.advance(.01, idle);
+  assert.equal(world.frame.totalDamage, 19000);
+  const sword = world.frame.effects.find(effect => effect.pattern === 'origin-sword');
+  assert.deepEqual([sword.x, sword.y, sword.z], [world.frame.player.x, 0, world.frame.player.z]);
 });
 
 test('spell charges pass through the dummy while walking still stops at its body', () => {

@@ -928,6 +928,73 @@ function drawWarpPath(effect, gentle, point) {
   }
 }
 
+function drawEigengardeParticles(effect, gentle, point) {
+  const { x, y, z, yaw, duration, life, pattern } = effect;
+  const cos = Math.cos(yaw);
+  const sin = Math.sin(yaw);
+  const tick = Math.floor(duration * (1 - life) * 20);
+  const fade = Math.min(1, life * 4);
+  function emit(count, color, size, coords) {
+    // EffectLib advances t for every particle, with a new batch each server tick.
+    const head = (tick + 1) * count - 1;
+    for (let index = 0; index < count * 2; index += gentle ? 3 : 1) {
+      const t = head - index;
+      if (t < 0) break;
+      const [forward, height, side] = coords(t);
+      point(x + sin * forward + cos * side, y + height, z + cos * forward - sin * side,
+        color, fade * (1 - .67 * index / (count * 2)), size);
+    }
+  }
+  if (pattern === 'eigengarde-thrust') {
+    emit(25, '#6997f3', .113, t => [.1 * t + .5, 1.3, 0]);
+    emit(30, '#c1d4fa', .1, t => [.1 * t + .5, 1.6, 0]);
+    emit(30, '#c1d4fa', .1, t => [.1 * t + .5, 1.4, 0]);
+    emit(30, '#c4a6ff', .11, t => [.1 * t + .5, 1.3, 0]);
+    emit(20, '#34383b', -.28, t => [.2 * t, 1 + Math.sin(.2 * t), -Math.cos(.2 * t)]);
+    return;
+  }
+  if (pattern.startsWith('eigengarde-finish-')) {
+    const flat = pattern === 'eigengarde-finish-flat';
+    const rise = pattern === 'eigengarde-finish-rise';
+    const radii = rise ? [3.5, 3.3, 3.1] : [3.7, 3.6, 3.5];
+    const counts = rise ? [25, 25, 20] : flat ? [40, 25, 40] : [40, 40, 40];
+    const colors = ['#6997f3', '#0b0733', '#000000'];
+    for (let layer = 0; layer < radii.length; layer++) {
+      emit(counts[layer], colors[layer], .13, t => [
+        radii[layer] * Math.sin(.04 * t),
+        flat ? 1.4 : (rise ? 1.3 : .5) + 3 * Math.sin(.03 * t + 1) + Math.sin(.2 * t) * (seed(t, 55) - .5),
+        radii[layer] * Math.cos(.04 * t) + (rise ? 0 : .6),
+      ]);
+    }
+    return;
+  }
+  const mirrored = ['eigengarde-sweep-back', 'eigengarde-sweep-low', 'eigengarde-sweep-overhead'].includes(pattern);
+  const sign = mirrored ? -1 : 1;
+  const elevation = pattern === 'eigengarde-sweep-low' ? .55 : pattern === 'eigengarde-sweep-upper' ? 3.55
+    : pattern === 'eigengarde-sweep-overhead' ? 4.55 : 1.55;
+  emit(25, '#000000', .13, t => [
+    3.75 * Math.sin(.04 * t),
+    1.5 + Math.cos(.04 * t) * (elevation + .8 * (seed(t, 49) - .5)),
+    sign * 3.75 * Math.cos(.04 * t),
+  ]);
+  emit(35, '#0a386e', .16, t => [
+    5 * Math.sin(.04 * t) + Math.sin(.2 * t) * (seed(t, 51) - .5),
+    1.5 + Math.cos(.04 * t) * (elevation + .5 * (seed(t, 53) - .5)),
+    sign * 5 * Math.cos(.04 * t) + Math.sin(.2 * t) * (seed(t, 57) - .5),
+  ]);
+  const overhead = pattern === 'eigengarde-sweep-overhead';
+  function smoke(t) {
+    const angle = .2 * t;
+    const wave = Math.sin(angle);
+    const arc = Math.cos(angle);
+    return [wave * (4.5 + seed(t, 37) - .5),
+      1.25 + wave * (seed(t, 39) - .5) + arc * ((overhead ? 1.55 : elevation) + seed(t, 41) - .5),
+      arc * ((overhead ? 1 : sign) * 4.5 + seed(t, 43) - .5)];
+  }
+  if (!overhead) emit(7, '#eceef1', -.38, smoke);
+  emit(7, '#42454c', -.64, smoke);
+}
+
 function drawDraphanonParticles(effect, gentle, point) {
   const { x, y, z, yaw, life, duration, pattern, mirrored } = effect;
   const cos = Math.cos(yaw);
@@ -1299,6 +1366,74 @@ function drawKaelicParticles(pattern, age, life, gentle, point) {
   }
 }
 
+// Translucent point masks sampled from the pack's 화살1.png and 수검.png.
+const originIce = '#c8e9ff';
+const originImagePalette = {
+  l: originIce, b: '#7ac1ff', w: '#efffff', c: '#70e1f9', g: '#755013',
+  h: '#ba8534', d: '#303932', m: '#7e7e5e',
+};
+
+function originImage(rows, side, height, spacingX, spacingY) {
+  return rows.flatMap((row, y) => Array.from(row).flatMap((color, x) =>
+    originImagePalette[color] ? [[side - x * spacingX, height - y * spacingY, originImagePalette[color]]] : []));
+}
+
+const originArrowImage = originImage([
+  '.....ll..w..', '..l......l..', '..l......b..', '..l......l..', '..lll..lll..',
+  '..lll..lwl..', '.....ll.....', '...l....l...', '...w.ll.....', '....wll.....',
+  '....l..l....', '.....ll.....', '.....ww.....', '.....bl.....', '.....ww.....',
+  ...Array(17).fill('......l.....'),
+  '.l.l....l.l.', 'l...w..w...w', '..ll.ll.ll..', 'l..b.ll.l..l', '....llll....',
+  '...llllll...', '....llll....', '....llll....', '....llll....', '....llll....',
+  '.....ll.....', '.....ll.....', '.....ll.....',
+], .3425, 1.295, .06, .06);
+
+const originSwordImage = originImage([
+  '......dd.......', '..c...gh....w..', '..wc..dd..cww..', '....b.dd.b..w..',
+  '......dd.......', 'mc....dd.....ww', '.ddgddgggggdmm.', 'ddwmmgmbmhgmddc',
+  '...wwcgdcwww.d.', '....wwccwww....', '..wwwmbcmwww...', '...wwcmmcww....',
+  '....wwccww.....', '...wwwccwww....', '....cwcbww.....', '.....wmdwm.....',
+  '.....cwww......', '......cw.......',
+], 2.16, 3.32, .32, .48);
+
+function drawOriginParticles(pattern, age, life, gentle, local) {
+  const sword = pattern === 'origin-sword' || pattern === 'origin-sword-impact';
+  if (pattern === 'origin-arrow' || pattern === 'origin-sword') {
+    const image = sword ? originSwordImage : originArrowImage;
+    const fade = Math.min(1, life * 2.3);
+    for (let index = 0; index < image.length; index += gentle ? 2 : 1) {
+      const [side, height, color] = image[index];
+      local(sword ? 3 : 0, height + (sword ? 4 : 0), side, color, fade * .88, sword ? .23 : .085);
+    }
+    if (!sword) {
+      const head = Math.min(159, (Math.floor(age * 20) + 1) * 40 - 1);
+      for (let t = Math.max(0, head - 90); t <= head; t += gentle ? 8 : 4) {
+        const drift = (seed(t, 121) - .5) * .25;
+        local(drift, 12 - .08 * t, -drift, '#f15f5f', fade * .82, .14);
+      }
+    }
+    return;
+  }
+
+  const particles = sword ? 50 : 17;
+  const first = Math.max(0, Math.min(sword ? 14 : 11, Math.floor(age * 20)) * particles - 2 * particles);
+  const last = Math.min((sword ? 15 : 12) * particles, (Math.floor(age * 20) + 1) * particles);
+  const alpha = Math.min(1, life * 3) * .8;
+  for (let t = first; t < last; t += gentle ? 5 : 2) {
+    const radius = (sword ? 10 : 7) * Math.sin(.0025 * t);
+    const angle = (sword ? .05 : .2) * t;
+    const forward = radius * Math.sin(angle);
+    const side = radius * Math.cos(angle);
+    if (sword) {
+      local(forward, .25, side, '#9b111e', alpha, .14);
+      local(forward + .06, .27, side, '#ffffff', alpha, .10);
+    } else {
+      local(-forward, -.7, -side, '#ffffff', alpha, .12);
+      local(forward, -.7, side, '#cdf4ff', alpha, .105);
+    }
+  }
+}
+
 function drawSourceParticles(effect, gentle, point) {
   const life = clamp(effect.life ?? 1, 0, 1);
   if (!life) return;
@@ -1311,6 +1446,10 @@ function drawSourceParticles(effect, gentle, point) {
     point(x + sin * forward + cos * side, y + height, z + cos * forward - sin * side, color, alpha, diameter);
   }
 
+  if (pattern?.startsWith('origin-')) {
+    drawOriginParticles(pattern, age, life, gentle, local);
+    return;
+  }
   if (pattern?.startsWith('kaelic-')) {
     drawKaelicParticles(pattern, age, life, gentle, local);
     return;
@@ -1998,6 +2137,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
         if (queued < maxEffects && queueWarpEcho(effect, gentle, frame.realm)) queued++;
       } else if (effect.kind === 'warp-path') drawWarpPath(effect, gentle, queueParticle);
       else if (effect.vanillaParticle) drawVanillaParticles(effect, gentle, queueParticle);
+      else if (effect.pattern?.startsWith('eigengarde-')) drawEigengardeParticles(effect, gentle, queueParticle);
       else if (effect.pattern?.startsWith('draphanon-')) drawDraphanonParticles(effect, gentle, queueParticle);
       else if (effect.kind === 'particles') drawSourceParticles(effect, gentle, queueParticle);
       else if (effect.particleTrail) drawParticleTrail(effect, gentle, queueParticle);
