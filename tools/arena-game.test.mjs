@@ -669,13 +669,19 @@ test('Kaelic can cast the enhanced attack with the grounded crossing wave and li
   world.advance(.47, idle);
   world.look(-Math.PI / 2, 0);
   world.advance(.03, idle);
-  const wave = world.frame.effects.find(effect => effect.particleTrail === 'kaelic-crossing-wave');
+  const wave = world.frame.effects.find(effect => effect.kind === 'projectile' && effect.hitspec.flight?.particles);
   assert.ok(wave);
   assert.equal(wave.vector[1], 0);
   assert.ok(wave.vector[2] > .999);
   assert.equal(wave.speed, 50 / 3);
   assert.equal(wave.y, .6);
-  world.advance(.5, idle);
+  const launchZ = wave.z;
+  world.advance(.03, idle);
+  const crossing = world.frame.effects.find(effect => effect.curves?.length === 8 && effect.y === .6);
+  assert.ok(crossing);
+  assert.equal(crossing.z, wave.z);
+  assert.ok(Math.abs(wave.z - launchZ - 2.5) < 1e-6);
+  world.advance(.47, idle);
   assert.deepEqual(cues.filter(cue => cue.sound === 'entity.generic.explode').map(cue => cue.tick), [11, 14, 17, 20]);
 
   world.reset();
@@ -787,11 +793,29 @@ test('Naeling moves on the third regular left-click stage only', () => {
 test('Sephir weapon contact pulls without dragging a stationary player', () => {
   const world = classWorld('세피르');
   world.use('r');
-  world.advance(.66, idle);
+  world.advance(.36, idle);
+  assert.equal(world.frame.effects.filter(effect => effect.kind === 'projectile').length, 2);
+  assert.ok(world.frame.effects.some(effect => effect.curves?.length > 5 && effect.y === 2));
+  assert.ok(!world.frame.effects.some(effect => effect.kind === 'hit-link'));
+  world.advance(.3, idle);
+  assert.ok(world.frame.effects.some(effect => effect.kind === 'hit-link' && effect.spacing === .3));
   assert.ok(world.frame.dummy.z < 1);
   world.advance(1.8, idle);
   assert.equal(world.frame.player.z, -1.5);
   assert.equal(world.frame.totalDamage, 1000);
+});
+
+test('Sephir raises the skull before linking to the target marked by the ultimate', () => {
+  const world = classWorld('세피르');
+  world.use('sr');
+  world.advance(.39, idle);
+  assert.ok(!world.frame.effects.some(effect => effect.image));
+  world.advance(.01, idle);
+  const skull = world.frame.effects.find(effect => effect.image);
+  assert.equal(skull.y, 7);
+  assert.ok(skull.image.pixels.length > 2700);
+  world.advance(.1, idle);
+  assert.ok(world.frame.effects.some(effect => effect.kind === 'hit-link' && effect.color === '#000000' && effect.spacing === .5));
 });
 
 test('Herman charges and spends nightmare stacks, then transports the player and struck dummy', () => {

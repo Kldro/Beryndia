@@ -928,6 +928,18 @@ function drawWarpPath(effect, gentle, point) {
   }
 }
 
+function drawHitLink({ x, y, z, end, spacing, color, life }, gentle, point) {
+  const dx = end.x - x;
+  const dy = end.y - y;
+  const dz = end.z - z;
+  const length = Math.hypot(dx, dy, dz);
+  if (length < spacing) return;
+  const stride = spacing * (gentle ? 2 : 1) / length;
+  for (let t = 0; t <= 1; t += stride) {
+    point(x + t * dx, y + t * dy, z + t * dz, color, life * .95, .13);
+  }
+}
+
 function drawEigengardeParticles(effect, gentle, point) {
   const { x, y, z, yaw, duration, life, pattern } = effect;
   const cos = Math.cos(yaw);
@@ -1076,19 +1088,6 @@ function drawParticleTrail(effect, gentle, point) {
     return;
   }
   if (particleTrail === 'hidden') return;
-  if (particleTrail === 'kaelic-crossing-wave') {
-    const traveled = effect.hitspec.range - effect.remaining;
-    const sin = Math.sin(effect.yaw);
-    const cos = Math.cos(effect.yaw);
-    for (let echo = 0; echo < 2; echo++) {
-      if (echo * 2.5 > traveled) break;
-      drawKaelicCuts('cross', echo ? .42 : .88, gentle, (forward, height, side, color, alpha, diameter) => {
-        const along = forward - echo * 2.5;
-        point(x + sin * along + cos * side, y + height, z + cos * along - sin * side, color, alpha, diameter);
-      });
-    }
-    return;
-  }
   const white = particleTrail === 'david-white-arrow';
   const powered = particleTrail === 'david-powered-arrow';
   const color = effect.particleColor || (white ? '#eeeeee' : '#81de4b');
@@ -1276,35 +1275,10 @@ function drawAltairEquations(effect, equations, age, gentle, point) {
 const kaelicGreen = '#cefbc9';
 const kaelicIce = '#d4f4fa';
 
-function drawKaelicCuts(style, alpha, gentle, point) {
-  const standard = style === 'standard';
-  const final = style === 'final';
-  const horizontal = style === 'horizontal' || style === 'cross';
-  const vertical = style === 'vertical' || style === 'cross';
-  const count = final ? 28 : 36;
-  for (let index = 0; index < count; index += gentle ? 2 : 1) {
-    const angle = (final ? .077 : .04) * index;
-    const color = index % 2 === 0 ? kaelicGreen : kaelicIce;
-    const jitter = seed(index, 44) - .5;
-    const forward = (final ? 8 : standard ? 3.75 : 5) * Math.sin(angle) + (index % 2 ? 1 : 1.5);
-    const across = Math.cos(angle);
-    if (standard) point(forward, 1.5 + across * (1.55 + jitter * .8), -3.75 * across, color, alpha, .105);
-    if (vertical) point(forward, 2.5 + across * (5 + jitter * .5), .7 * across, color, alpha, .119);
-    if (horizontal) point(forward, 2.5 + across * (.7 + jitter * .5), 5 * across, color, alpha, .119);
-    if (final) point(forward, 5 * Math.cos(.028 * index), across * 8, color, alpha, .111);
-    if (index % 5 === 0) {
-      const height = standard ? 1.5 + 1.55 * across : final ? 5 * Math.cos(.028 * index) : 2.5 + (vertical ? 5 : .7) * across;
-      point(forward, height, (standard ? -3.75 : final ? 8 : horizontal ? 5 : .7) * across, '#f2faff', alpha * .62, index % 2 ? .075 : -.24);
-    }
-  }
-}
-
 function drawKaelicParticles(pattern, age, life, gentle, point) {
   const alpha = Math.min(1, life * 4);
   const tick = Math.floor(age * 20);
-  if (pattern.endsWith('-cut')) {
-    drawKaelicCuts(pattern.split('-')[1], alpha, gentle, point);
-  } else if (pattern === 'kaelic-wings') {
+  if (pattern === 'kaelic-wings') {
     for (let index = 0; index < 32; index += gentle ? 2 : 1) {
       const t = tick * 3 - index;
       if (t < 0) continue;
@@ -1331,25 +1305,6 @@ function drawKaelicParticles(pattern, age, life, gentle, point) {
       const stroke = Math.sin(.5 * t) * jitter;
       point(stroke, 1 + stroke, 2 * stroke, mist ? '#e8f0e6' : index % 2 === 0 ? kaelicGreen : '#f2fefa',
         alpha * .75, mist ? -.22 : .09);
-    }
-  } else if (pattern === 'kaelic-ribbon' || pattern === 'kaelic-charged-ribbon') {
-    const wide = pattern === 'kaelic-charged-ribbon';
-    for (let index = 0; index < 24; index += gentle ? 2 : 1) {
-      const t = tick * 20 + index;
-      const bend = .4 * t;
-      const jitter = seed(t, 39) - .5;
-      const wave = Math.sin(bend);
-      const side = wave * jitter + .7 * Math.cos(bend);
-      const forward = 1.5 * wave * jitter + .4 * t + .5;
-      point(forward, .7 + .9 * wave, side, kaelicGreen, alpha, .104);
-      if (wide) {
-        point(forward, .7 + .9 * wave, side - 3, kaelicGreen, alpha, .112);
-        point(forward, .7 + .9 * wave, side + 3, kaelicIce, alpha, .112);
-      } else {
-        const innerBend = .2 * t;
-        point(.2 * t + .5, .7 + .6 * Math.sin(innerBend), -.5 * Math.cos(innerBend), kaelicIce, alpha, .103);
-      }
-      if (index % 5 === 0) point(forward, .7 + .4 * wave, side, '#f1fffa', alpha * .72, index % 2 ? -.25 : .081);
     }
   } else if (pattern === 'kaelic-ultimate' || pattern === 'kaelic-ultimate-rise') {
     const rise = pattern === 'kaelic-ultimate-rise';
@@ -1575,7 +1530,22 @@ function drawRelicParticles(pattern, age, life, gentle, local) {
   }
 }
 
+function drawParticleImage({ x, y, z, yaw, life, image }, gentle, point) {
+  const { pixels, size } = image;
+  const sine = Math.sin(yaw);
+  const cosine = Math.cos(yaw);
+  const opacity = Math.min(1, life * 2);
+  for (let i = 0; i < pixels.length; i += gentle ? 6 : 3) {
+    const side = pixels[i];
+    point(x + cosine * side, y + pixels[i + 1], z - sine * side, pixels[i + 2], opacity, size);
+  }
+}
+
 function drawSourceParticles(effect, gentle, point) {
+  if (effect.image) {
+    drawParticleImage(effect, gentle, point);
+    return;
+  }
   if (effect.curves) {
     drawSourceCurves(effect, gentle, point);
     return;
@@ -2285,6 +2255,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
       if (effect.kind === 'warp-echo') {
         if (queued < maxEffects && queueWarpEcho(effect, gentle, frame.realm)) queued++;
       } else if (effect.kind === 'warp-path') drawWarpPath(effect, gentle, queueParticle);
+      else if (effect.kind === 'hit-link') drawHitLink(effect, gentle, queueParticle);
       else if (effect.vanillaParticle) drawVanillaParticles(effect, gentle, queueParticle);
       else if (effect.pattern?.startsWith('eigengarde-')) drawEigengardeParticles(effect, gentle, queueParticle);
       else if (effect.pattern?.startsWith('draphanon-')) drawDraphanonParticles(effect, gentle, queueParticle);

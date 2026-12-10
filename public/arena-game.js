@@ -360,7 +360,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     if (emitters.length >= 24) emitters.shift();
     emitters.push({ kind: 'particles', pattern: particle.pattern, x: base.x + dx * forward, z: base.z + dz * forward,
       y: (base === player ? base.groundY : base.y) + (particle.height || 0) + dy * forward,
-      vanillaParticle: particle.vanillaParticle, curves: particle.curves, mirrored: particle.mirrored,
+      vanillaParticle: particle.vanillaParticle, curves: particle.curves, image: particle.image, mirrored: particle.mirrored,
       follow: particle.follow, height: particle.height || 0, yaw, pitch, duration, expires: frame.now + duration, life: 1, status });
   }
 
@@ -548,6 +548,11 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       return;
     }
     if (hitspec.onHitDestination) queueWarp(hitspec.onHitDestination, slot, cast);
+    if (hitspec.onHitLink) {
+      const { height, spacing, color, duration } = hitspec.onHitLink;
+      const end = { x: dummy.x, y: dummy.y + height, z: dummy.z };
+      fx('hit-link', { x: player.x, y: player.groundY + height, z: player.z, end, spacing }, 0, color, duration / 1000);
+    }
     if (hitspec.followUp || hitspec.onHitParticles?.length) {
       const followCast = targetCast(cast);
       scheduleEmitters(hitspec.onHitParticles, followCast);
@@ -559,7 +564,10 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       }
     }
     if (!hitspec.soundOnly) damage(hitspec, slot, time);
-    if (!hitspec.forceOnly) applyDummyStatus(hitspec.status ?? slot.spell?.status);
+    if (!hitspec.forceOnly) {
+      applyDummyStatus(hitspec.status ?? slot.spell?.status);
+      for (const status of hitspec.statuses || []) applyDummyStatus(status);
+    }
     forceAfterContact(hitspec.onHitForce, slot, cast);
     if (hitspec.onHitShadowstep && dummy.hp > 0) {
       queueWarp({ kind: 'shadowstep', offset: [-hitspec.onHitShadowstep, 0, 0] }, slot, cast);
@@ -649,6 +657,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     if (hitspec.atOriginParticles?.length) {
       scheduleEmitters(hitspec.atOriginParticles, { ...cast, origin, yaw, pitch: aim.pitch });
     }
+    for (const cue of hitspec.atOriginSounds || []) playCue(cue.sound, cue.volume, cue.pitch, origin);
     if (hitspec.placeField) cast.field = { ...origin };
     if (hitspec.force) {
       applyForce(origin, hitspec.force);
@@ -682,12 +691,13 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       }
       const sampleInterval = (hitspec.projectileTickMs || 0) / 1000;
       const startsOnContact = sampleInterval && hitspec.homing;
+      const firstSample = hitspec.projectileStartMs === undefined ? sampleInterval : hitspec.projectileStartMs / 1000;
       const projectile = {
         ...origin, vector, speed: speed > 0 ? speed : 22, remaining: range,
         radius: radius || .27, kind: 'projectile', yaw, color: tint, secondary: theme?.secondary,
         style: theme?.style, particleTrail: hitspec.particleTrail, particleColor: hitspec.particleColor,
         vanillaParticle: hitspec.vanillaParticle, life: 1, hitspec, slot, cast, index,
-        sampleInterval, nextSample: frame.now + (startsOnContact ? 0 : sampleInterval), launchedAt: frame.now,
+        sampleInterval, nextSample: frame.now + (startsOnContact ? 0 : firstSample), launchedAt: frame.now,
         nextPulse: frame.now + (hitspec.flight?.delay ?? hitspec.flight?.interval ?? 0) / 1000,
       };
       if (!startsOnContact || !advanceSampledProjectile(projectile)) {
@@ -1108,7 +1118,11 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     const { x, y, z } = projectile;
     const origin = { x, y, z };
     for (const sound of flight.sounds || []) playCue(sound.sound, sound.volume, sound.pitch, origin);
-    scheduleHits(flight.hits, projectile.slot, projectileCast(projectile, origin));
+    const cast = projectileCast(projectile, origin);
+    if (flight.particles?.length) {
+      scheduleEmitters(flight.particles, { ...cast, pitch: Math.asin(clamp(projectile.vector[1], -1, 1)) });
+    }
+    scheduleHits(flight.hits, projectile.slot, cast);
   }
 
   function advanceSampledProjectile(projectile) {
