@@ -1,6 +1,9 @@
 const number = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
 const display = value => number.format(value);
 const controlLabels = { l: '좌클릭', r: '우클릭', ss: '쉬쉬', sl: '쉬좌', sr: '쉬우' };
+const warpLabels = {
+  behind: '뒤로 순간이동', front: '앞으로 순간이동', blink: '순간이동', swap: '자리 교환', realm: '공간 이동',
+};
 
 export function openTrainingArena({ name, color, model, slots, meleeProfile, createArenaWorld, createArenaRenderer, bindArenaControls, hasArenaDamage, arenaMovementSounds, createArenaAudio, siteAudio, onClose, escape }) {
   const dialog = document.createElement('dialog');
@@ -24,7 +27,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     </header>
     <div class="arena-viewport">
       <canvas class="arena-canvas" tabindex="0" aria-label="1인칭 수련장"></canvas>
-      <div class="arena-warp-shade" aria-hidden="true"></div>
+      <div class="arena-warp-cue" aria-hidden="true" hidden><span></span></div>
       <div class="arena-hud" aria-hidden="true">
         <div class="arena-target">
           <span data-arena-target-label>훈련 허수아비</span><strong data-arena-hp></strong>
@@ -86,7 +89,8 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     <p class="visually-hidden" role="status" data-arena-status></p>`;
 
   const canvas = dialog.querySelector('canvas');
-  const shade = dialog.querySelector('.arena-warp-shade');
+  const warpCue = dialog.querySelector('.arena-warp-cue');
+  const warpLabel = warpCue.querySelector('span');
   const overlay = dialog.querySelector('.arena-overlay');
   const start = dialog.querySelector('[data-arena-start]');
   const fullscreen = dialog.querySelector('[data-arena-fullscreen]');
@@ -126,9 +130,13 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
   let numberMotion;
   let renderer;
   let controls;
-  let warp;
+  let snapView = false;
+  let warpCueTimeout;
+  let warpCueMotion;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const viewPlayer = {};
+  reduceMotion.addEventListener('change', event => {
+    if (event.matches) warpCueMotion?.cancel();
+  }, { signal });
   const presentedPlayer = {};
   const audio = createArenaAudio();
   const soundNames = ['arena.melee.normal', 'arena.melee.critical', 'arena.melee.blocked',
@@ -162,6 +170,28 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     contactUntil = world.frame.now + .18;
   }
 
+  function clearWarpCue() {
+    clearTimeout(warpCueTimeout);
+    warpCueMotion?.cancel();
+    warpCueMotion = undefined;
+    warpCue.hidden = true;
+  }
+
+  function showWarpCue(variant) {
+    snapView = true;
+    clearWarpCue();
+    const cue = Object.hasOwn(warpLabels, variant) ? variant : 'blink';
+    warpCue.dataset.variant = cue;
+    setText(warpLabel, warpLabels[cue]);
+    setText(status, warpLabels[cue]);
+    warpCue.hidden = false;
+    if (!reduceMotion.matches) {
+      warpCueMotion = warpCue.animate([{ opacity: 1 }, { opacity: 1, offset: .46 }, { opacity: 0 }],
+        { duration: 430, easing: 'ease-out', fill: 'forwards' });
+    }
+    warpCueTimeout = setTimeout(clearWarpCue, 450);
+  }
+
   const world = createArenaWorld(slots, event => {
     if (event.type === 'sound') {
       audio.play(event.cue);
@@ -192,6 +222,8 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
       say(`${event.name} · 빗나감`);
     } else if (event.type === 'aim-needed') {
       say(`${event.name} · ${event.target === 'ground' ? '바닥이나 벽을' : '허수아비를'} 조준하세요.`);
+    } else if (event.type === 'warp-blocked') {
+      say(`${event.name} · 이동할 자리가 없어요.`);
     } else if (event.type === 'recall') {
       say('영혼이 원래 자리로 돌아왔어요.');
     } else if (event.type === 'cooldown') {
@@ -207,14 +239,11 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     } else if (event.type === 'buff-unavailable') {
       say(`${event.name} · 다른 강화가 끝난 뒤 사용할 수 있어요.`);
     } else if (event.type === 'realm') {
-      warp = undefined;
-      shade.style.opacity = '';
       say(event.realm === 'nightmare' ? '악몽에 진입했어요.' : '수련장으로 돌아왔어요.');
     } else if (event.type === 'restored') {
       say('허수아비가 다시 준비됐어요.');
-    } else if (event.type === 'warp' && !reduceMotion.matches) {
-      const from = warp && Number.isFinite(viewPlayer.x) ? { ...viewPlayer } : event.from;
-      warp = { from, at: performance.now() };
+    } else if (event.type === 'warp') {
+      showWarpCue(event.variant);
     }
   }, meleeProfile);
 
@@ -275,24 +304,11 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     if (elapsed > 0) input.jump = false;
   }
 
-  function drawScene(time) {
-    const player = world.presentationPlayer(presentedPlayer);
-    const progress = warp ? Math.min(1, Math.max(0, time - warp.at) / 140) : 1;
-    if (!warp || progress === 1 || reduceMotion.matches) {
-      if (warp) shade.style.opacity = '';
-      warp = undefined;
-      Object.assign(viewPlayer, player);
-      renderer.draw({ ...world.frame, player: viewPlayer, instantView: !active });
-      return;
-    }
-    const amount = progress * progress * (3 - 2 * progress);
-    const { from } = warp;
-    Object.assign(viewPlayer, player);
-    for (const axis of ['x', 'y', 'z', 'pitch', 'groundY']) viewPlayer[axis] = from[axis] + (player[axis] - from[axis]) * amount;
-    const angle = player.yaw - from.yaw;
-    viewPlayer.yaw = from.yaw + Math.atan2(Math.sin(angle), Math.cos(angle)) * amount;
-    shade.style.opacity = String(Math.sin(Math.PI * progress) * .36);
-    renderer.draw({ ...world.frame, player: viewPlayer, instantView: !active });
+  function drawScene() {
+    const teleported = snapView;
+    snapView = false;
+    const player = teleported ? world.frame.player : world.presentationPlayer(presentedPlayer);
+    renderer.draw({ ...world.frame, player, instantView: teleported || !active, teleported });
   }
 
   function changeView() {
@@ -301,13 +317,13 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     dialog.dataset.view = world.frame.view;
     setText(viewButton, third ? '3인칭' : '1인칭');
     viewButton.setAttribute('aria-pressed', String(third));
-    if (!active) drawScene(performance.now());
+    if (!active) drawScene();
   }
 
   function draw(time) {
     if (!active || closed) return;
     advanceTo(time);
-    drawScene(time);
+    drawScene();
     if (time - lastHud >= 65) {
       drawHud();
       lastHud = time;
@@ -320,8 +336,8 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     world.reset();
     hitUntil = contactUntil = castUntil = 0;
     numberMotion?.cancel();
-    warp = undefined;
-    shade.style.opacity = '';
+    snapView = false;
+    clearWarpCue();
     drawHud();
     renderer.draw({ ...world.frame, instantView: true });
     say('수련장과 허수아비를 초기화했어요.');
@@ -355,6 +371,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     cancelAnimationFrame(raf);
     events.abort();
     numberMotion?.cancel();
+    clearWarpCue();
     controls?.dispose();
     renderer?.dispose();
     audio.dispose();

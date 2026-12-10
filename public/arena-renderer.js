@@ -13,6 +13,7 @@ const weaponMeshes = new WeakMap();
 let courtyardMesh;
 let nightmareMesh;
 let targetMesh;
+let targetFrontMesh;
 
 const boxFaces = [
   [0, 1, 2, 3, [0, -1, 0]], [4, 7, 6, 5, [0, 1, 0]],
@@ -382,6 +383,13 @@ function trainingDummy() {
   return mesh;
 }
 
+function dummyFrontMarker() {
+  const mesh = [];
+  quad(mesh, [-.095, .027, .60], [.095, .027, .60], [.095, .027, .82], [-.095, .027, .82], '#a98653');
+  triangle(mesh, [-.24, .027, .80], [.24, .027, .80], [0, .027, 1.09], '#d2a66c');
+  return mesh;
+}
+
 function nightmareGround() {
   const mesh = [];
   box(mesh, -55, -.7, -58, 55, -.04, 63, '#15121d');
@@ -552,6 +560,13 @@ function heldGear(weapon) {
 
 const effectStyles = ['arc', 'halo', 'spiral', 'pillar', 'burst', 'orb', 'bolt', 'slash', 'critical', 'slam'];
 const radialEffects = new Set(['halo', 'pillar', 'spiral', 'burst', 'slam', 'critical']);
+const warpColors = {
+  behind: ['#e0bafb', '#865eb2'],
+  front: ['#ffdc9a', '#b88444'],
+  blink: ['#bde8ee', '#6099a9'],
+  swap: ['#b9edc9', '#658f77'],
+  realm: ['#fdc2bd', '#b66f83'],
+};
 const effectMeshes = new Map();
 const tint = intensity => [intensity, intensity, intensity];
 
@@ -895,6 +910,21 @@ function drawVanillaParticles(effect, gentle, point) {
       y - (vector?.[1] || 0) * offset + distribution(index, 79) * (vertical + spread),
       z - (vector?.[2] || 0) * offset + distribution(index, 89) * (horizontal + spread),
       name === 'totem' && index % 2 ? '#79b44e' : particle.color || style[0], life * (.9 - .45 * index / count), style[1]);
+  }
+}
+
+function drawWarpPath(effect, gentle, point) {
+  const { x, y, z, end, color, life } = effect;
+  const dx = end.x - x;
+  const dy = end.y - y;
+  const dz = end.z - z;
+  const length = Math.hypot(dx, dy, dz);
+  const count = Math.max(10, Math.min(108, Math.ceil(length * (gentle ? 6 : 14))));
+  for (let index = 0; index <= count; index++) {
+    const t = index / count;
+    const kink = gentle ? 0 : Math.sin(index * .77) * .11;
+    point(x + t * dx + kink * dz / length, y + t * dy + kink, z + t * dz - kink * dx / length,
+      color, life * .82, index % 5 ? .092 : .14);
   }
 }
 
@@ -1699,6 +1729,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
   const terrain = meshBuffer(gl, courtyardMesh ||= new Float32Array(courtyard()));
   let nightmareTerrain;
   const dummyMesh = meshBuffer(gl, targetMesh ||= new Float32Array(trainingDummy()));
+  const facingMesh = meshBuffer(gl, targetFrontMesh ||= new Float32Array(dummyFrontMarker()));
   const gear = heldGear(weapon);
   const weaponMesh = meshBuffer(gl, gear.vertices);
   const fighter = arenaFighter(accent);
@@ -1897,6 +1928,29 @@ export function createArenaRenderer(canvas, weapon, accent) {
     particleValues[offset + 7] = diameter;
   }
 
+  function queueWarpEcho(effect, gentle, realm) {
+    const { variant, phase, x, y, z, yaw = 0 } = effect;
+    if ((effect.realm && effect.realm !== realm) || (variant === 'realm' && phase === 'departure')) return false;
+    const life = clamp(effect.life, 0, 1);
+    if (!(life > 0)) return false;
+    const [color, secondary] = warpColors[variant] || warpColors.blink;
+    const arrival = phase === 'arrival';
+    const queued = queueEffect({ style: 'halo', x, y, z, yaw, radius: arrival ? .74 : .56,
+      life: life * (arrival ? .82 : .54), color, secondary }, gentle);
+    if (gentle) return queued;
+    const directional = arrival && (variant === 'front' || variant === 'behind');
+    const sparks = arrival ? 12 : 7;
+    const radius = (arrival ? .49 : .37) + (1 - life) * .28;
+    const bearing = yaw + (variant === 'behind' ? Math.PI : 0);
+    for (let i = 0; i < sparks; i++) {
+      const angle = bearing + (i / sparks - .5) * (directional ? Math.PI * 1.45 : TAU);
+      const streak = seed(i, 39);
+      queueParticle(x + Math.sin(angle) * radius, y + .09 + streak * .30 + (1 - life) * .33,
+        z + Math.cos(angle) * radius, i % 3 ? color : secondary, life * (arrival ? .71 : .40), .075 + streak * .035);
+    }
+    return queued;
+  }
+
   function drawParticles(worldCamera) {
     if (!particleCount) return;
     gl.useProgram(particleProgram);
@@ -1940,7 +1994,10 @@ export function createArenaRenderer(canvas, weapon, accent) {
     }, gentle)) queued++;
     for (let index = effects.length - 1; index >= 0; index--) {
       const effect = effects[index];
-      if (effect.vanillaParticle) drawVanillaParticles(effect, gentle, queueParticle);
+      if (effect.kind === 'warp-echo') {
+        if (queued < maxEffects && queueWarpEcho(effect, gentle, frame.realm)) queued++;
+      } else if (effect.kind === 'warp-path') drawWarpPath(effect, gentle, queueParticle);
+      else if (effect.vanillaParticle) drawVanillaParticles(effect, gentle, queueParticle);
       else if (effect.pattern?.startsWith('draphanon-')) drawDraphanonParticles(effect, gentle, queueParticle);
       else if (effect.kind === 'particles') drawSourceParticles(effect, gentle, queueParticle);
       else if (effect.particleTrail) drawParticleTrail(effect, gentle, queueParticle);
@@ -2096,12 +2153,12 @@ export function createArenaRenderer(canvas, weapon, accent) {
     poseTime = time;
     animateMovement(frame, delta, gentle);
     const shot = cameraPose(frame, delta, gentle);
-    const step = Math.sin(stepPhase) * stepWeight;
-    const dip = (Math.cos(stepPhase * 2) * .5 - .5) * stepWeight;
-    const landing = gentle ? 0 : clamp(player.landingStrength || 0, 0, 1);
+    const step = frame.teleported ? 0 : Math.sin(stepPhase) * stepWeight;
+    const dip = frame.teleported ? 0 : (Math.cos(stepPhase * 2) * .5 - .5) * stepWeight;
+    const landing = gentle || frame.teleported ? 0 : clamp(player.landingStrength || 0, 0, 1);
     if (!swing && !dummy.hit && !effects?.length && (!nightmare || gentle)) {
       const pose = [player.x, player.y, player.z, player.yaw, player.pitch, dummy.x, dummy.y, dummy.z, chaseLength, step, dip,
-        nightmare, frame.mode, dummy.visible, dummy.stunned, dummy.suspended,
+        nightmare, frame.mode, dummy.yaw, dummy.visible, dummy.stunned, dummy.suspended,
         player.groundY, player.crouch, plungePose, sprintFov, swayX, swayY, midairHand, landing, shot.weaponShift,
         frame.aimPoint?.x, frame.aimPoint?.y, frame.aimPoint?.z];
       if (restingPose && pose.every((value, index) => value === restingPose[index])) {
@@ -2132,11 +2189,18 @@ export function createArenaRenderer(canvas, weapon, accent) {
     const ground = nightmare ? (nightmareTerrain ||= meshBuffer(gl, nightmareMesh ||= new Float32Array(nightmareGround()))) : terrain;
     drawMesh(ground, worldCamera);
 
-    const recoil = clamp(dummy.hit || 0, 0, 1);
-    const wave = !gentle && recoil ? Math.sin((frame.now || 0) * 19) : 0;
-    const dummyModel = transform(dummy.x, dummy.y, dummy.z + recoil * .035, recoil * .045 * wave, gentle ? 0 : recoil * .065);
-    hitTint[3] = recoil * (gentle ? .23 : .48);
-    if (dummy.visible !== false) drawMesh(dummyMesh, multiply(worldCamera, dummyModel), frame.mode === 'healing' ? allyTint : hitTint);
+    if (dummy.visible !== false) {
+      const yaw = dummy.yaw || 0;
+      const recoil = clamp(dummy.hit || 0, 0, 1);
+      const wave = !gentle && recoil ? Math.sin((frame.now || 0) * 19) : 0;
+      const lean = recoil * .045 * wave;
+      const pitch = gentle ? 0 : recoil * .065;
+      const dummyModel = yaw ? multiply(worldPose(dummy.x, dummy.y, dummy.z, yaw), transform(0, 0, recoil * .035, lean, pitch)) :
+        transform(dummy.x, dummy.y, dummy.z + recoil * .035, lean, pitch);
+      hitTint[3] = recoil * (gentle ? .23 : .48);
+      drawMesh(dummyMesh, multiply(worldCamera, dummyModel), frame.mode === 'healing' ? allyTint : hitTint);
+      drawMesh(facingMesh, multiply(worldCamera, worldPose(dummy.x, 0, dummy.z, yaw)));
+    }
     const move = weaponMoves[frame.swingStyle] || weaponMoves.sweep;
     const progress = 1 - clamp(swing || 0, 0, 1);
     const strike = (progress < .40 ? Math.sin(progress / .40 * Math.PI / 2) :
@@ -2161,7 +2225,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     disposed = true;
     observer?.disconnect();
     latestFrame = undefined;
-    for (const mesh of [terrain, dummyMesh, weaponMesh, shadowBuffer]) gl.deleteBuffer(mesh.buffer);
+    for (const mesh of [terrain, dummyMesh, facingMesh, weaponMesh, shadowBuffer]) gl.deleteBuffer(mesh.buffer);
     if (nightmareTerrain) gl.deleteBuffer(nightmareTerrain.buffer);
     for (const mesh of Object.values(fighterMeshes)) gl.deleteBuffer(mesh.buffer);
     for (const { mesh } of pools.values()) gl.deleteBuffer(mesh.buffer);

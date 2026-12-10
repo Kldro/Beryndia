@@ -401,6 +401,54 @@ test('Lavess swaps with the target and detonates at the original position', () =
   assert.equal(dummy.z, targetStart);
 });
 
+test('Shadowstep uses the target facing to land in front or behind without interpolating the pose', () => {
+  for (const [offset, variant] of [[-1, 'behind'], [1.5, 'front']]) {
+    const events = [];
+    const destination = { kind: 'shadowstep', range: 15, offset: [offset, 0, 0], yaw: offset > 0 ? 180 : 0 };
+    const world = createArenaWorld([{ input: 'r', name: '그림자 도약', spell: { destination } }], event => events.push(event));
+    world.frame.dummy.yaw = Math.PI / 2;
+    world.use('r');
+    const warp = events.find(event => event.type === 'warp');
+    assert.ok(warp);
+    assert.equal(warp.variant, variant);
+    assert.equal(warp.from.x, 0);
+    assert.equal(warp.to.x, offset);
+    assert.ok(Math.abs(warp.to.z - 3.1) < 1e-6);
+    assert.equal(warp.to.yaw, offset > 0 ? -Math.PI / 2 : Math.PI / 2);
+    world.advance(.006, idle);
+    assert.equal(world.presentationPlayer({}).x, offset);
+    assert.deepEqual(world.frame.effects.filter(effect => effect.kind === 'warp-echo').map(effect => [effect.phase, effect.x]),
+      [['departure', 0], ['arrival', offset]]);
+  }
+});
+
+test('TeleportSpell uses the caster facing and applies its offset from the target height', () => {
+  const events = [];
+  const destination = { kind: 'teleport', range: 15, offset: [1, .1, 0] };
+  const world = createArenaWorld([{ input: 'r', name: '순간이동', spell: { destination } }], event => events.push(event));
+  world.frame.dummy.yaw = Math.PI / 2;
+  world.look(.05, .05);
+  world.use('r');
+  const warp = events.find(event => event.type === 'warp');
+  assert.ok(warp);
+  assert.equal(warp.to.yaw, .05);
+  assert.equal(warp.to.pitch, .05);
+  assert.ok(Math.abs(warp.to.z - (3.1 + Math.cos(.05) ** 2)) < 1e-6);
+  assert.ok(Math.abs(warp.to.groundY - .1 - Math.sin(.05)) < 1e-6);
+});
+
+test('A delayed Shadowstep can miss its shorter re-acquisition range while leaving the following attack active', () => {
+  const events = [];
+  const destination = { kind: 'shadowstep', range: 15, delay: 100, reacquireRange: 2 };
+  const spell = { destination, hits: [{ shape: 'area', range: 6, delay: 130, damage: 100 }] };
+  const world = createArenaWorld([{ input: 'r', name: '그림자 습격', cooldown: 1, spell }], event => events.push(event));
+  world.use('r');
+  world.advance(.14, idle);
+  assert.equal(world.frame.player.z, -1.5);
+  assert.equal(world.frame.totalDamage, 100);
+  assert.equal(events.some(event => event.type === 'warp'), false);
+});
+
 test('catalog and arena keep the exact values published in v0.6.2', () => {
   const controls = { 우클릭: ['R', '우클릭'], 쉬쉬: ['SS', '웅크리기 두 번'],
     쉬좌: ['SL', '웅크리기 + 좌클릭'], 쉬우: ['SR', '웅크리기 + 우클릭'] };

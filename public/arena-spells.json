@@ -1109,9 +1109,11 @@
           "shape": "area",
           "damage": 1,
           "range": 6,
-          "delay": 0,
           "radius": 6,
           "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 0,
           "onHitForce": {
             "horizontal": 0.0,
             "vertical": 0.9
@@ -1121,17 +1123,21 @@
           "shape": "area",
           "damage": 1,
           "range": 6,
-          "delay": 300,
           "radius": 6,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 300
         },
         {
           "shape": "area",
           "damage": 1,
           "range": 6,
-          "delay": 600,
           "radius": 6,
           "verticalRadius": 6,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 600,
           "onHitForce": {
             "horizontal": 0.0,
             "vertical": -1.0
@@ -1142,7 +1148,7 @@
           }
         }
       ],
-      "notes": "메이스로 적을 먼저 세 번 공격하고 0.6초에 올라갔다가 1.35초에 내리꽂힙니다. 착지 순간 반경 8블록 안의 적에게 피해를 주고 1초 동안 기절시킵니다.",
+      "notes": "메이스로 세 차례 공격하고 0.6초에 올라갔다가 1.35초에 내리꽂힙니다. 착지하면 반경 8블록 안의 적에게 피해를 주고 1.5초 동안 기절시킵니다.",
       "motion": [
         {
           "delay": 600,
@@ -1159,14 +1165,17 @@
       "onLandingHits": [
         {
           "shape": "area",
-          "damage": 7000,
+          "damage": 9000,
           "range": 8,
-          "delay": 0,
           "radius": 8,
           "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 0,
           "status": {
             "label": "기절",
-            "ms": 1000
+            "ms": 1500,
+            "stun": true
           }
         }
       ]
@@ -4265,7 +4274,6 @@
             "count": 10,
             "interval": 500
           },
-          "onHitShadowstep": 1,
           "followUp": {
             "hits": [
               {
@@ -4286,6 +4294,9 @@
                 ]
               }
             ]
+          },
+          "onHitDestination": {
+            "kind": "shadowstep"
           }
         }
       ],
@@ -4559,10 +4570,8 @@
           }
         }
       ],
-      "notes": "15블록 안 조준한 적과 위치를 바꿉니다. 원래 있던 자리에 적을 당기는 마법이 남고 5초 뒤 폭발과 둔화가 발동합니다.",
+      "notes": "15블록 안의 적과 위치, 바라보는 방향을 함께 바꿉니다. 원래 자리에 적을 끌어당긴 후 5초 뒤 폭발하는 마법을 남깁니다.",
       "requireTarget": true,
-      "targetRange": 15,
-      "swapTarget": true,
       "particles": [
         {
           "vanillaParticle": {
@@ -4577,7 +4586,11 @@
           "duration": 5000,
           "delay": 0
         }
-      ]
+      ],
+      "destination": {
+        "kind": "swap",
+        "range": 15
+      }
     },
     "sr": {
       "hits": [
@@ -4931,51 +4944,124 @@
       "onLandingHits": [
         {
           "shape": "area",
-          "damage": 15000,
+          "damage": 6000,
           "range": 10,
-          "delay": 0,
           "radius": 10,
-          "verticalRadius": 4
-        },
-        {
-          "shape": "area",
-          "damage": 5000,
-          "range": 8,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
           "delay": 0,
-          "radius": 8,
-          "verticalRadius": 4
+          "placeField": true
         },
         {
           "shape": "area",
-          "damage": 5000,
+          "damage": 2500,
           "range": 8,
-          "delay": 500,
           "radius": 8,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 0,
+          "center": "field"
+        },
+        {
+          "delay": 0,
+          "damage": 0,
+          "center": "field",
+          "force": {
+            "radius": 8,
+            "speed": -10,
+            "yScale": 3.0,
+            "maxVertical": 0.0
+          }
         },
         {
           "shape": "area",
-          "damage": 5000,
+          "damage": 2500,
           "range": 8,
-          "delay": 1000,
           "radius": 8,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 750,
+          "center": "field"
+        },
+        {
+          "delay": 750,
+          "damage": 0,
+          "center": "field",
+          "force": {
+            "radius": 8,
+            "speed": -10,
+            "yScale": 3.0,
+            "maxVertical": 0.0
+          }
         },
         {
           "shape": "area",
-          "damage": 5000,
+          "damage": 2500,
           "range": 8,
+          "radius": 8,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
           "delay": 1500,
-          "radius": 8,
-          "verticalRadius": 4
+          "center": "field"
+        },
+        {
+          "delay": 1500,
+          "damage": 0,
+          "center": "field",
+          "force": {
+            "radius": 8,
+            "speed": -10,
+            "yScale": 3.0,
+            "maxVertical": 0.0
+          }
         },
         {
           "shape": "area",
-          "damage": 5000,
+          "damage": 2500,
           "range": 8,
-          "delay": 2000,
           "radius": 8,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 2250,
+          "center": "field"
+        },
+        {
+          "delay": 2250,
+          "damage": 0,
+          "center": "field",
+          "force": {
+            "radius": 8,
+            "speed": -10,
+            "yScale": 3.0,
+            "maxVertical": 0.0
+          }
+        },
+        {
+          "shape": "area",
+          "damage": 2500,
+          "range": 8,
+          "radius": 8,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 3000,
+          "center": "field"
+        },
+        {
+          "delay": 3000,
+          "damage": 0,
+          "center": "field",
+          "force": {
+            "radius": 8,
+            "speed": -10,
+            "yScale": 3.0,
+            "maxVertical": 0.0
+          }
         }
       ],
       "motion": [
@@ -4991,57 +5077,63 @@
           "drop": true
         }
       ],
-      "notes": "도약 1초 뒤 전방으로 내려꽂힙니다. 착지할 때 반경 10블록으로 내려찍고, 반경 8블록의 후속 공격이 착지와 함께 시작되어 0.5초 간격으로 다섯 번 이어집니다."
+      "notes": "도약 1초 뒤 전방으로 내려꽂힙니다. 착지할 때 반경 10블록으로 내려찍고, 그 자리에 남은 검격이 반경 8블록 안의 적을 0.75초 간격으로 다섯 번 공격합니다."
     },
     "sr": {
       "hits": [
         {
           "shape": "area",
-          "damage": 15000,
+          "damage": 11000,
           "range": 7,
-          "delay": 0,
           "radius": 7,
           "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 0,
           "onHitForce": {
-            "horizontal": 0.0,
+            "horizontal": 0,
             "vertical": 0.8
           }
         },
         {
           "shape": "area",
-          "damage": 15000,
-          "range": 7,
-          "delay": 750,
-          "radius": 7,
-          "verticalRadius": 6,
-          "onHitForce": {
-            "horizontal": 0.0,
-            "vertical": -2.0
-          }
-        },
-        {
-          "shape": "area",
-          "damage": 20000,
-          "range": 8,
-          "delay": 2000,
-          "radius": 8,
-          "verticalRadius": 5
-        },
-        {
-          "shape": "area",
+          "damage": 11000,
           "range": 7,
           "radius": 7,
           "verticalRadius": 6,
           "areaBox": true,
           "originHeight": 0,
+          "delay": 750,
+          "onHitForce": {
+            "horizontal": 0,
+            "vertical": -2.0
+          }
+        },
+        {
+          "shape": "area",
           "damage": 0,
-          "visual": false,
+          "range": 7,
+          "radius": 7,
+          "verticalRadius": 6,
+          "areaBox": true,
+          "originHeight": 0,
           "delay": 900,
+          "visual": false,
           "status": {
             "label": "기절",
             "ms": 1000,
             "stun": true
           }
+        },
+        {
+          "shape": "area",
+          "damage": 15000,
+          "range": 8,
+          "radius": 8,
+          "verticalRadius": 5,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 2000
         }
       ],
       "notes": "두 차례 공격 뒤 0.9초에 도약하고 1.65초에 내려찍습니다. 마지막 공격은 시전 2초 뒤에 발동합니다.",
@@ -7893,55 +7985,15 @@
       "cooldown": 20,
       "hits": [
         {
-          "shape": "projectile",
-          "speed": 64,
-          "range": 30,
-          "radius": 0,
-          "verticalRadius": 0,
-          "damage": 0,
-          "originHeight": 1,
-          "visual": false,
-          "delay": 50,
-          "soundOnly": true,
-          "hitEntities": false,
-          "vanillaParticle": {
-            "name": "reddust",
-            "color": "#ff8fb8",
-            "count": 9,
-            "horizontal": 0.22,
-            "vertical": 0.15,
-            "speed": 0
-          },
-          "flight": {
-            "interval": 50,
-            "delay": 50,
-            "hits": [
-              {
-                "shape": "area",
-                "range": 2.2,
-                "radius": 2.2,
-                "verticalRadius": 2.4,
-                "areaBox": true,
-                "originHeight": 0,
-                "damage": 3000,
-                "delay": 0,
-                "visual": false,
-                "center": "field"
-              }
-            ]
-          }
-        },
-        {
           "shape": "target",
           "range": 30,
           "damage": 0,
           "visual": false
         },
         {
-          "targetFromHit": 1,
+          "targetFromHit": 0,
           "delay": 50,
           "damage": 7000,
-          "onHitShadowstep": 1,
           "visual": false,
           "onHitParticles": [
             {
@@ -7951,7 +8003,11 @@
               "pattern": "floren-spinning",
               "mirrored": false
             }
-          ]
+          ],
+          "onHitDestination": {
+            "kind": "shadowstep",
+            "traceColor": "#ff8fb8"
+          }
         }
       ],
       "requireTarget": true,
@@ -7971,7 +8027,7 @@
           "height": 1.0
         }
       ],
-      "notes": "적을 지정한 뒤 1틱 후 뒤로 순간이동해 직격을 가합니다. 그 경로에 별도의 분홍색 검격이 따라갑니다."
+      "notes": "30블록 안의 조준 대상 뒤로 1틱 뒤 순간이동하고 직격합니다. 이동 경로에 분홍색 검격 연출이 남습니다."
     },
     "sr": {
       "cooldown": 110,
@@ -8148,7 +8204,8 @@
                 }
               }
             ]
-          }
+          },
+          "projectileTickMs": 50
         }
       ],
       "notes": "전방으로 영혼 투사체를 보냅니다. 적에 닿으면 그 적 위치, 벽이나 사거리에 닿으면 해당 지점으로 이동한 뒤 0.25초 간격으로 세 번 벱니다."
@@ -9279,10 +9336,12 @@
         "target": "self",
         "endsOnDamageDealt": true
       },
-      "teleport": 30,
       "requireTarget": true,
-      "teleportMode": "behind-target",
-      "notes": "아군을 제외한 조준 대상 플레이어가 필요합니다."
+      "notes": "30블록 안의 적을 조준합니다. 대상이 바라보는 방향의 반대쪽 1블록에 같은 방향을 보고 도착한 뒤 1초간 은신합니다.",
+      "destination": {
+        "kind": "shadowstep",
+        "range": 30
+      }
     },
     "sl": {
       "hits": [
@@ -9347,41 +9406,55 @@
       "hits": [
         {
           "shape": "area",
-          "damage": 25000,
-          "range": 5,
+          "damage": 50000,
           "delay": 100,
+          "range": 5,
           "radius": 5,
-          "verticalRadius": 3
+          "verticalRadius": 3,
+          "areaBox": true,
+          "originHeight": 0,
+          "center": "target"
         },
         {
           "shape": "area",
-          "damage": 25000,
-          "range": 5,
+          "damage": 50000,
           "delay": 200,
+          "range": 5,
           "radius": 5,
-          "verticalRadius": 3
+          "verticalRadius": 3,
+          "areaBox": true,
+          "originHeight": 0,
+          "center": "target"
         },
         {
           "shape": "area",
-          "damage": 25000,
-          "range": 5,
+          "damage": 50000,
           "delay": 300,
+          "range": 5,
           "radius": 5,
-          "verticalRadius": 3
+          "verticalRadius": 3,
+          "areaBox": true,
+          "originHeight": 0,
+          "center": "target"
         },
         {
           "shape": "area",
-          "damage": 25000,
-          "range": 5,
+          "damage": 50000,
           "delay": 400,
+          "range": 5,
           "radius": 5,
-          "verticalRadius": 3
+          "verticalRadius": 3,
+          "areaBox": true,
+          "originHeight": 0,
+          "center": "target"
         }
       ],
-      "teleport": 20,
       "requireTarget": true,
-      "teleportMode": "to-target",
-      "notes": "조준 대상 획득은 히룬SR의 MagicSpells 기본 사거리 20블록 기준입니다. 대상이 전달된 뒤 히룬_4차_Tel 자체의 사거리 설정 50블록은 재검색에 쓰이지 않습니다."
+      "notes": "20블록 안의 조준 대상 바로 위 0.1블록으로 이동합니다. 원래 조준 방향을 유지하며 대상 위치 주변을 2틱 간격으로 네 번 공격합니다.",
+      "destination": {
+        "kind": "teleport",
+        "range": 20
+      }
     }
   },
   "weapons:beryndia-sword": {
@@ -9484,21 +9557,15 @@
           "shape": "area",
           "damage": 8000,
           "range": 7.5,
-          "delay": 250,
           "radius": 7.5,
-          "followUp": {
-            "hits": [
-              {
-                "targetFromHit": -1,
-                "delay": 200,
-                "damage": 0,
-                "visual": false,
-                "onHitForce": {
-                  "horizontal": -1.0,
-                  "vertical": 0.0
-                }
-              }
-            ]
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 250,
+          "onHitForce": {
+            "horizontal": -1.0,
+            "vertical": 0.0,
+            "delay": 200
           }
         }
       ],
@@ -9861,8 +9928,47 @@
       "notes": "주변 수평 반경 9블록의 적에게 피해를 주며 기절시킵니다."
     },
     "sl": {
-      "hits": [],
-      "notes": "최대 35블록 거리에서 조준한 적을 밀고 등 뒤로 이동합니다. 도착 후 주변에 검격을 가해 기절시킵니다."
+      "hits": [
+        {
+          "shape": "target",
+          "range": 35,
+          "damage": 0,
+          "visual": false,
+          "onHitForce": {
+            "horizontal": 2,
+            "vertical": 0.5
+          }
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "delay": 800,
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "center": "target",
+          "status": {
+            "label": "기절",
+            "ms": 1000,
+            "stun": true
+          }
+        }
+      ],
+      "notes": "35블록 안의 조준한 적을 먼저 밀어내고, 11틱 뒤 대상 전방 1.5블록으로 이동해 서로 마주 봅니다. 시전 16틱에 대상 주변에 검격과 1초 기절을 가합니다.",
+      "destination": {
+        "kind": "shadowstep",
+        "range": 35,
+        "delay": 550,
+        "offset": [
+          1.5,
+          0,
+          0
+        ],
+        "yaw": 180
+      },
+      "requireTarget": true
     },
     "sr": {
       "hits": [
@@ -10010,7 +10116,41 @@
     },
     "ss": {
       "hits": [],
-      "notes": "3초 동안 자신의 모습을 숨깁니다."
+      "notes": "3초 동안 자신의 모습을 숨깁니다.",
+      "status": {
+        "label": "은신",
+        "key": "bellamos-invisibility",
+        "target": "self",
+        "ms": 3000
+      },
+      "particles": [
+        {
+          "vanillaParticle": {
+            "name": "smokelarge",
+            "color": "#a0522d",
+            "count": 10,
+            "horizontal": 0.52,
+            "vertical": 0.54,
+            "speed": 0.05
+          },
+          "duration": 3000,
+          "follow": true,
+          "height": 1
+        },
+        {
+          "vanillaParticle": {
+            "name": "witchmagic",
+            "color": "#561d86",
+            "count": 10,
+            "horizontal": 1.45,
+            "vertical": 0.62,
+            "speed": 0.1
+          },
+          "duration": 3000,
+          "follow": true,
+          "height": 1.25
+        }
+      ]
     },
     "sl": {
       "hits": [
@@ -11436,7 +11576,7 @@
           "verticalRadius": 5
         }
       ],
-      "notes": "처음 두 검격은 수평 반경 9블록입니다. 세 번째 검격은 35블록 안의 조준 대상 뒤로 이동해 0.25초 후 주위 7블록을 공격합니다.",
+      "notes": "처음 두 검격은 수평 반경 9블록입니다. 세 번째 검격은 35블록 안에 조준한 대상의 전방 1블록으로 이동해 마주보고, 5틱 뒤 대상 위치 주변을 벱니다.",
       "combo": [
         {
           "hits": [
@@ -11478,7 +11618,10 @@
               "range": 7,
               "delay": 250,
               "radius": 7,
-              "verticalRadius": 5
+              "verticalRadius": 5,
+              "areaBox": true,
+              "center": "target",
+              "originHeight": 0
             },
             {
               "shape": "area",
@@ -11486,12 +11629,23 @@
               "range": 5,
               "delay": 250,
               "radius": 5,
-              "verticalRadius": 4
+              "verticalRadius": 4,
+              "areaBox": true,
+              "center": "target",
+              "originHeight": 0
             }
           ],
-          "teleport": 35,
-          "teleportOffset": 1,
-          "requireTarget": true
+          "requireTarget": true,
+          "destination": {
+            "kind": "shadowstep",
+            "range": 35,
+            "offset": [
+              1,
+              0,
+              0
+            ],
+            "yaw": 180
+          }
         }
       ]
     },
@@ -11636,8 +11790,213 @@
       }
     },
     "sl": {
-      "hits": [],
-      "notes": "일대의 적을 공중으로 띄웠다가 바닥으로 내리꽂습니다."
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 15,
+          "radius": 15,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "delay": 0,
+          "center": "feet",
+          "forceOnly": true,
+          "onHitForce": {
+            "horizontal": 0,
+            "vertical": 1.5
+          }
+        },
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 15,
+          "radius": 15,
+          "verticalRadius": 15,
+          "areaBox": true,
+          "delay": 750,
+          "center": "feet",
+          "visual": false,
+          "forceOnly": true,
+          "onHitForce": {
+            "horizontal": 0,
+            "vertical": -1.5
+          }
+        },
+        {
+          "shape": "area",
+          "damage": 7000,
+          "range": 15,
+          "radius": 15,
+          "verticalRadius": 7,
+          "areaBox": true,
+          "delay": 1000,
+          "center": "feet",
+          "effectParticles": [
+            {
+              "vanillaParticle": {
+                "name": "smokelarge",
+                "color": "#cc3d3d",
+                "count": 20,
+                "horizontal": 4.8,
+                "vertical": 1.6,
+                "speed": 0
+              },
+              "duration": 1500,
+              "center": "cast"
+            },
+            {
+              "vanillaParticle": {
+                "name": "redstone",
+                "color": "#3fffed",
+                "count": 26,
+                "horizontal": 4.8,
+                "vertical": 1.3,
+                "speed": 0
+              },
+              "duration": 600,
+              "center": "cast"
+            }
+          ]
+        },
+        {
+          "targetFromHit": 2,
+          "damage": 7000,
+          "delay": 1100
+        },
+        {
+          "shape": "area",
+          "damage": 7000,
+          "range": 15,
+          "radius": 15,
+          "verticalRadius": 7,
+          "areaBox": true,
+          "delay": 1500,
+          "center": "feet",
+          "effectParticles": [
+            {
+              "vanillaParticle": {
+                "name": "smokelarge",
+                "color": "#cc3d3d",
+                "count": 20,
+                "horizontal": 4.8,
+                "vertical": 1.6,
+                "speed": 0
+              },
+              "duration": 1500,
+              "center": "cast"
+            },
+            {
+              "vanillaParticle": {
+                "name": "redstone",
+                "color": "#3fffed",
+                "count": 26,
+                "horizontal": 4.8,
+                "vertical": 1.3,
+                "speed": 0
+              },
+              "duration": 600,
+              "center": "cast"
+            }
+          ]
+        },
+        {
+          "targetFromHit": 4,
+          "damage": 7000,
+          "delay": 1600
+        },
+        {
+          "shape": "area",
+          "damage": 7000,
+          "range": 15,
+          "radius": 15,
+          "verticalRadius": 7,
+          "areaBox": true,
+          "delay": 2000,
+          "center": "feet",
+          "effectParticles": [
+            {
+              "vanillaParticle": {
+                "name": "smokelarge",
+                "color": "#cc3d3d",
+                "count": 20,
+                "horizontal": 4.8,
+                "vertical": 1.6,
+                "speed": 0
+              },
+              "duration": 1500,
+              "center": "cast"
+            },
+            {
+              "vanillaParticle": {
+                "name": "redstone",
+                "color": "#3fffed",
+                "count": 26,
+                "horizontal": 4.8,
+                "vertical": 1.3,
+                "speed": 0
+              },
+              "duration": 600,
+              "center": "cast"
+            }
+          ]
+        },
+        {
+          "targetFromHit": 6,
+          "damage": 7000,
+          "delay": 2100
+        }
+      ],
+      "notes": "시전 위치 주변 적을 띄우고 0.75초 뒤 바닥으로 내려꽂습니다. 시전 1초부터 0.5초 간격으로 폭발을 3회 전개하고, 각 폭발은 0.1초 간격의 두 타격으로 이어집니다.",
+      "particles": [
+        {
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#ff3fff",
+            "count": 20,
+            "horizontal": 5,
+            "vertical": 0.38,
+            "speed": 0
+          },
+          "duration": 2000,
+          "center": "cast"
+        },
+        {
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#fff55c",
+            "count": 20,
+            "horizontal": 5,
+            "vertical": 0.38,
+            "speed": 0
+          },
+          "duration": 2000,
+          "center": "cast"
+        },
+        {
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#3f45ff",
+            "count": 20,
+            "horizontal": 5,
+            "vertical": 0.38,
+            "speed": 0
+          },
+          "duration": 4000,
+          "center": "cast"
+        },
+        {
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#3fffed",
+            "count": 20,
+            "horizontal": 5,
+            "vertical": 0.38,
+            "speed": 0
+          },
+          "duration": 4000,
+          "center": "cast"
+        }
+      ]
     },
     "sr": {
       "hits": [
@@ -12221,8 +12580,383 @@
       ]
     },
     "sr": {
-      "hits": [],
-      "notes": "바다 영역 안의 적을 여러 번 끌어당긴 뒤 시간차를 두고 창을 꽂아 범위 피해를 연속으로 줍니다."
+      "hits": [
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 13,
+          "radius": 13,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "delay": 0,
+          "center": "forward",
+          "offset": 6,
+          "originHeight": 1.8,
+          "placeField": true
+        },
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 13,
+          "radius": 13,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "delay": 250,
+          "center": "field",
+          "visual": false,
+          "forceOnly": true,
+          "onHitForce": {
+            "horizontal": -0.8,
+            "vertical": 0,
+            "fromField": true
+          }
+        },
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 13,
+          "radius": 13,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "delay": 500,
+          "center": "field",
+          "visual": false,
+          "forceOnly": true,
+          "onHitForce": {
+            "horizontal": -0.8,
+            "vertical": 0,
+            "fromField": true
+          }
+        },
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 13,
+          "radius": 13,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "delay": 750,
+          "center": "field",
+          "visual": false,
+          "forceOnly": true,
+          "onHitForce": {
+            "horizontal": -0.8,
+            "vertical": 0,
+            "fromField": true
+          }
+        },
+        {
+          "shape": "area",
+          "damage": 0,
+          "range": 13,
+          "radius": 13,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "delay": 1000,
+          "center": "field",
+          "visual": false,
+          "forceOnly": true,
+          "onHitForce": {
+            "horizontal": -0.8,
+            "vertical": 0,
+            "fromField": true
+          }
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 13,
+          "radius": 13,
+          "verticalRadius": 10,
+          "areaBox": true,
+          "delay": 1250,
+          "center": "field",
+          "onHitForce": {
+            "horizontal": 0,
+            "vertical": -1.5
+          },
+          "effectParticles": [
+            {
+              "vanillaParticle": {
+                "name": "redstone",
+                "color": "#56f2ed",
+                "count": 32,
+                "horizontal": 4.2,
+                "vertical": 1.6,
+                "speed": 0
+              },
+              "duration": 1000,
+              "center": "field"
+            }
+          ]
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "delay": 2000,
+          "center": "field",
+          "effectParticles": [
+            {
+              "vanillaParticle": {
+                "name": "water_wake",
+                "color": "#1a86f3",
+                "count": 36,
+                "horizontal": 3.6,
+                "vertical": 1.2,
+                "speed": 0
+              },
+              "duration": 1400,
+              "center": "field"
+            }
+          ]
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "delay": 2750,
+          "center": "field",
+          "effectParticles": [
+            {
+              "vanillaParticle": {
+                "name": "water_wake",
+                "color": "#1a86f3",
+                "count": 36,
+                "horizontal": 3.6,
+                "vertical": 1.2,
+                "speed": 0
+              },
+              "duration": 1400,
+              "center": "field"
+            }
+          ]
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "radius": 15,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "delay": 3500,
+          "center": "field",
+          "effectParticles": [
+            {
+              "vanillaParticle": {
+                "name": "redstone",
+                "color": "#3dfffa",
+                "count": 40,
+                "horizontal": 4.2,
+                "vertical": 1.8,
+                "speed": 0
+              },
+              "duration": 1400,
+              "center": "field"
+            }
+          ]
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "delay": 4250,
+          "center": "field",
+          "effectParticles": [
+            {
+              "vanillaParticle": {
+                "name": "water_wake",
+                "color": "#1a86f3",
+                "count": 36,
+                "horizontal": 3.6,
+                "vertical": 1.2,
+                "speed": 0
+              },
+              "duration": 1400,
+              "center": "field"
+            }
+          ]
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "radius": 15,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "delay": 5000,
+          "center": "field",
+          "effectParticles": [
+            {
+              "vanillaParticle": {
+                "name": "redstone",
+                "color": "#3dfffa",
+                "count": 40,
+                "horizontal": 4.2,
+                "vertical": 1.8,
+                "speed": 0
+              },
+              "duration": 1400,
+              "center": "field"
+            }
+          ]
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "delay": 5750,
+          "center": "field",
+          "effectParticles": [
+            {
+              "vanillaParticle": {
+                "name": "water_wake",
+                "color": "#1a86f3",
+                "count": 36,
+                "horizontal": 3.6,
+                "vertical": 1.2,
+                "speed": 0
+              },
+              "duration": 1400,
+              "center": "field"
+            }
+          ]
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "radius": 15,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "delay": 6500,
+          "center": "field",
+          "effectParticles": [
+            {
+              "vanillaParticle": {
+                "name": "redstone",
+                "color": "#3dfffa",
+                "count": 40,
+                "horizontal": 4.2,
+                "vertical": 1.8,
+                "speed": 0
+              },
+              "duration": 1400,
+              "center": "field"
+            }
+          ]
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "delay": 7250,
+          "center": "field",
+          "effectParticles": [
+            {
+              "vanillaParticle": {
+                "name": "water_wake",
+                "color": "#1a86f3",
+                "count": 36,
+                "horizontal": 3.6,
+                "vertical": 1.2,
+                "speed": 0
+              },
+              "duration": 1400,
+              "center": "field"
+            }
+          ]
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "radius": 15,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "delay": 8000,
+          "center": "field",
+          "effectParticles": [
+            {
+              "vanillaParticle": {
+                "name": "redstone",
+                "color": "#3dfffa",
+                "count": 40,
+                "horizontal": 4.2,
+                "vertical": 1.8,
+                "speed": 0
+              },
+              "duration": 1400,
+              "center": "field"
+            }
+          ]
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 10,
+          "radius": 10,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "delay": 8750,
+          "center": "field",
+          "effectParticles": [
+            {
+              "vanillaParticle": {
+                "name": "water_wake",
+                "color": "#1a86f3",
+                "count": 36,
+                "horizontal": 3.6,
+                "vertical": 1.2,
+                "speed": 0
+              },
+              "duration": 1400,
+              "center": "field"
+            }
+          ]
+        },
+        {
+          "shape": "area",
+          "damage": 10000,
+          "range": 15,
+          "radius": 15,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "delay": 9500,
+          "center": "field",
+          "effectParticles": [
+            {
+              "vanillaParticle": {
+                "name": "redstone",
+                "color": "#3dfffa",
+                "count": 40,
+                "horizontal": 4.2,
+                "vertical": 1.8,
+                "speed": 0
+              },
+              "duration": 1400,
+              "center": "field"
+            }
+          ]
+        }
+      ],
+      "notes": "전방 6블록에 바다 영역을 펼칩니다. 0.25초 간격으로 영역 안의 적을 4회 끌어당긴 뒤, 1.25초부터 창을 꽂아 12회의 범위 공격을 가합니다.",
+      "field": true
     }
   },
   "weapons:eigengarde": {
@@ -12478,90 +13212,127 @@
       "hits": [
         {
           "shape": "area",
-          "damage": 7000,
-          "range": 7,
+          "damage": 5000,
           "delay": 0,
-          "radius": 7,
-          "verticalRadius": 5
-        },
-        {
-          "shape": "area",
-          "damage": 3000,
-          "range": 8,
-          "delay": 350,
-          "radius": 8,
-          "verticalRadius": 5
-        },
-        {
-          "shape": "area",
-          "damage": 7000,
-          "range": 8,
-          "delay": 550,
-          "radius": 8,
-          "verticalRadius": 5
-        },
-        {
-          "shape": "area",
-          "damage": 0,
-          "range": 8,
-          "delay": 800,
-          "radius": 8,
-          "verticalRadius": 5
-        },
-        {
-          "shape": "area",
-          "damage": 7000,
-          "range": 5,
-          "delay": 1050,
-          "radius": 5,
-          "verticalRadius": 4
-        },
-        {
-          "shape": "area",
-          "damage": 7000,
           "range": 7,
-          "delay": 1100,
           "radius": 7,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "areaBox": true,
+          "originHeight": 0,
+          "center": "target"
         },
         {
           "shape": "area",
           "damage": 3000,
+          "delay": 350,
           "range": 8,
-          "delay": 1200,
           "radius": 8,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "areaBox": true,
+          "originHeight": 0,
+          "center": "target"
         },
         {
           "shape": "area",
-          "damage": 7000,
+          "damage": 5000,
+          "delay": 550,
           "range": 8,
-          "delay": 1450,
           "radius": 8,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "areaBox": true,
+          "originHeight": 0,
+          "center": "target"
         },
         {
           "shape": "area",
           "damage": 0,
+          "delay": 800,
           "range": 8,
-          "delay": 1550,
           "radius": 8,
-          "verticalRadius": 5
+          "verticalRadius": 5,
+          "areaBox": true,
+          "originHeight": 0,
+          "center": "target"
         },
         {
           "shape": "area",
-          "damage": 7000,
+          "damage": 5000,
+          "delay": 1050,
           "range": 5,
-          "delay": 1750,
           "radius": 5,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "center": "target"
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "delay": 1100,
+          "range": 7,
+          "radius": 7,
+          "verticalRadius": 5,
+          "areaBox": true,
+          "originHeight": 0,
+          "center": "target"
+        },
+        {
+          "shape": "area",
+          "damage": 3000,
+          "delay": 1200,
+          "range": 8,
+          "radius": 8,
+          "verticalRadius": 5,
+          "areaBox": true,
+          "originHeight": 0,
+          "center": "target"
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "delay": 1450,
+          "range": 8,
+          "radius": 8,
+          "verticalRadius": 5,
+          "areaBox": true,
+          "originHeight": 0,
+          "center": "target"
+        },
+        {
+          "shape": "area",
+          "damage": 0,
+          "delay": 1550,
+          "range": 8,
+          "radius": 8,
+          "verticalRadius": 5,
+          "areaBox": true,
+          "originHeight": 0,
+          "center": "target"
+        },
+        {
+          "shape": "area",
+          "damage": 5000,
+          "delay": 1750,
+          "range": 5,
+          "radius": 5,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "center": "target"
         }
       ],
-      "teleport": 35,
       "requireTarget": true,
-      "teleportMode": "behind-target",
-      "teleportOffset": 1.5,
-      "notes": "조준한 적 플레이어 뒤로 이동합니다. 좌클릭 연격이 진행 중이면 스킬보다 연격 분기가 먼저 검사됩니다."
+      "notes": "35블록 안의 조준 대상 전방 1.5블록으로 이동해 대상 쪽을 바라봅니다. 이후 대상 위치 주변에 범위 창격을 이어갑니다.",
+      "destination": {
+        "kind": "shadowstep",
+        "range": 35,
+        "offset": [
+          1.5,
+          0,
+          0
+        ],
+        "yaw": 180
+      }
     },
     "sr": {
       "hits": [
@@ -12966,8 +13737,1203 @@
       }
     },
     "sr": {
-      "hits": [],
-      "notes": "전방으로 물결을 날리고 0.4초 간격으로 여러 방향에 물결을 추가로 펼칩니다. 마지막에 도약합니다."
+      "hits": [
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 13,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "speed": 50,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 0,
+          "projectileTickMs": 50,
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#ff5cbf",
+            "count": 12,
+            "horizontal": 0.35,
+            "vertical": 0.45
+          },
+          "landing": {
+            "atTarget": true,
+            "impact": true,
+            "particles": [
+              {
+                "vanillaParticle": {
+                  "name": "redstone",
+                  "color": "#ff5cbf",
+                  "count": 40,
+                  "horizontal": 1.1,
+                  "vertical": 4.2,
+                  "speed": 0
+                },
+                "duration": 700
+              }
+            ]
+          }
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "speed": 50,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 500,
+          "snapshotLead": 500,
+          "forwardOffset": -1.5,
+          "verticalOffset": 1,
+          "pierce": true,
+          "choices": [
+            {
+              "sideOffset": 0,
+              "originHeight": 4
+            },
+            {
+              "sideOffset": 3,
+              "originHeight": 3
+            },
+            {
+              "sideOffset": -3,
+              "originHeight": 3
+            }
+          ],
+          "markerParticles": [
+            {
+              "vanillaParticle": {
+                "name": "spell",
+                "color": "#5cf0ff",
+                "count": 7,
+                "horizontal": 0.5,
+                "vertical": 0.5,
+                "speed": 0.005
+              },
+              "duration": 500,
+              "height": -1
+            }
+          ],
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#ff5cbf",
+            "count": 12,
+            "horizontal": 0.4,
+            "vertical": 0.4
+          },
+          "flight": {
+            "interval": 50,
+            "delay": 50,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "landing": {
+            "onPierce": true,
+            "impact": true,
+            "sound": {
+              "sound": "entity.squid.hurt",
+              "pitch": 1,
+              "volume": 1
+            },
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          }
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "speed": 50,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 500,
+          "snapshotLead": 500,
+          "forwardOffset": -1.5,
+          "verticalOffset": 1,
+          "pierce": true,
+          "choices": [
+            {
+              "sideOffset": 0,
+              "originHeight": 4
+            },
+            {
+              "sideOffset": 3,
+              "originHeight": 3
+            },
+            {
+              "sideOffset": -3,
+              "originHeight": 3
+            }
+          ],
+          "markerParticles": [
+            {
+              "vanillaParticle": {
+                "name": "spell",
+                "color": "#5cf0ff",
+                "count": 7,
+                "horizontal": 0.5,
+                "vertical": 0.5,
+                "speed": 0.005
+              },
+              "duration": 500,
+              "height": -1
+            }
+          ],
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#ff5cbf",
+            "count": 12,
+            "horizontal": 0.4,
+            "vertical": 0.4
+          },
+          "flight": {
+            "interval": 50,
+            "delay": 50,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "landing": {
+            "onPierce": true,
+            "impact": true,
+            "sound": {
+              "sound": "entity.squid.hurt",
+              "pitch": 1,
+              "volume": 1
+            },
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          }
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "speed": 50,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 500,
+          "snapshotLead": 500,
+          "forwardOffset": -1.5,
+          "verticalOffset": 1,
+          "pierce": true,
+          "choices": [
+            {
+              "sideOffset": 0,
+              "originHeight": 4
+            },
+            {
+              "sideOffset": 3,
+              "originHeight": 3
+            },
+            {
+              "sideOffset": -3,
+              "originHeight": 3
+            }
+          ],
+          "markerParticles": [
+            {
+              "vanillaParticle": {
+                "name": "spell",
+                "color": "#5cf0ff",
+                "count": 7,
+                "horizontal": 0.5,
+                "vertical": 0.5,
+                "speed": 0.005
+              },
+              "duration": 500,
+              "height": -1
+            }
+          ],
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#ff5cbf",
+            "count": 12,
+            "horizontal": 0.4,
+            "vertical": 0.4
+          },
+          "flight": {
+            "interval": 50,
+            "delay": 50,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "landing": {
+            "onPierce": true,
+            "impact": true,
+            "sound": {
+              "sound": "entity.squid.hurt",
+              "pitch": 1,
+              "volume": 1
+            },
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          }
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "speed": 50,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 900,
+          "snapshotLead": 500,
+          "forwardOffset": -1.5,
+          "verticalOffset": 1,
+          "pierce": true,
+          "choices": [
+            {
+              "sideOffset": 0,
+              "originHeight": 4
+            },
+            {
+              "sideOffset": 3,
+              "originHeight": 3
+            },
+            {
+              "sideOffset": -3,
+              "originHeight": 3
+            }
+          ],
+          "markerParticles": [
+            {
+              "vanillaParticle": {
+                "name": "spell",
+                "color": "#5cf0ff",
+                "count": 7,
+                "horizontal": 0.5,
+                "vertical": 0.5,
+                "speed": 0.005
+              },
+              "duration": 500,
+              "height": -1
+            }
+          ],
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#ff5cbf",
+            "count": 12,
+            "horizontal": 0.4,
+            "vertical": 0.4
+          },
+          "flight": {
+            "interval": 50,
+            "delay": 50,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "landing": {
+            "onPierce": true,
+            "impact": true,
+            "sound": {
+              "sound": "entity.squid.hurt",
+              "pitch": 1,
+              "volume": 1
+            },
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          }
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "speed": 50,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 900,
+          "snapshotLead": 500,
+          "forwardOffset": -1.5,
+          "verticalOffset": 1,
+          "pierce": true,
+          "choices": [
+            {
+              "sideOffset": 0,
+              "originHeight": 4
+            },
+            {
+              "sideOffset": 3,
+              "originHeight": 3
+            },
+            {
+              "sideOffset": -3,
+              "originHeight": 3
+            }
+          ],
+          "markerParticles": [
+            {
+              "vanillaParticle": {
+                "name": "spell",
+                "color": "#5cf0ff",
+                "count": 7,
+                "horizontal": 0.5,
+                "vertical": 0.5,
+                "speed": 0.005
+              },
+              "duration": 500,
+              "height": -1
+            }
+          ],
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#ff5cbf",
+            "count": 12,
+            "horizontal": 0.4,
+            "vertical": 0.4
+          },
+          "flight": {
+            "interval": 50,
+            "delay": 50,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "landing": {
+            "onPierce": true,
+            "impact": true,
+            "sound": {
+              "sound": "entity.squid.hurt",
+              "pitch": 1,
+              "volume": 1
+            },
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          }
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "speed": 50,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 900,
+          "snapshotLead": 500,
+          "forwardOffset": -1.5,
+          "verticalOffset": 1,
+          "pierce": true,
+          "choices": [
+            {
+              "sideOffset": 0,
+              "originHeight": 4
+            },
+            {
+              "sideOffset": 3,
+              "originHeight": 3
+            },
+            {
+              "sideOffset": -3,
+              "originHeight": 3
+            }
+          ],
+          "markerParticles": [
+            {
+              "vanillaParticle": {
+                "name": "spell",
+                "color": "#5cf0ff",
+                "count": 7,
+                "horizontal": 0.5,
+                "vertical": 0.5,
+                "speed": 0.005
+              },
+              "duration": 500,
+              "height": -1
+            }
+          ],
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#ff5cbf",
+            "count": 12,
+            "horizontal": 0.4,
+            "vertical": 0.4
+          },
+          "flight": {
+            "interval": 50,
+            "delay": 50,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "landing": {
+            "onPierce": true,
+            "impact": true,
+            "sound": {
+              "sound": "entity.squid.hurt",
+              "pitch": 1,
+              "volume": 1
+            },
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          }
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "speed": 50,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 1300,
+          "snapshotLead": 500,
+          "forwardOffset": -1.5,
+          "verticalOffset": 1,
+          "pierce": true,
+          "choices": [
+            {
+              "sideOffset": 0,
+              "originHeight": 4
+            },
+            {
+              "sideOffset": 3,
+              "originHeight": 3
+            },
+            {
+              "sideOffset": -3,
+              "originHeight": 3
+            }
+          ],
+          "markerParticles": [
+            {
+              "vanillaParticle": {
+                "name": "spell",
+                "color": "#5cf0ff",
+                "count": 7,
+                "horizontal": 0.5,
+                "vertical": 0.5,
+                "speed": 0.005
+              },
+              "duration": 500,
+              "height": -1
+            }
+          ],
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#ff5cbf",
+            "count": 12,
+            "horizontal": 0.4,
+            "vertical": 0.4
+          },
+          "flight": {
+            "interval": 50,
+            "delay": 50,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "landing": {
+            "onPierce": true,
+            "impact": true,
+            "sound": {
+              "sound": "entity.squid.hurt",
+              "pitch": 1,
+              "volume": 1
+            },
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          }
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "speed": 50,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 1300,
+          "snapshotLead": 500,
+          "forwardOffset": -1.5,
+          "verticalOffset": 1,
+          "pierce": true,
+          "choices": [
+            {
+              "sideOffset": 0,
+              "originHeight": 4
+            },
+            {
+              "sideOffset": 3,
+              "originHeight": 3
+            },
+            {
+              "sideOffset": -3,
+              "originHeight": 3
+            }
+          ],
+          "markerParticles": [
+            {
+              "vanillaParticle": {
+                "name": "spell",
+                "color": "#5cf0ff",
+                "count": 7,
+                "horizontal": 0.5,
+                "vertical": 0.5,
+                "speed": 0.005
+              },
+              "duration": 500,
+              "height": -1
+            }
+          ],
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#ff5cbf",
+            "count": 12,
+            "horizontal": 0.4,
+            "vertical": 0.4
+          },
+          "flight": {
+            "interval": 50,
+            "delay": 50,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "landing": {
+            "onPierce": true,
+            "impact": true,
+            "sound": {
+              "sound": "entity.squid.hurt",
+              "pitch": 1,
+              "volume": 1
+            },
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          }
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "speed": 50,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 1300,
+          "snapshotLead": 500,
+          "forwardOffset": -1.5,
+          "verticalOffset": 1,
+          "pierce": true,
+          "choices": [
+            {
+              "sideOffset": 0,
+              "originHeight": 4
+            },
+            {
+              "sideOffset": 3,
+              "originHeight": 3
+            },
+            {
+              "sideOffset": -3,
+              "originHeight": 3
+            }
+          ],
+          "markerParticles": [
+            {
+              "vanillaParticle": {
+                "name": "spell",
+                "color": "#5cf0ff",
+                "count": 7,
+                "horizontal": 0.5,
+                "vertical": 0.5,
+                "speed": 0.005
+              },
+              "duration": 500,
+              "height": -1
+            }
+          ],
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#ff5cbf",
+            "count": 12,
+            "horizontal": 0.4,
+            "vertical": 0.4
+          },
+          "flight": {
+            "interval": 50,
+            "delay": 50,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "landing": {
+            "onPierce": true,
+            "impact": true,
+            "sound": {
+              "sound": "entity.squid.hurt",
+              "pitch": 1,
+              "volume": 1
+            },
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          }
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "speed": 50,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 1700,
+          "snapshotLead": 500,
+          "forwardOffset": -1.5,
+          "verticalOffset": 1,
+          "pierce": true,
+          "choices": [
+            {
+              "sideOffset": 0,
+              "originHeight": 4
+            },
+            {
+              "sideOffset": 3,
+              "originHeight": 3
+            },
+            {
+              "sideOffset": -3,
+              "originHeight": 3
+            }
+          ],
+          "markerParticles": [
+            {
+              "vanillaParticle": {
+                "name": "spell",
+                "color": "#5cf0ff",
+                "count": 7,
+                "horizontal": 0.5,
+                "vertical": 0.5,
+                "speed": 0.005
+              },
+              "duration": 500,
+              "height": -1
+            }
+          ],
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#ff5cbf",
+            "count": 12,
+            "horizontal": 0.4,
+            "vertical": 0.4
+          },
+          "flight": {
+            "interval": 50,
+            "delay": 50,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "landing": {
+            "onPierce": true,
+            "impact": true,
+            "sound": {
+              "sound": "entity.squid.hurt",
+              "pitch": 1,
+              "volume": 1
+            },
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          }
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "speed": 50,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 1700,
+          "snapshotLead": 500,
+          "forwardOffset": -1.5,
+          "verticalOffset": 1,
+          "pierce": true,
+          "choices": [
+            {
+              "sideOffset": 0,
+              "originHeight": 4
+            },
+            {
+              "sideOffset": 3,
+              "originHeight": 3
+            },
+            {
+              "sideOffset": -3,
+              "originHeight": 3
+            }
+          ],
+          "markerParticles": [
+            {
+              "vanillaParticle": {
+                "name": "spell",
+                "color": "#5cf0ff",
+                "count": 7,
+                "horizontal": 0.5,
+                "vertical": 0.5,
+                "speed": 0.005
+              },
+              "duration": 500,
+              "height": -1
+            }
+          ],
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#ff5cbf",
+            "count": 12,
+            "horizontal": 0.4,
+            "vertical": 0.4
+          },
+          "flight": {
+            "interval": 50,
+            "delay": 50,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "landing": {
+            "onPierce": true,
+            "impact": true,
+            "sound": {
+              "sound": "entity.squid.hurt",
+              "pitch": 1,
+              "volume": 1
+            },
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          }
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 1.5,
+          "verticalRadius": 1.5,
+          "speed": 50,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 1700,
+          "snapshotLead": 500,
+          "forwardOffset": -1.5,
+          "verticalOffset": 1,
+          "pierce": true,
+          "choices": [
+            {
+              "sideOffset": 0,
+              "originHeight": 4
+            },
+            {
+              "sideOffset": 3,
+              "originHeight": 3
+            },
+            {
+              "sideOffset": -3,
+              "originHeight": 3
+            }
+          ],
+          "markerParticles": [
+            {
+              "vanillaParticle": {
+                "name": "spell",
+                "color": "#5cf0ff",
+                "count": 7,
+                "horizontal": 0.5,
+                "vertical": 0.5,
+                "speed": 0.005
+              },
+              "duration": 500,
+              "height": -1
+            }
+          ],
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#ff5cbf",
+            "count": 12,
+            "horizontal": 0.4,
+            "vertical": 0.4
+          },
+          "flight": {
+            "interval": 50,
+            "delay": 50,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "landing": {
+            "onPierce": true,
+            "impact": true,
+            "sound": {
+              "sound": "entity.squid.hurt",
+              "pitch": 1,
+              "volume": 1
+            },
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 1000,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 6,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "전방으로 첫 물결을 보내고 0.4초 간격으로 물결을 3발씩 네 차례 준비합니다. 각 추가 물결은 0.5초 후 출발해 주변 8블록에 피해를 줍니다.",
+      "sounds": [
+        {
+          "phase": "cast",
+          "delay": 0,
+          "sound": "entity.arrow.shoot",
+          "pitch": 1,
+          "volume": 0.5
+        },
+        {
+          "phase": "cast",
+          "delay": 0,
+          "sound": "entity.generic.explode",
+          "pitch": 0,
+          "volume": 0.7
+        },
+        {
+          "phase": "cast",
+          "delay": 0,
+          "sound": "entity.wither.death",
+          "pitch": 0,
+          "volume": 0.7
+        },
+        {
+          "phase": "cast",
+          "delay": 0,
+          "sound": "entity.wither.shoot",
+          "pitch": 1,
+          "volume": 0.15
+        },
+        {
+          "phase": "cast",
+          "delay": 0,
+          "sound": "entity.generic.explode",
+          "pitch": 1,
+          "volume": 0.5
+        },
+        {
+          "phase": "cast",
+          "delay": 0,
+          "sound": "entity.wither.shoot",
+          "pitch": 0,
+          "volume": 0.6
+        },
+        {
+          "phase": "cast",
+          "delay": 400,
+          "sound": "entity.generic.explode",
+          "pitch": 1,
+          "volume": 0.5
+        },
+        {
+          "phase": "cast",
+          "delay": 400,
+          "sound": "entity.wither.shoot",
+          "pitch": 0,
+          "volume": 0.6
+        },
+        {
+          "phase": "cast",
+          "delay": 500,
+          "sound": "entity.generic.explode",
+          "pitch": 0,
+          "volume": 0.7
+        },
+        {
+          "phase": "cast",
+          "delay": 800,
+          "sound": "entity.generic.explode",
+          "pitch": 1,
+          "volume": 0.5
+        },
+        {
+          "phase": "cast",
+          "delay": 800,
+          "sound": "entity.wither.shoot",
+          "pitch": 0,
+          "volume": 0.6
+        },
+        {
+          "phase": "cast",
+          "delay": 900,
+          "sound": "entity.generic.explode",
+          "pitch": 0,
+          "volume": 0.7
+        },
+        {
+          "phase": "cast",
+          "delay": 1200,
+          "sound": "entity.generic.explode",
+          "pitch": 1,
+          "volume": 0.5
+        },
+        {
+          "phase": "cast",
+          "delay": 1200,
+          "sound": "entity.wither.shoot",
+          "pitch": 0,
+          "volume": 0.6
+        },
+        {
+          "phase": "cast",
+          "delay": 1300,
+          "sound": "entity.generic.explode",
+          "pitch": 0,
+          "volume": 0.7
+        },
+        {
+          "phase": "cast",
+          "delay": 1700,
+          "sound": "entity.generic.explode",
+          "pitch": 0,
+          "volume": 0.7
+        }
+      ]
     }
   },
   "relics:ercanis": {
@@ -12976,19 +14942,27 @@
         {
           "shape": "area",
           "damage": 1,
-          "range": 13,
           "delay": 350,
-          "radius": 13
+          "range": 13,
+          "radius": 13,
+          "verticalRadius": 6,
+          "areaBox": true,
+          "originHeight": 0,
+          "center": "player"
         }
       ],
       "status": {
         "label": "기절",
         "ms": 1250
       },
-      "teleport": 70,
       "requireTarget": true,
-      "teleportMode": "behind-target",
-      "notes": "70블록 안 조준한 적 플레이어 뒤로 이동합니다. 이동 후 반경 13블록에 피해를 주고 1.25초 기절을 적용합니다. 연습장에서는 지정한 대상만 표시합니다."
+      "notes": "70블록 안에서 적을 지정합니다. 2틱 뒤 조준한 적이 20블록 안에 있으면 그 적의 뒤로 이동합니다. 시전 7틱에 시전자 주변을 공격하고 1.25초 기절시킵니다.",
+      "destination": {
+        "kind": "shadowstep",
+        "range": 70,
+        "delay": 100,
+        "reacquireRange": 20
+      }
     },
     "sr": {
       "hits": [
@@ -13909,8 +15883,683 @@
       }
     },
     "sr": {
-      "hits": [],
-      "notes": "전방 여러 방향에 화살 투사체를 세 차례 발사합니다. 마지막 투사체는 범위 폭발을 일으킵니다."
+      "hits": [
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 2,
+          "verticalRadius": 2,
+          "speed": 25,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 350,
+          "pierce": true,
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#5fa213",
+            "count": 12,
+            "horizontal": 0.25,
+            "vertical": 0.23,
+            "speed": 0
+          },
+          "landing": {
+            "onPierce": true,
+            "contactOnly": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 5000,
+                "range": 9,
+                "radius": 9,
+                "verticalRadius": 2,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "flight": {
+            "interval": 50,
+            "delay": 50,
+            "sounds": [
+              {
+                "sound": "entity.ghast.shoot",
+                "pitch": 1.5,
+                "volume": 1
+              }
+            ]
+          }
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 2,
+          "verticalRadius": 2,
+          "speed": 25,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 350,
+          "pierce": true,
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#81d81e",
+            "count": 12,
+            "horizontal": 0.25,
+            "vertical": 0.23,
+            "speed": 0
+          },
+          "landing": {
+            "onPierce": true,
+            "contactOnly": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 5000,
+                "range": 9,
+                "radius": 9,
+                "verticalRadius": 2,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "projectileTickMs": 50
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 2,
+          "verticalRadius": 2,
+          "speed": 25,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 350,
+          "pierce": true,
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#5fa213",
+            "count": 12,
+            "horizontal": 0.25,
+            "vertical": 0.23,
+            "speed": 0
+          },
+          "landing": {
+            "onPierce": true,
+            "contactOnly": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 5000,
+                "range": 9,
+                "radius": 9,
+                "verticalRadius": 2,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "projectileTickMs": 50
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 2,
+          "verticalRadius": 2,
+          "speed": 25,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 350,
+          "pierce": true,
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#81d81e",
+            "count": 12,
+            "horizontal": 0.25,
+            "vertical": 0.23,
+            "speed": 0
+          },
+          "landing": {
+            "onPierce": true,
+            "contactOnly": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 5000,
+                "range": 9,
+                "radius": 9,
+                "verticalRadius": 2,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "projectileTickMs": 50
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 2,
+          "verticalRadius": 2,
+          "speed": 25,
+          "originHeight": 2,
+          "soundOnly": true,
+          "delay": 350,
+          "pierce": true,
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#5fa213",
+            "count": 12,
+            "horizontal": 0.25,
+            "vertical": 0.23,
+            "speed": 0
+          },
+          "landing": {
+            "onPierce": true,
+            "contactOnly": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 5000,
+                "range": 9,
+                "radius": 9,
+                "verticalRadius": 2,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "projectileTickMs": 50
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 2,
+          "verticalRadius": 2,
+          "speed": 25,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 1450,
+          "pierce": true,
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#5fa213",
+            "count": 12,
+            "horizontal": 0.25,
+            "vertical": 0.23,
+            "speed": 0
+          },
+          "landing": {
+            "onPierce": true,
+            "contactOnly": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 5000,
+                "range": 9,
+                "radius": 9,
+                "verticalRadius": 2,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "flight": {
+            "interval": 50,
+            "delay": 50,
+            "sounds": [
+              {
+                "sound": "entity.ghast.shoot",
+                "pitch": 1.5,
+                "volume": 1
+              }
+            ]
+          }
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 2,
+          "verticalRadius": 2,
+          "speed": 25,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 1450,
+          "pierce": true,
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#81d81e",
+            "count": 12,
+            "horizontal": 0.25,
+            "vertical": 0.23,
+            "speed": 0
+          },
+          "landing": {
+            "onPierce": true,
+            "contactOnly": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 5000,
+                "range": 9,
+                "radius": 9,
+                "verticalRadius": 2,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "projectileTickMs": 50
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 2,
+          "verticalRadius": 2,
+          "speed": 25,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 1450,
+          "pierce": true,
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#5fa213",
+            "count": 12,
+            "horizontal": 0.25,
+            "vertical": 0.23,
+            "speed": 0
+          },
+          "landing": {
+            "onPierce": true,
+            "contactOnly": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 5000,
+                "range": 9,
+                "radius": 9,
+                "verticalRadius": 2,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "projectileTickMs": 50
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 2,
+          "verticalRadius": 2,
+          "speed": 25,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 1450,
+          "pierce": true,
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#81d81e",
+            "count": 12,
+            "horizontal": 0.25,
+            "vertical": 0.23,
+            "speed": 0
+          },
+          "landing": {
+            "onPierce": true,
+            "contactOnly": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 5000,
+                "range": 9,
+                "radius": 9,
+                "verticalRadius": 2,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "projectileTickMs": 50
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 2,
+          "verticalRadius": 2,
+          "speed": 25,
+          "originHeight": 2,
+          "soundOnly": true,
+          "delay": 1450,
+          "pierce": true,
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#5fa213",
+            "count": 12,
+            "horizontal": 0.25,
+            "vertical": 0.23,
+            "speed": 0
+          },
+          "landing": {
+            "onPierce": true,
+            "contactOnly": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 5000,
+                "range": 9,
+                "radius": 9,
+                "verticalRadius": 2,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "projectileTickMs": 50
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 2,
+          "verticalRadius": 2,
+          "speed": 25,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 2550,
+          "pierce": true,
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#5fa213",
+            "count": 12,
+            "horizontal": 0.25,
+            "vertical": 0.23,
+            "speed": 0
+          },
+          "landing": {
+            "onPierce": true,
+            "contactOnly": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 5000,
+                "range": 9,
+                "radius": 9,
+                "verticalRadius": 2,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "flight": {
+            "interval": 50,
+            "delay": 50,
+            "sounds": [
+              {
+                "sound": "entity.ghast.shoot",
+                "pitch": 1.5,
+                "volume": 1
+              }
+            ]
+          }
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 2,
+          "verticalRadius": 2,
+          "speed": 25,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 2550,
+          "pierce": true,
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#81d81e",
+            "count": 12,
+            "horizontal": 0.25,
+            "vertical": 0.23,
+            "speed": 0
+          },
+          "landing": {
+            "onPierce": true,
+            "contactOnly": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 5000,
+                "range": 9,
+                "radius": 9,
+                "verticalRadius": 2,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "projectileTickMs": 50
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 2,
+          "verticalRadius": 2,
+          "speed": 25,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 2550,
+          "pierce": true,
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#5fa213",
+            "count": 12,
+            "horizontal": 0.25,
+            "vertical": 0.23,
+            "speed": 0
+          },
+          "landing": {
+            "onPierce": true,
+            "contactOnly": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 5000,
+                "range": 9,
+                "radius": 9,
+                "verticalRadius": 2,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "projectileTickMs": 50
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 2,
+          "verticalRadius": 2,
+          "speed": 25,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 2550,
+          "pierce": true,
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#81d81e",
+            "count": 12,
+            "horizontal": 0.25,
+            "vertical": 0.23,
+            "speed": 0
+          },
+          "landing": {
+            "onPierce": true,
+            "contactOnly": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 5000,
+                "range": 9,
+                "radius": 9,
+                "verticalRadius": 2,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "projectileTickMs": 50
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 2,
+          "verticalRadius": 2,
+          "speed": 25,
+          "originHeight": 2,
+          "soundOnly": true,
+          "delay": 2550,
+          "pierce": true,
+          "vanillaParticle": {
+            "name": "redstone",
+            "color": "#5fa213",
+            "count": 12,
+            "horizontal": 0.25,
+            "vertical": 0.23,
+            "speed": 0
+          },
+          "landing": {
+            "onPierce": true,
+            "contactOnly": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 5000,
+                "range": 9,
+                "radius": 9,
+                "verticalRadius": 2,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ]
+          },
+          "projectileTickMs": 50
+        },
+        {
+          "shape": "projectile",
+          "damage": 0,
+          "range": 30,
+          "radius": 3,
+          "verticalRadius": 3,
+          "speed": 30,
+          "originHeight": 1,
+          "soundOnly": true,
+          "delay": 3300,
+          "pierce": true,
+          "vanillaParticle": {
+            "name": "spell_instant",
+            "color": "#8a0808",
+            "count": 16,
+            "horizontal": 0.45,
+            "vertical": 0.5,
+            "speed": 0.05
+          },
+          "flight": {
+            "interval": 50,
+            "delay": 50,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 3000,
+                "range": 5,
+                "radius": 5,
+                "verticalRadius": 2,
+                "areaBox": true,
+                "delay": 0,
+                "visual": false
+              }
+            ],
+            "sounds": [
+              {
+                "sound": "entity.ghast.shoot",
+                "pitch": 1.5,
+                "volume": 1
+              }
+            ]
+          },
+          "landing": {
+            "onPierce": true,
+            "impact": true,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 3000,
+                "range": 5,
+                "radius": 5,
+                "verticalRadius": 2,
+                "areaBox": true,
+                "delay": 0
+              }
+            ]
+          }
+        }
+      ],
+      "notes": "시전 0.35초부터 1.1초 간격으로 5발씩 세 차례 화살을 발사합니다. 명중하면 주변 9블록에 피해를 주며, 3.3초에 넓은 폭발을 일으키는 마지막 화살을 발사합니다.",
+      "sounds": [
+        {
+          "phase": "cast",
+          "delay": 3300,
+          "sound": "block.end_portal.spawn",
+          "pitch": 1,
+          "volume": 0.8
+        },
+        {
+          "phase": "cast",
+          "delay": 3300,
+          "sound": "entity.enderdragon.shoot",
+          "pitch": 0.8,
+          "volume": 0.8
+        }
+      ]
     }
   },
   "relics:ardelon": {
@@ -14086,25 +16735,34 @@
           "shape": "area",
           "damage": 2000,
           "range": 10,
-          "delay": 0,
           "radius": 10,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 0,
+          "placeField": true
         },
         {
           "shape": "area",
           "damage": 1000,
           "range": 8,
-          "delay": 0,
           "radius": 8,
-          "verticalRadius": 4
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 0,
+          "center": "field"
         },
         {
           "shape": "area",
           "damage": 1000,
           "range": 8,
-          "delay": 0,
           "radius": 8,
           "verticalRadius": 5,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 0,
+          "center": "field",
           "status": {
             "label": "둔화 IV",
             "ms": 2000
@@ -14114,21 +16772,28 @@
           "shape": "area",
           "damage": 1000,
           "range": 8,
-          "delay": 0,
           "radius": 8,
           "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 0,
+          "center": "field",
           "status": {
             "label": "기절",
-            "ms": 500
+            "ms": 1000,
+            "stun": true
           }
         },
         {
           "shape": "area",
           "damage": 1000,
           "range": 8,
-          "delay": 500,
           "radius": 8,
           "verticalRadius": 5,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 750,
+          "center": "field",
           "status": {
             "label": "둔화 IV",
             "ms": 2000
@@ -14138,12 +16803,47 @@
           "shape": "area",
           "damage": 1000,
           "range": 8,
-          "delay": 500,
           "radius": 8,
           "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 750,
+          "center": "field",
           "status": {
             "label": "기절",
-            "ms": 500
+            "ms": 1000,
+            "stun": true
+          }
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 8,
+          "radius": 8,
+          "verticalRadius": 5,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 1500,
+          "center": "field",
+          "status": {
+            "label": "둔화 IV",
+            "ms": 2000
+          }
+        },
+        {
+          "shape": "area",
+          "damage": 1000,
+          "range": 8,
+          "radius": 8,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "delay": 1500,
+          "center": "field",
+          "status": {
+            "label": "기절",
+            "ms": 1000,
+            "stun": true
           }
         }
       ],
@@ -14156,10 +16856,11 @@
         {
           "delay": 500,
           "forwardVelocity": 2.5,
-          "upwardVelocity": -3
+          "upwardVelocity": -3,
+          "drop": true
         }
       ],
-      "notes": "착지 시점은 지형에 따라 달라집니다. 착지하면 반경 10블록의 내려찍기와 반경 8블록의 후속 타격이 발생합니다. 마지막 후속 타격은 착지 약 0.5초 뒤입니다."
+      "notes": "어디에 착지했는지를 기준으로 반경 10블록을 내려찍습니다. 그 자리에 반경 8블록의 후속 공격이 0.75초 간격으로 세 번 발생해 적을 둔화시키고 1초 동안 기절시킵니다."
     },
     "sr": {
       "hits": [
@@ -14728,12 +17429,110 @@
     "sr": {
       "hits": [
         {
-          "shape": "area",
-          "damage": 18000,
-          "range": 7,
-          "delay": 1000,
+          "shape": "projectile",
+          "range": 20,
+          "radius": 3,
+          "verticalRadius": 3,
+          "speed": 40,
+          "delay": 50,
+          "damage": 0,
+          "pierce": true,
+          "center": "floor",
+          "originHeight": 0.8,
+          "flatAim": true,
+          "projectileTickMs": 50,
+          "liveAim": true,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#B916B9",
+            "count": 12,
+            "horizontal": 0.3,
+            "vertical": 0.3,
+            "speed": 0.01
+          },
+          "soundOnly": true,
+          "landing": {
+            "blink": true,
+            "onPierce": true,
+            "hitAirAtEnd": false
+          }
+        },
+        {
+          "shape": "projectile",
+          "range": 20,
+          "radius": 3,
+          "verticalRadius": 3,
+          "speed": 40,
+          "delay": 50,
+          "damage": 0,
+          "pierce": true,
+          "center": "floor",
+          "originHeight": 0.8,
+          "flatAim": true,
+          "projectileTickMs": 50,
+          "liveAim": true,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#B916B9",
+            "count": 12,
+            "horizontal": 0.3,
+            "vertical": 0.3,
+            "speed": 0.01
+          },
+          "soundOnly": true,
+          "landing": {
+            "impact": true,
+            "onPierce": true,
+            "hitAirAtEnd": false,
+            "hits": [
+              {
+                "shape": "area",
+                "damage": 25000,
+                "delay": 0,
+                "range": 8,
+                "radius": 8,
+                "verticalRadius": 4,
+                "areaBox": true,
+                "originHeight": 0,
+                "center": "field"
+              }
+            ]
+          }
+        },
+        {
+          "shape": "projectile",
+          "range": 23,
           "radius": 7,
-          "verticalRadius": 4
+          "verticalRadius": 7,
+          "speed": 40,
+          "delay": 750,
+          "damage": 25000,
+          "pierce": true,
+          "center": "floor",
+          "originHeight": 0.8,
+          "flatAim": true,
+          "projectileTickMs": 150,
+          "liveAim": true,
+          "vanillaParticle": {
+            "name": "reddust",
+            "color": "#B916B9",
+            "count": 12,
+            "horizontal": 0.3,
+            "vertical": 0.3,
+            "speed": 0.01
+          },
+          "forwardOffset": -8
+        },
+        {
+          "shape": "area",
+          "damage": 25000,
+          "delay": 1150,
+          "range": 7,
+          "radius": 7,
+          "verticalRadius": 4,
+          "areaBox": true,
+          "originHeight": 0,
+          "center": "feet"
         }
       ],
       "motion": [
@@ -14743,7 +17542,7 @@
           "upwardVelocity": 0.0
         }
       ],
-      "notes": "첫 투사체의 순간이동 분기는 접촉 위치와 지형에 따라 이동합니다. 이어 범위 피해 투사체, 0.6초의 후속 투사체, 1초의 마무리 베기가 진행됩니다."
+      "notes": "1틱 뒤 앞쪽에 투사체 두 발을 보냅니다. 첫 투사체가 적이나 블록에 닿으면 충돌 위치로 순간이동합니다. 3틱에 돌진하고 15틱의 후속 투사체와 23틱의 마무리 검격으로 이어갑니다."
     }
   },
   "rifts:primalukis": {
@@ -15162,7 +17961,10 @@
           "range": 9,
           "delay": 0,
           "radius": 9,
-          "verticalRadius": 7
+          "verticalRadius": 7,
+          "center": "target",
+          "originHeight": 0,
+          "areaBox": true
         },
         {
           "shape": "area",
@@ -15170,7 +17972,10 @@
           "range": 9,
           "delay": 0,
           "radius": 9,
-          "verticalRadius": 7
+          "verticalRadius": 7,
+          "center": "target",
+          "originHeight": 0,
+          "areaBox": true
         },
         {
           "shape": "area",
@@ -15231,12 +18036,14 @@
         }
       ],
       "requireTarget": true,
-      "targetRange": 40,
-      "teleport": 25,
       "groundImpact": {
         "radius": 9
       },
-      "notes": "적을 지정해 기습한 뒤 시전 0.75초에 도약하고 1.1초에 하강합니다. 착지 부근에 화염 장판을 남깁니다."
+      "notes": "40블록 안의 조준 대상 뒤로 이동합니다. 시전 0.75초에 도약하고 1.1초에 하강합니다. 화염 장판을 남깁니다.",
+      "destination": {
+        "kind": "shadowstep",
+        "range": 40
+      }
     }
   },
   "bosses:beryndia-oath": {
