@@ -56,9 +56,28 @@ ENTRY = re.compile(r'([^\s(]+)(?:\(([^()]*)\))?')
 
 @lru_cache(maxsize=4096)
 def equation(value):
-    text = re.sub(r'\s+', '', str(value or 0)).lower().replace('t2', 'u').replace('^', '**')
-    text = re.sub(r'(?<=[\d.)])(?!e[+-]?\d)(?=[a-z(])|(?<=[tu)])(?=[\d.a-z(])', '*', text)
-    return ast.parse(text, mode='eval').body
+    text = re.sub(r'\s+', '', str(value or 0)).lower().replace('^', '**')
+    words = re.findall(r'(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?|[a-z_]\w*|\*\*|.', text)
+    tokens = []
+    for word in words:
+        implicit_product = re.fullmatch(r'(t2|t|u|pi|e)([a-z]+)',word)
+        if implicit_product and implicit_product[2] in MATH:
+            tokens.extend(implicit_product.groups())
+        else:
+            tokens.append(word)
+    expression = []
+    previous = ''
+    for token in tokens:
+        if token == 't2':
+            token = 'u'
+        left_value = previous == ')' or previous[:1].isalnum() or previous.startswith('.')
+        right_value = token == '(' or token[:1].isalnum() or token.startswith('.')
+        function_call = token == '(' and (previous in MATH or previous == 'rand')
+        if left_value and right_value and not function_call:
+            expression.append('*')
+        expression.append(token)
+        previous = token
+    return ast.parse(''.join(expression), mode='eval').body
 
 
 def evaluate(node, t, u, rng):
