@@ -818,6 +818,22 @@ test('Sephir raises the skull before linking to the target marked by the ultimat
   assert.ok(world.frame.effects.some(effect => effect.kind === 'hit-link' && effect.color === '#000000' && effect.spacing === .5));
 });
 
+test('Bellamos left-click shows its flight before contact and launches three curved shots from the endpoint', () => {
+  const spell = spells['weapons:bellamos'].l;
+  const world = createArenaWorld([{ input: 'l', name: '이중 어둠 투사체', cooldown: .5, spell }]);
+  world.use('l');
+  world.advance(.06, idle);
+  assert.ok(world.frame.effects.some(effect => effect.source === 'effectlib' && effect.curves?.length));
+  world.advance(.1, idle);
+  const followUps = world.frame.effects.filter(effect => effect.kind === 'projectile' && effect.hitspec.gravity);
+  assert.equal(followUps.length, 3);
+  assert.deepEqual(followUps.map(shot => shot.hitspec.yawOffset).sort((a, b) => a - b), [-35, 0, 35]);
+  assert.ok(followUps.every(shot => shot.z > world.frame.player.z + 3));
+  const before = followUps[0].vector[1];
+  world.advance(.05, idle);
+  assert.ok(followUps[0].vector[1] < before);
+});
+
 test('Herman charges and spends nightmare stacks, then transports the player and struck dummy', () => {
   const world = classWorld('헤르만');
   for (let stack = 1; stack <= 3; stack++) {

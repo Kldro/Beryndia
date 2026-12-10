@@ -909,7 +909,7 @@ function drawVanillaParticles(effect, gentle, point) {
     point(x - (vector?.[0] || 0) * offset + distribution(index, 71) * (horizontal + spread),
       y - (vector?.[1] || 0) * offset + distribution(index, 79) * (vertical + spread),
       z - (vector?.[2] || 0) * offset + distribution(index, 89) * (horizontal + spread),
-      name === 'totem' && index % 2 ? '#79b44e' : particle.color || style[0], life * (.9 - .45 * index / count), style[1]);
+      name === 'totem' && index % 2 ? '#79b44e' : particle.color || style[0], life * (.9 - .45 * index / count), particle.size ?? style[1]);
   }
 }
 
@@ -1530,14 +1530,39 @@ function drawRelicParticles(pattern, age, life, gentle, local) {
   }
 }
 
-function drawParticleImage({ x, y, z, yaw, life, image }, gentle, point) {
-  const { pixels, size } = image;
-  const sine = Math.sin(yaw);
-  const cosine = Math.cos(yaw);
+function drawParticleImage({ x, y, z, yaw, life, duration, image }, gentle, point) {
+  const { pixels, size, rotation, angularVelocity, forward = 0 } = image;
+  const sine = Math.sin(image.fixed ? 0 : yaw);
+  const cosine = Math.cos(image.fixed ? 0 : yaw);
   const opacity = Math.min(1, life * 2);
+  const step = Math.floor(duration * (1 - life) / (.05 * (image.period || 1)));
+  function orient(vector, angles) {
+    const [a, b, c] = angles;
+    const [vx, vy, vz] = vector;
+    const firstY = vy * Math.cos(a) - vz * Math.sin(a);
+    const firstZ = vy * Math.sin(a) + vz * Math.cos(a);
+    const nextX = firstZ * Math.sin(b) + vx * Math.cos(b);
+    return [nextX * Math.cos(c) - firstY * Math.sin(c), nextX * Math.sin(c) + firstY * Math.cos(c),
+      firstZ * Math.cos(b) - vx * Math.sin(b)];
+  }
+  let across = [1, 0, 0];
+  let vertical = [0, 1, 0];
+  if (rotation) {
+    across = orient(across, rotation);
+    vertical = orient(vertical, rotation);
+  }
+  if (angularVelocity && step > 0) {
+    const angle = angularVelocity.map(value => value * step);
+    across = orient(across, angle);
+    vertical = orient(vertical, angle);
+  }
   for (let i = 0; i < pixels.length; i += gentle ? 6 : 3) {
-    const side = pixels[i];
-    point(x + cosine * side, y + pixels[i + 1], z - sine * side, pixels[i + 2], opacity, size);
+    const horizontal = pixels[i];
+    const height = pixels[i + 1];
+    const side = across[0] * horizontal + vertical[0] * height;
+    const depth = across[2] * horizontal + vertical[2] * height + forward;
+    point(x + cosine * side + sine * depth, y + across[1] * horizontal + vertical[1] * height,
+      z - sine * side + cosine * depth, pixels[i + 2], opacity, size);
   }
 }
 

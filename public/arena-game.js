@@ -344,6 +344,17 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       secondary: theme?.secondary, style: theme?.style, duration: lifetime, expires: frame.now + lifetime, life: 1 });
   }
 
+  function positionEmitter(effect, anchor, yaw, pitch) {
+    const [dx, dy, dz] = direction(yaw, effect.flatAim ? 0 : pitch);
+    const { side, forward, height, ground } = effect;
+    Object.assign(effect, {
+      x: anchor.x + dx * forward + Math.cos(yaw) * side,
+      z: anchor.z + dz * forward - Math.sin(yaw) * side,
+      y: ground ? height : (anchor === player ? anchor.groundY : anchor.y) + height + dy * forward,
+      yaw, pitch,
+    });
+  }
+
   function emit(particle, cast, status) {
     if (cast.realm && cast.realm !== frame.realm) return;
     if (particle.buff) {
@@ -351,17 +362,19 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       if (!status) return;
     }
     if (status && personalStatuses.get(status.key) !== status) return;
-    const base = particle.center === 'field' ? cast.field : particle.center === 'cast' ? cast.feet : cast.origin || player;
+    const base = particle.center === 'field' ? cast.field : particle.center === 'cast' ? cast.feet
+      : particle.center === 'target' ? dummy : cast.origin || player;
     if (!base || !(particle.duration > 0)) return;
     const duration = particle.duration / 1000;
     const { yaw, pitch } = particle.liveAim ? player : cast;
-    const [dx, dy, dz] = direction(yaw, pitch);
-    const forward = particle.forwardOffset || 0;
-    if (emitters.length >= 24) emitters.shift();
-    emitters.push({ kind: 'particles', pattern: particle.pattern, x: base.x + dx * forward, z: base.z + dz * forward,
-      y: (base === player ? base.groundY : base.y) + (particle.height || 0) + dy * forward,
+    const effect = { kind: 'particles', pattern: particle.pattern,
       vanillaParticle: particle.vanillaParticle, curves: particle.curves, image: particle.image, mirrored: particle.mirrored,
-      follow: particle.follow, height: particle.height || 0, yaw, pitch, duration, expires: frame.now + duration, life: 1, status });
+      source: particle.source, follow: particle.follow, followTarget: particle.follow && particle.center === 'target',
+      forward: particle.forwardOffset || 0, side: particle.sideOffset || 0, height: particle.height || 0,
+      ground: particle.ground, flatAim: particle.flatAim, duration, expires: frame.now + duration, life: 1, status };
+    positionEmitter(effect, base, yaw, pitch);
+    if (emitters.length >= 40) emitters.shift();
+    emitters.push(effect);
   }
 
   function scheduleEmitters(particles, cast, initialDelay = 0, status) {
@@ -767,7 +780,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     leap = height > 0 || velocity > 0 ? { height, velocity, at: frame.now } : undefined;
     jumpSpeed = leap ? velocity * ticksPerSecond : 0;
     frame.plunging = Boolean(motion.drop && height > 0);
-    if (jumpSpeed > 0 && (slot.spell?.onLandingHits?.length || slot.spell?.groundImpact)) {
+    if (jumpSpeed > 0 && (slot.spell?.onLandingHits?.length || slot.spell?.onLandingParticles?.length || slot.spell?.groundImpact)) {
       landing = { slot, cast };
       fx('ring', { x: player.x, y: .05, z: player.z }, 1.65, slot.color, .47, cast.yaw,
         { style: 'pillar', color: slot.effect?.color, secondary: slot.effect?.secondary });
@@ -1120,7 +1133,8 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     for (const sound of flight.sounds || []) playCue(sound.sound, sound.volume, sound.pitch, origin);
     const cast = projectileCast(projectile, origin);
     if (flight.particles?.length) {
-      scheduleEmitters(flight.particles, { ...cast, pitch: Math.asin(clamp(projectile.vector[1], -1, 1)) });
+      const [dx, dy, dz] = projectile.vector;
+      scheduleEmitters(flight.particles, { ...cast, pitch: Math.atan2(dy, Math.hypot(dx, dz)) });
     }
     scheduleHits(flight.hits, projectile.slot, cast);
   }
@@ -1137,6 +1151,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     projectile.y += projectile.vector[1] * distance;
     projectile.z += projectile.vector[2] * distance;
     projectile.remaining -= distance;
+    if (hitspec.gravity) projectile.vector[1] -= hitspec.gravity / projectile.speed;
     releaseProjectilePulse(projectile);
     const solid = projectileInSolid(projectile);
 
@@ -1375,7 +1390,8 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       landing = undefined;
       swing('slam');
       playPhase(slot, cast, 'landing');
-      fx('ring', { x: player.x, y: .075, z: player.z }, Math.min(8, slot.spell.groundImpact?.radius || slot.spell.onLandingHits?.[0]?.range || 4),
+      if (slot.spell.onLandingParticles?.length) scheduleEmitters(slot.spell.onLandingParticles, cast);
+      else fx('ring', { x: player.x, y: .075, z: player.z }, Math.min(8, slot.spell.groundImpact?.radius || slot.spell.onLandingHits?.[0]?.range || 4),
         slot.color, .72, cast.yaw, { style: 'slam', color: slot.effect?.color, secondary: slot.effect?.secondary });
       scheduleHits(slot.spell.onLandingHits, slot, cast);
     }
@@ -1424,7 +1440,10 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     for (const effect of emitters) {
       if (effect.expires <= frame.now || (effect.status && personalStatuses.get(effect.status.key) !== effect.status)) continue;
       effect.life = (effect.expires - frame.now) / effect.duration;
-      if (effect.follow) Object.assign(effect, { x: player.x, y: player.groundY + effect.height, z: player.z, yaw: player.yaw, pitch: player.pitch });
+      if (effect.follow) {
+        const anchor = effect.followTarget ? dummy : player;
+        positionEmitter(effect, anchor, anchor.yaw, anchor.pitch);
+      }
       frame.effects.push(effect);
       emitters[live++] = effect;
     }
