@@ -162,8 +162,8 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   let landing;
   let targetReturnsAt = 0;
   let recall;
-  let protectedUntil = 0;
-  let lastDamage = 0;
+  const spellProtection = { until: 0, damage: 0 };
+  const meleeProtection = { until: 0, damage: 0 };
   let lastMeleeTick = -Infinity;
   let stepDebt = 0;
   let pendingJump = false;
@@ -191,7 +191,8 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     combatHealth = dummyHealth;
     allyHealth = 40000;
     modeReadyAt = 0;
-    height = jumpSpeed = velocityX = velocityZ = targetReturnsAt = protectedUntil = lastDamage = 0;
+    height = jumpSpeed = velocityX = velocityZ = targetReturnsAt = 0;
+    clearHitProtection();
     dummyVelocityX = dummyVelocityZ = 0;
     dummyLeap = undefined;
     suspendedUntil = 0;
@@ -359,7 +360,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     if (emitters.length >= 24) emitters.shift();
     emitters.push({ kind: 'particles', pattern: particle.pattern, x: base.x + dx * forward, z: base.z + dz * forward,
       y: (base === player ? base.groundY : base.y) + (particle.height || 0) + dy * forward,
-      vanillaParticle: particle.vanillaParticle, mirrored: particle.mirrored,
+      vanillaParticle: particle.vanillaParticle, curves: particle.curves, mirrored: particle.mirrored,
       follow: particle.follow, height: particle.height || 0, yaw, pitch, duration, expires: frame.now + duration, life: 1, status });
   }
 
@@ -403,17 +404,22 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     pendingSounds.sort((first, second) => first.at - second.at);
   }
 
+  function clearHitProtection() {
+    spellProtection.until = spellProtection.damage = meleeProtection.until = meleeProtection.damage = 0;
+  }
+
   function damage(hitspec, slot, time = frame.now) {
     if (dummy.hp <= 0) return;
     // Stat-only Pain spells still submit a server damage event. The dummy uses one unit for that hit.
     const incoming = hitspec.statDamage ? (hitspec.damage || 0) + 1 : hitspec.damage;
     const tick = tickAt(time);
-    const protectedHit = tick < protectedUntil;
-    // The first half of the usual 20-tick hurt timer only accepts an increase.
-    const amount = protectedHit ? Math.max(0, incoming - lastDamage) : incoming;
+    const protection = hitspec.melee ? meleeProtection : spellProtection;
+    const protectedHit = tick < protection.until;
+    // Melee and spells each have their own hurt timer, which only accepts an increase for the first 10 ticks.
+    const amount = protectedHit ? Math.max(0, incoming - protection.damage) : incoming;
     if (amount > 0) {
-      if (!protectedHit) protectedUntil = tick + protectionTicks;
-      lastDamage = incoming;
+      if (!protectedHit) protection.until = tick + protectionTicks;
+      protection.damage = incoming;
       dummy.hp = Math.max(0, dummy.hp - amount);
       if (!protectedHit) dummy.hit = 1;
       frame.totalDamage += amount;
@@ -443,7 +449,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       if (hitspec.melee) playCue(hitspec.critical ? 'arena.melee.critical' : 'arena.melee.normal');
     } else if (incoming > 0) {
       frame.blocked += 1;
-      onEvent({ type: 'blocked', name: slot.name, remainingTicks: protectedUntil - tick });
+      onEvent({ type: 'blocked', name: slot.name, remainingTicks: protection.until - tick, melee: hitspec.melee });
       if (hitspec.melee) playCue('arena.melee.blocked', .5);
     }
   }
@@ -486,7 +492,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     swing('sweep');
     const hit = { damage: 1, melee: true, critical };
     const slot = { name: critical ? '점프 크리티컬' : '일반 평타' };
-    const cast = { contact, yaw: player.yaw };
+    const cast = { contact, yaw: player.yaw, mode: frame.mode, realm: frame.realm };
     if (critical) fire(hit, slot, cast, 0);
     else {
       hits.push({ hit, slot, cast, index: 0, at: (tick + 1) / ticksPerSecond });
@@ -790,7 +796,8 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       frame.mode = 'combat';
     }
     modeReadyAt = frame.now + 1;
-    targetReturnsAt = protectedUntil = lastDamage = 0;
+    targetReturnsAt = 0;
+    clearHitProtection();
     dummyMarks.clear();
     dummyStatuses.clear();
     dummy.stunned = dummy.suspended = false;
@@ -908,8 +915,9 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
 
   function use(input) {
     if (input === 'mode') { toggleMode(); return; }
-    const meleeUsed = frame.mode === 'combat' && input === 'l' && useMelee();
-    if (input === 'l' && !meleeUsed) swing('sweep');
+    const leftClick = input === 'l' || input === 'sl';
+    const meleeUsed = frame.mode === 'combat' && leftClick && useMelee();
+    if (leftClick && !meleeUsed) swing('sweep');
     const command = commands.get(input);
     if (!command) return;
     const choices = castChoices(command);
@@ -1318,7 +1326,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       targetReturnsAt = 0;
       dummy.hp = dummyHealth;
       dummyMarks.clear();
-      protectedUntil = lastDamage = 0;
+      clearHitProtection();
       onEvent({ type: 'restored' });
     }
     if (dummyStatuses.size) updateDummyStatus();
@@ -1388,7 +1396,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     }
     updateMelee();
     frame.swing = Math.max(0, 1 - (frame.now - swingAt) / .23);
-    frame.protection = Math.max(0, protectedUntil - tickAt(frame.now));
+    frame.protection = Math.max(0, spellProtection.until - tickAt(frame.now));
     frame.effects.length = 0;
     let live = 0;
     for (const effect of effects) {

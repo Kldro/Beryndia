@@ -2542,7 +2542,16 @@ body:has(.arena-dialog[open]) .site-atmosphere *::before { animation-play-state:
   text-shadow: 0 2px 3px #33220e, 0 0 12px #983f18;
   pointer-events: none;
 }
+.arena-hit-melee {
+  right: calc(50% + 19px);
+  left: auto;
+  color: #b7f5e0;
+  font-size: clamp(16px, 2.3vw, 30px);
+  white-space: nowrap;
+  text-shadow: 0 2px 3px #112c27, 0 0 12px #1f7260;
+}
 .arena-hit[data-critical] { color: #fff2a9; font-size: clamp(19px, 3vw, 44px); }
+.arena-hit-melee[data-critical] { font-size: clamp(16px, 2.3vw, 30px); }
 .arena-notice {
   position: absolute;
   left: 50%;

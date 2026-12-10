@@ -97,12 +97,13 @@ test('Origin shift-left places ten separate arrows on the ground before spawning
       arrow.x === sideOffset && arrow.z === world.frame.player.z + forwardOffset
     )));
   }
-  assert.equal(world.frame.totalDamage, 9000);
+  assert.equal(world.frame.melee.hits, 1);
+  assert.equal(world.frame.totalDamage, 9001);
   assert.equal(world.frame.blocked, 7);
   world.advance(.58, idle);
-  assert.equal(world.frame.totalDamage, 9000);
+  assert.equal(world.frame.totalDamage, 9001);
   world.advance(.01, idle);
-  assert.equal(world.frame.totalDamage, 19000);
+  assert.equal(world.frame.totalDamage, 19001);
   const sword = world.frame.effects.find(effect => effect.pattern === 'origin-sword');
   assert.deepEqual([sword.x, sword.y, sword.z], [world.frame.player.x, 0, world.frame.player.z]);
 });
@@ -233,7 +234,7 @@ test('three-block eye ray chooses melee even while the left skill is cooling dow
   const world = createArenaWorld([{ input: 'l', name: '좌클릭 주문', spell: { hits }, cooldown: 4 }], () => {}, { damage: 4, speed: 1.6 });
   world.use('l');
   assert.equal(world.frame.totalDamage, 100);
-  world.advance(.6, idle);
+  world.advance(.12, idle);
   world.frame.player.z = world.frame.dummy.z - .32 - 3;
   world.use('l');
   assert.equal(world.frame.melee.hits, 0);
@@ -267,16 +268,48 @@ test('a falling charged critical lands immediately and every melee impact deals 
   assert.deepEqual(hitAfterJump(.48, true), [0, 1, false]);
 });
 
-test('a ready left-click spell still casts inside the melee reach', () => {
+test('a single click deals full melee and spell damage in either impact order', () => {
+  for (const delay of [0, 150]) {
+    const events = [];
+    const world = trainingWorld([[delay, 100]], events);
+    world.frame.player.z = world.frame.dummy.z - 1.6;
+    world.use('l');
+    world.advance(.2, idle);
+    const hitAmounts = events.filter(event => event.type === 'hit').map(event => [event.amount, Boolean(event.melee), event.partial]);
+    const normal = [1, true, false];
+    const spell = [100, false, false];
+    assert.deepEqual(hitAmounts, delay ? [normal, spell] : [spell, normal]);
+    assert.equal(world.frame.totalDamage, 101);
+    assert.equal(world.frame.blocked, 0);
+  }
+});
+
+test('a falling critical and a ready spell both hit on the same tick', () => {
   const events = [];
-  const world = trainingWorld([[150, 100]], events);
+  const world = trainingWorld([[0, 100]], events);
+  world.frame.player.z = world.frame.dummy.z - 1.6;
+  world.advance(.01, { ...idle, jump: true });
+  world.advance(.48, idle);
+  world.look(0, -.55);
+  world.use('l');
+  assert.deepEqual(events.filter(event => event.type === 'hit').map(({ amount, critical }) => [amount, critical]), [[1, true], [100, undefined]]);
+  assert.equal(world.frame.totalDamage, 101);
+});
+
+test('the melee timer still blocks another melee hit and leaves an early spell intact', () => {
+  const events = [];
+  const world = trainingWorld([[0, 100]], events);
   world.frame.player.z = world.frame.dummy.z - 1.6;
   world.use('l');
-  assert.deepEqual(events.map(event => event.type), ['cast']);
-  world.advance(.2, idle);
-  assert.ok(events.some(event => event.type === 'hit' && event.melee && event.amount === 1));
-  assert.ok(events.some(event => event.type === 'hit' && !event.melee && event.amount === 99));
-  assert.equal(world.frame.totalDamage, 100);
+  world.advance(.16, idle);
+  world.use('l');
+  world.advance(.05, idle);
+  assert.equal(world.frame.totalDamage, 101);
+  assert.deepEqual(events.filter(event => event.type === 'blocked').map(event => Boolean(event.melee)), [false, true]);
+  world.advance(.32, idle);
+  world.use('l');
+  world.advance(.03, idle);
+  assert.equal(world.frame.totalDamage, 202);
 });
 
 test('a left-click sequence advances on a successful cast and honors its reset window', () => {

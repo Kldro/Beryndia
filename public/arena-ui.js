@@ -48,6 +48,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
         <progress class="arena-reticle-charge" data-arena-melee-charge max="1" value="1"></progress>
       </div>
       <output class="arena-hit" data-arena-hit aria-hidden="true" hidden></output>
+      <output class="arena-hit arena-hit-melee" data-arena-melee-hit aria-hidden="true" hidden></output>
       <p class="arena-notice" data-arena-message>허수아비에 조준해 보세요.</p>
       <div class="arena-touch" aria-label="터치 조작">
         <div class="arena-touch-move">
@@ -85,7 +86,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     <div class="arena-skill-strip" aria-label="스킬 쿨타임">${slots.map(slot => `<div class="arena-slot" data-arena-slot="${slot.input}">
       <span>${controlLabels[slot.input]}</span><strong>${escape(slot.name)}</strong><small></small>
     </div>`).join('')}</div>
-    <p class="arena-basis">좌클릭 스킬과 함께 3블록 안에서는 피해 1의 평타를 날려요. 낙하 크리티컬은 더 일찍 적중해요. 모든 피해에 10틱 피격 보호가 적용돼요.</p>
+    <p class="arena-basis">3블록 안에서는 좌클릭 한 번으로 스킬과 평타가 각각 적중해요. 평타 피해는 1이며 낙하 크리티컬은 즉시 적중해요. 10틱 피격 보호는 같은 종류의 공격에만 적용돼요.</p>
     <p class="visually-hidden" role="status" data-arena-status></p>`;
 
   const canvas = dialog.querySelector('canvas');
@@ -111,7 +112,10 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
   const meleeLabel = dialog.querySelector('[data-arena-melee-state]');
   const meleeCharge = dialog.querySelector('[data-arena-melee-charge]');
   const viewButton = dialog.querySelector('[data-arena-view]');
-  const hit = dialog.querySelector('[data-arena-hit]');
+  const hitNumbers = {
+    skill: { element: dialog.querySelector('[data-arena-hit]'), until: 0 },
+    melee: { element: dialog.querySelector('[data-arena-melee-hit]'), until: 0 },
+  };
   const skillRows = slots.map(slot => {
     const element = dialog.querySelector(`[data-arena-slot="${slot.input}"]`);
     return { slot, element, state: element.querySelector('small'), damage: hasArenaDamage(slot.spell) };
@@ -123,11 +127,9 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
   let raf;
   let previous = 0;
   let lastHud = -1;
-  let hitUntil = 0;
   let contactUntil = 0;
   let castUntil = 0;
   let castInput;
-  let numberMotion;
   let renderer;
   let controls;
   let snapView = false;
@@ -135,7 +137,10 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
   let warpCueMotion;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   reduceMotion.addEventListener('change', event => {
-    if (event.matches) warpCueMotion?.cancel();
+    if (event.matches) {
+      warpCueMotion?.cancel();
+      for (const hit of Object.values(hitNumbers)) hit.motion?.cancel();
+    }
   }, { signal });
   const presentedPlayer = {};
   const audio = createArenaAudio();
@@ -170,6 +175,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
   }
 
   function markContact(kind) {
+    if (kind !== 'critical' && dialog.dataset.contact === 'critical' && world.frame.now < contactUntil) return;
     dialog.dataset.contact = kind;
     contactUntil = world.frame.now + .18;
   }
@@ -201,13 +207,16 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
       audio.play(event.cue);
     } else if (event.type === 'hit') {
       markContact(event.critical ? 'critical' : 'hit');
-      hit.textContent = (event.critical ? '크리티컬 +' : '+') + display(event.amount);
-      hit.toggleAttribute('data-critical', Boolean(event.critical));
-      hit.hidden = false;
-      hitUntil = world.frame.now + .66;
-      numberMotion?.cancel();
+      const hit = event.melee ? hitNumbers.melee : hitNumbers.skill;
+      const prefix = event.critical ? '크리티컬 +' : event.melee ? '평타 +' : '+';
+      const { element } = hit;
+      element.textContent = prefix + display(event.amount);
+      element.toggleAttribute('data-critical', Boolean(event.critical));
+      element.hidden = false;
+      hit.until = world.frame.now + .66;
+      hit.motion?.cancel();
       if (!reduceMotion.matches) {
-        numberMotion = hit.animate([
+        hit.motion = element.animate([
           { transform: 'translateY(4px) scale(.90)', opacity: .88 },
           { transform: 'translateY(-3px) scale(1)', opacity: 1, offset: .18 },
           { transform: 'translateY(-17px) scale(1)', opacity: 1, offset: .68 },
@@ -217,7 +226,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
       say(`${event.name} · ${display(event.amount)} 피해${event.partial ? ' · 차이 적용' : ''}`);
     } else if (event.type === 'blocked') {
       markContact('blocked');
-      say(`${event.name} · 피격 보호로 차단`);
+      say(`${event.name} · ${event.melee ? '평타' : '스킬'} 피격 보호로 차단`);
     } else if (event.type === 'cast') {
       castInput = event.input;
       castUntil = world.frame.now + .24;
@@ -268,9 +277,9 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     setText(scoreLabel, healing ? '누적 회복' : '누적 기본 피해');
     setText(damageLabel, display(healing ? world.frame.healing : totalDamage));
     setText(strikesLabel, healing ? `내 체력 ${display(world.frame.playerHealth / 1000)}%` :
-      `${strikes}회 적중${melee.hits ? ` · 평타 ${melee.hits}회` : ''}${blocked ? ` · ${blocked}회 차단` : ''}`);
+      `스킬 ${strikes - melee.hits}회 · 평타 ${melee.hits}회${blocked ? ` · ${blocked}회 차단` : ''}`);
     const protectedNow = dummy.hp > 0 && protection > 0;
-    setText(protectionLabel, protectedNow ? `피격 보호 ${protection}틱` : '');
+    setText(protectionLabel, protectedNow ? `스킬 피격 보호 ${protection}틱` : '');
     protectionLabel.toggleAttribute('hidden', !protectedNow);
     const summary = [dummy.hp ? targetStatus : '재정비 중', marks && `영혼 표식 ${marks}/5`,
       energyLimit && `생명의 기운 ${world.frame.energy}/${energyLimit}`,
@@ -279,7 +288,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
       playerStatus && `내 상태 ${playerStatus}`].filter(Boolean).join(' · ');
     setText(targetState, summary);
     targetState.toggleAttribute('hidden', !summary);
-    hit.toggleAttribute('hidden', now >= hitUntil);
+    for (const hit of Object.values(hitNumbers)) hit.element.toggleAttribute('hidden', now >= hit.until);
     if (dialog.hasAttribute('data-contact') && now >= contactUntil) delete dialog.dataset.contact;
     dialog.toggleAttribute('data-sprinting', player.sprinting);
     dialog.toggleAttribute('data-in-melee-range', melee.inReach);
@@ -338,8 +347,11 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
   function resetWorld() {
     audio.stop();
     world.reset();
-    hitUntil = contactUntil = castUntil = 0;
-    numberMotion?.cancel();
+    contactUntil = castUntil = 0;
+    for (const hit of Object.values(hitNumbers)) {
+      hit.until = 0;
+      hit.motion?.cancel();
+    }
     snapView = false;
     clearWarpCue();
     drawHud();
@@ -374,7 +386,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     closed = true;
     cancelAnimationFrame(raf);
     events.abort();
-    numberMotion?.cancel();
+    for (const hit of Object.values(hitNumbers)) hit.motion?.cancel();
     clearWarpCue();
     controls?.dispose();
     renderer?.dispose();

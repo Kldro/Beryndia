@@ -941,7 +941,7 @@ function drawEigengardeParticles(effect, gentle, point) {
       const t = head - index;
       if (t < 0) break;
       const [forward, height, side] = coords(t);
-      point(x + sin * forward + cos * side, y + height, z + cos * forward - sin * side,
+      point(x + sin * forward - cos * side, y + height, z + cos * forward + sin * side,
         color, fade * (1 - .67 * index / (count * 2)), size);
     }
   }
@@ -962,7 +962,7 @@ function drawEigengardeParticles(effect, gentle, point) {
     for (let layer = 0; layer < radii.length; layer++) {
       emit(counts[layer], colors[layer], .13, t => [
         radii[layer] * Math.sin(.04 * t),
-        flat ? 1.4 : (rise ? 1.3 : .5) + 3 * Math.sin(.03 * t + 1) + Math.sin(.2 * t) * (seed(t, 55) - .5),
+        (flat ? 1.4 : (rise ? 1.3 : .5) + 3 * Math.sin(.03 * t + 1)) + Math.sin(.2 * t) * (seed(t, 55) - .5),
         radii[layer] * Math.cos(.04 * t) + (rise ? 0 : .6),
       ]);
     }
@@ -982,16 +982,15 @@ function drawEigengardeParticles(effect, gentle, point) {
     1.5 + Math.cos(.04 * t) * (elevation + .5 * (seed(t, 53) - .5)),
     sign * 5 * Math.cos(.04 * t) + Math.sin(.2 * t) * (seed(t, 57) - .5),
   ]);
-  const overhead = pattern === 'eigengarde-sweep-overhead';
   function smoke(t) {
     const angle = .2 * t;
     const wave = Math.sin(angle);
     const arc = Math.cos(angle);
     return [wave * (4.5 + seed(t, 37) - .5),
-      1.25 + wave * (seed(t, 39) - .5) + arc * ((overhead ? 1.55 : elevation) + seed(t, 41) - .5),
-      arc * ((overhead ? 1 : sign) * 4.5 + seed(t, 43) - .5)];
+      1.25 + wave * (seed(t, 39) - .5) + arc * (elevation + seed(t, 41) - .5),
+      arc * (sign * 4.5 + seed(t, 43) - .5)];
   }
-  if (!overhead) emit(7, '#eceef1', -.38, smoke);
+  emit(7, '#eceef1', -.38, smoke);
   emit(7, '#42454c', -.64, smoke);
 }
 
@@ -1040,6 +1039,10 @@ function drawDraphanonParticles(effect, gentle, point) {
 function drawParticleTrail(effect, gentle, point) {
   const { x, y, z, vector, particleTrail } = effect;
   if (!vector || particleTrail === 'hidden') return;
+  if (particleTrail === 'mystelia-moon-shot' || particleTrail === 'mystelia-meteor') {
+    drawMysteliaTrail(effect, gentle, point);
+    return;
+  }
   if (particleTrail === 'ceris-combat-orb' || particleTrail === 'ceris-healing-orb') {
     const healing = particleTrail === 'ceris-healing-orb';
     const travel = (effect.hitspec.range || 0) - effect.remaining;
@@ -1434,7 +1437,149 @@ function drawOriginParticles(pattern, age, life, gentle, local) {
   }
 }
 
+// Source coordinates are sampled from EffectLib's equations before shipping.
+const sourceCurvePoints = new Map();
+
+function drawSourceCurves(effect, gentle, point) {
+  const age = Math.max(0, (effect.duration || 0) * (1 - (effect.life ?? 1))) * 1000;
+  const linger = 160;
+  for (const curve of effect.curves) {
+    const { points, color, size, perTick, period, yawOffset = 0, speed = 0 } = curve;
+    if (!sourceCurvePoints.has(points)) {
+      sourceCurvePoints.set(points, Float32Array.from(points.split(','), Number));
+    }
+    const path = sourceCurvePoints.get(points);
+    const spacing = period * 50;
+    const frameWidth = perTick * 3;
+    const start = Math.max(0, Math.ceil((age - linger) / spacing));
+    const end = Math.min(path.length / frameWidth - 1, Math.floor((age + 1e-4) / spacing));
+    const yaw = curve.fixed ? 0 : effect.yaw + yawOffset * Math.PI / 180;
+    const pitch = curve.orientPitch ? effect.pitch : 0;
+    const cosYaw = Math.cos(yaw);
+    const sinYaw = Math.sin(yaw);
+    const cosPitch = Math.cos(pitch);
+    const sinPitch = Math.sin(pitch);
+    for (let frame = start; frame <= end; frame++) {
+      const elapsed = Math.max(0, age - frame * spacing);
+      const life = 1 - elapsed / linger;
+      const drift = Math.min(2, speed) * elapsed / 320;
+      for (let cursor = 0; cursor < frameWidth; cursor += gentle ? 6 : 3) {
+        const index = frame * frameWidth + cursor;
+        const forward = path[index];
+        const up = path[index + 1];
+        const side = path[index + 2];
+        const planar = cosPitch * forward - sinPitch * up;
+        const nudge = speed ? (seed(index, 53) - .5) * drift : 0;
+        point(
+          effect.x + sinYaw * planar + cosYaw * side + nudge,
+          effect.y + sinPitch * forward + cosPitch * up + drift * .4,
+          effect.z + cosYaw * planar - sinYaw * side - nudge,
+          color, life * .9, size,
+        );
+      }
+    }
+  }
+}
+
+function drawMysteliaTrail(effect, gentle, point) {
+  const { x, y, z, vector, yaw, life = 1, particleTrail } = effect;
+  const meteor = particleTrail === 'mystelia-meteor';
+  const spread = meteor ? 1.5 : 1;
+  const angle = yaw || Math.atan2(vector[0], vector[2]);
+  const sideX = Math.cos(angle);
+  const sideZ = -Math.sin(angle);
+  const thickness = Math.hypot(vector[0], vector[2]);
+  const colors = meteor ? ['#22e8f6', '#e1feff', '#42454c'] : ['#a9d3fd', '#1fb4bf', '#e1feff', '#22e8f6'];
+  const head = Math.floor((effect.hitspec.range - effect.remaining) * 9);
+  for (let index = 0; index < (meteor ? 26 : 44); index += gentle ? 3 : 2) {
+    const t = head + index;
+    const phase = t * (meteor ? .1 : .05);
+    const radius = spread * (.62 + seed(t, 17) * .38);
+    const side = Math.cos(phase) * radius;
+    const rise = Math.sin(phase) * radius;
+    const depth = -(index / 44) * (meteor ? 1.8 : 1.1);
+    const color = colors[index % colors.length];
+    point(x + sideX * side + vector[0] * depth - vector[1] * Math.sin(angle) * rise,
+      y + thickness * rise + vector[1] * depth,
+      z + sideZ * side + vector[2] * depth - vector[1] * Math.cos(angle) * rise,
+      color, life * .88, color === '#42454c' ? -.4 : .13);
+  }
+}
+
+function drawRelicParticles(pattern, age, life, gentle, local) {
+  const step = gentle ? 4 : 2;
+  const alpha = Math.min(1, life * 3);
+  const tick = Math.floor(age * 20);
+  if (pattern.startsWith('lorvan-quake-')) {
+    const reach = Number(pattern.slice('lorvan-quake-'.length));
+    const head = (tick + 1) * 26;
+    for (let t = Math.max(0, head - 76); t < head; t += step) {
+      const radius = 10 * Math.cos(.005 * t);
+      const forward = radius * Math.cos(.12 * t);
+      const side = radius * Math.sin(.12 * t);
+      local(forward, .15, side, '#745238', alpha, .17);
+      local(-forward, .15, -side, '#c14508', alpha, .12);
+    }
+    if (age < .25) {
+      const corner = reach - 2;
+      for (const [forward, side] of [[reach, 0], [-reach, 0], [0, reach], [0, -reach],
+        [corner, corner], [corner, -corner], [-corner, corner], [-corner, -corner]]) {
+        for (let t = 1; t < 80; t += step * 2) {
+          const radius = 3.3 * Math.sin(.002 * (150 - 2 * t));
+          local(forward + radius * Math.sin(150 - t), .08 * t - .4 + age * .6,
+            side + radius * Math.cos(150 - t), '#8e6846', 1 - age * 4, .16);
+        }
+      }
+    }
+    return;
+  }
+  if (pattern === 'mystelia-moon-sigil') {
+    const count = gentle ? 48 : 94;
+    for (let index = 0; index < count; index++) {
+      const angle = index / count * Math.PI * 2 + age * .8;
+      const sin = Math.sin(angle);
+      const cos = Math.cos(angle);
+      local(2, 2 + 5 * sin, 5 * cos, '#a9faff', alpha, .135);
+      local(2, 2 - 4 * sin, -4 * cos, '#e1feff', alpha, .12);
+      local(2, 2 + 3 * sin ** 3, 3 * cos ** 3, '#e1feff', alpha, .12);
+    }
+    return;
+  }
+  if (pattern.startsWith('mystelia-impact-')) {
+    const large = pattern.endsWith('-18');
+    const count = large ? 65 : 45;
+    for (let index = 0; index < count; index += gentle ? 2 : 1) {
+      const angle = tick * .42 + index * 2.39996;
+      const extent = (large ? 10 : 7) * Math.min(.8, age * 1.65);
+      const spread = extent * (.28 + seed(index, 2) * .72);
+      const height = .08 + spread * seed(index, 19) * .46;
+      local(spread * Math.cos(angle), height, spread * Math.sin(angle),
+        index % 4 ? '#c1c5cd' : '#42454c', life * .82, index % 4 ? -.57 : -.81);
+      if (index % 3 === 0) local(spread * Math.cos(angle), .12, spread * Math.sin(angle), '#0a4486', alpha, .18);
+    }
+    return;
+  }
+
+  const thrust = pattern === 'valgarion-thrust';
+  const shout = pattern === 'valgarion-shout';
+  const count = shout ? 12 : thrust ? 40 : 70;
+  const head = (tick + 1) * count;
+  for (let t = Math.max(0, head - count * 2); t < head; t += step) {
+    const curve = Math.sin(.004 * t);
+    const turn = Math.cos(400 * t);
+    const forward = shout ? .2 + .1 * t : .8 + (thrust ? -3 * Math.cos(.004 * t) * turn + .01 * t : 4 * Math.cos(.004 * t) * turn);
+    const height = 2 + (shout ? -2 * curve * Math.sin(400 * t) : thrust ? 3 * curve * Math.sin(400 * t) : .2 * Math.sin(.02 * t) * Math.sin(200 * t));
+    const side = (shout ? 2 : thrust ? 3 : -4) * curve * turn;
+    local(forward, height, side - (shout ? .8 : 0), '#f7deac', alpha, .14);
+    local(forward, height, -side - (shout ? .8 : 0), '#f6ac17', alpha, .13);
+  }
+}
+
 function drawSourceParticles(effect, gentle, point) {
+  if (effect.curves) {
+    drawSourceCurves(effect, gentle, point);
+    return;
+  }
   const life = clamp(effect.life ?? 1, 0, 1);
   if (!life) return;
   const age = Math.max(0, effect.age ?? (effect.duration || 0) * (1 - life));
@@ -1446,6 +1591,10 @@ function drawSourceParticles(effect, gentle, point) {
     point(x + sin * forward + cos * side, y + height, z + cos * forward - sin * side, color, alpha, diameter);
   }
 
+  if (pattern?.startsWith('lorvan-quake-') || pattern?.startsWith('mystelia-') || pattern?.startsWith('valgarion-')) {
+    drawRelicParticles(pattern, age, life, gentle, local);
+    return;
+  }
   if (pattern?.startsWith('origin-')) {
     drawOriginParticles(pattern, age, life, gentle, local);
     return;
