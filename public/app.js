@@ -2272,13 +2272,31 @@ function arenaSlots(skills, spells, effects, sounds, color) {
   });
 }
 
+function arenaLoadout(arena, activeKey) {
+  const catalogs = [['classes', gameData.classes], ...guideCatalogs().map(id => [id, equipmentData.get(id).weapons])];
+  const items = catalogs.flatMap(([catalog, entries]) => entries.flatMap(item => {
+    const key = `${catalog}:${item.id}`;
+    const model = arena.models[key];
+    if (!model?.length) return [];
+    const equipment = equipmentCatalogs[catalog];
+    const color = hexColor.test(item.nameColor) ? item.nameColor : '#91d7c4';
+    const skills = equipment ? equipmentSkillSet(item.skills) : item.skills;
+    const image = assetUrl(equipment ? equipmentImage(item, equipment) : artworkSource(item));
+    return [{ key, catalog, name: item.name, image, color, model,
+      slots: arenaSlots(skills, arena.spells[key], arena.effects[key], arena.sounds[key], color), meleeProfile: arena.melee[key] }];
+  }));
+  const start = items.find(item => item.key === activeKey);
+  if (!start) throw new Error('무기 모델을 찾을 수 없어요.');
+  const boss = start.catalog === 'bosses';
+  return { start, loadout: { items, activeKey, equippedKeys: boss ? [] : [activeKey], bossKeys: boss ? [activeKey] : [] } };
+}
+
 function practicePage(query) {
   const selection = comparisonSelection(query.get('item'));
   const item = selection?.item;
   const catalog = equipmentCatalogs[selection?.catalog];
   const image = item && (catalog ? equipmentImage(item, catalog) : artworkSource(item));
   const codexPath = item && (catalog?.route || '#/classes') + '/' + idPath(item.id);
-  const skills = !item ? [] : catalog ? equipmentSkillSet(item.skills) : item.skills;
   document.title = (item ? `${item.name} 스킬 연습장` : '스킬 연습장') + ' | 미니베르디아';
 
   main.innerHTML = `<section class="page practice-page">
@@ -2307,7 +2325,7 @@ function practicePage(query) {
     </section>
     ${item ? `<div class="practice-control-summary" aria-label="수련장 조작">
       <span><kbd>W A S D</kbd> 이동</span><span><kbd>W + R</kbd> 또는 <kbd>W ×2</kbd> 달리기</span><span><kbd>Space</kbd> 점프</span>
-      <span><kbd>Shift</kbd> 웅크리기</span><span>좌클릭 · 우클릭 · 쉬쉬 · 쉬좌 · 쉬우</span>
+      <span><kbd>Shift</kbd> 웅크리기</span><span><kbd>E</kbd> 인벤토리</span><span><kbd>1</kbd> <kbd>2</kbd> 장비 전환</span>
     </div>` : ''}
   </section>`;
 
@@ -2336,11 +2354,9 @@ function practicePage(query) {
     try {
       const [arena, siteAudio] = await Promise.all([loadArena(), siteAudioReady]);
       if (!page.isConnected) return;
-      if (!arena.models[key]?.length) throw new Error('무기 모델을 찾을 수 없어요.');
-      const color = hexColor.test(item.nameColor) ? item.nameColor : '#91d7c4';
+      const { start, loadout } = arenaLoadout(arena, key);
       closeArena = arena.openTrainingArena({
-        name: item.name, color, model: arena.models[key], slots: arenaSlots(skills, arena.spells[key], arena.effects[key], arena.sounds[key], color),
-        escape, ...arena, siteAudio, meleeProfile: arena.melee[key], onClose() {
+        ...start, ...arena, loadout, escape, siteAudio, onClose() {
           closeArena = undefined;
           if (page.isConnected) launch.focus({ preventScroll: true });
         },

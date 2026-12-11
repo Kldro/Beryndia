@@ -110,12 +110,19 @@ export function hasArenaDamage(spell) {
     || spell?.combo?.some(stage => stage.hits?.some(damaging)));
 }
 
-export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
-  const commands = new Map(slots.map(slot => [slot.input, slot]));
-  const canHeal = slots.some(slot => slot.spell?.healMode);
+function heldWeapon({ key, slots, meleeProfile }) {
   const maxEnergy = slots.find(slot => slot.spell?.energyLimit)?.spell.energyLimit || 0;
-  const readyAt = new Map();
-  const combos = new Map();
+  const speed = meleeProfile?.speed;
+  return {
+    key, commands: new Map(slots.map(slot => [slot.input, slot])), readyAt: new Map(), combos: new Map(),
+    canHeal: slots.some(slot => slot.spell?.healMode), energy: maxEnergy, maxEnergy,
+    meleeSpeed: Number.isFinite(speed) && speed > 0 ? speed : 4,
+  };
+}
+
+export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initialKey = '') {
+  let held = heldWeapon({ key: initialKey, slots, meleeProfile });
+  const weapons = new Map([[held.key, held]]);
   const defaultStatusKey = Symbol();
   const personalStatuses = new Map();
   const dummyMarks = new Map();
@@ -132,7 +139,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   const frame = { player, dummy, melee, effects: [], swing: 0, now: 0, totalDamage: 0, strikes: 0, blocked: 0, protection: 0,
     status: '', playerStatus: '', marks: 0, view: 'first', plunging: false, swingStyle: 'sweep',
     realm: 'courtyard', nightmareStacks: 0, nightmareRemaining: 0,
-    mode: 'combat', healing: 0, playerHealth: canHeal ? 70000 : dummyHealth, energy: maxEnergy };
+    mode: 'combat', healing: 0, playerHealth: held.canHeal ? 70000 : dummyHealth, energy: held.maxEnergy, weaponKey: held.key };
   const hits = [];
   const motions = [];
   const selfStatuses = [];
@@ -146,6 +153,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   let playerReturn;
   let dummyReturn;
   let combatHealth = dummyHealth;
+  let combatRespawnAt = 0;
   let allyHealth = 40000;
   let modeReadyAt = 0;
   let height = 0;
@@ -168,7 +176,19 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   let stepDebt = 0;
   let pendingJump = false;
   let leap;
-  const meleeSpeed = Number.isFinite(meleeProfile?.speed) && meleeProfile.speed > 0 ? meleeProfile.speed : 4;
+
+  function equip(item) {
+    if (!item?.key || !Array.isArray(item.slots)) return false;
+    if (held.key === item.key) return true;
+    if (frame.mode === 'healing') changeMode('combat');
+    held.energy = frame.energy;
+    if (!weapons.has(item.key)) weapons.set(item.key, heldWeapon(item));
+    held = weapons.get(item.key);
+    frame.energy = held.energy;
+    frame.weaponKey = held.key;
+    updateMelee();
+    return true;
+  }
 
   function reset() {
     Object.assign(player, startingPose);
@@ -178,10 +198,13 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     Object.assign(frame, { now: 0, swing: 0, totalDamage: 0, strikes: 0, blocked: 0, protection: 0,
       status: '', playerStatus: '', marks: 0, plunging: false, swingStyle: 'sweep',
       realm: 'courtyard', nightmareStacks: 0, nightmareRemaining: 0,
-      mode: 'combat', healing: 0, playerHealth: canHeal ? 70000 : dummyHealth, energy: maxEnergy });
+      mode: 'combat', healing: 0, playerHealth: held.canHeal ? 70000 : dummyHealth, energy: held.maxEnergy });
     frame.effects.length = 0;
-    readyAt.clear();
-    combos.clear();
+    for (const weapon of weapons.values()) {
+      weapon.readyAt.clear();
+      weapon.combos.clear();
+      weapon.energy = weapon.maxEnergy;
+    }
     personalStatuses.clear();
     dummyMarks.clear();
     dummyStatuses.clear();
@@ -189,6 +212,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     pendingWarps.length = emitters.length = pendingEmitters.length = realmTransfers.length = 0;
     playerReturn = dummyReturn = undefined;
     combatHealth = dummyHealth;
+    combatRespawnAt = 0;
     allyHealth = 40000;
     modeReadyAt = 0;
     height = jumpSpeed = velocityX = velocityZ = targetReturnsAt = 0;
@@ -486,7 +510,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   }
 
   function updateMelee() {
-    melee.strength = clamp((tickAt(frame.now) - lastMeleeTick + .5) * meleeSpeed / ticksPerSecond, 0, 1);
+    melee.strength = clamp((tickAt(frame.now) - lastMeleeTick + .5) * held.meleeSpeed / ticksPerSecond, 0, 1);
     const vector = direction(player.yaw, player.pitch);
     const contact = dummy.visible && dummy.hp > 0 ? meleeContact(player, dummy, vector) : undefined;
     melee.inReach = Boolean(contact);
@@ -592,7 +616,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
         if (label) applyDummyStatus({ label, ms });
       }
     }
-    if (hitspec.nightmare && dummy.hp > 0) queueNightmare(hitspec.nightmare, true, slot);
+    if (hitspec.nightmare && dummy.hp > 0) queueNightmare(hitspec.nightmare, true, slot, cast.weapon);
   }
 
   function fire(hitspec, slot, cast, index, time = frame.now) {
@@ -808,18 +832,23 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   }
 
   function toggleMode() {
-    if (!canHeal || frame.now + timeTolerance < modeReadyAt) return;
-    if (frame.mode === 'combat') {
+    if (!held.canHeal || frame.now + timeTolerance < modeReadyAt) return;
+    changeMode(frame.mode === 'combat' ? 'healing' : 'combat');
+  }
+
+  function changeMode(mode) {
+    if (mode === 'healing') {
       combatHealth = dummy.hp;
+      combatRespawnAt = targetReturnsAt;
       dummy.hp = allyHealth;
-      frame.mode = 'healing';
+      targetReturnsAt = 0;
     } else {
       allyHealth = dummy.hp;
-      dummy.hp = combatHealth || dummyHealth;
-      frame.mode = 'combat';
+      dummy.hp = combatHealth;
+      targetReturnsAt = combatRespawnAt;
     }
+    frame.mode = mode;
     modeReadyAt = frame.now + 1;
-    targetReturnsAt = 0;
     clearHitProtection();
     dummyMarks.clear();
     dummyStatuses.clear();
@@ -829,24 +858,24 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     onEvent({ type: 'mode', mode: frame.mode });
   }
 
-  function queueNightmare(rule, bringsDummy, slot) {
-    realmTransfers.push({ rule, bringsDummy, slot, at: frame.now + rule.delay / 1000 });
+  function queueNightmare(rule, bringsDummy, slot, weapon = held) {
+    realmTransfers.push({ rule, bringsDummy, slot, weapon, at: frame.now + rule.delay / 1000 });
     realmTransfers.sort((first, second) => first.at - second.at);
   }
 
-  function moveBetweenRealms(realm, pose) {
+  function moveBetweenRealms(realm, pose, weapon) {
     frame.realm = realm;
     dummy.visible = Boolean(dummyReturn) === (realm === 'nightmare');
     relocate({ x: pose.x, y: pose.groundY ?? 0, z: pose.z, yaw: pose.yaw ?? 0, pitch: pose.pitch ?? 0 }, 'realm');
-    readyAt.delete('r');
-    readyAt.delete('sl');
+    weapon.readyAt.delete('r');
+    weapon.readyAt.delete('sl');
     frame.nightmareStacks = 3;
     onEvent({ type: 'realm', realm });
   }
 
   function updateNightmare() {
     while (realmTransfers[0]?.at <= frame.now + timeTolerance) {
-      const { rule, bringsDummy, slot } = realmTransfers.shift();
+      const { rule, bringsDummy, slot, weapon } = realmTransfers.shift();
       const until = frame.now + rule.duration / 1000;
       if (bringsDummy && dummy.hp > 0 && !dummyReturn) {
         dummyReturn = { x: dummy.x, y: dummy.y, z: dummy.z, until };
@@ -856,8 +885,8 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
         dummy.suspended = false;
       }
       if (!playerReturn) {
-        playerReturn = { ...player, until };
-        moveBetweenRealms('nightmare', { x: 0, z: -3 });
+        playerReturn = { ...player, until, weapon };
+        moveBetweenRealms('nightmare', { x: 0, z: -3 }, weapon);
       } else {
         playerReturn.until = Math.max(playerReturn.until, until);
       }
@@ -879,7 +908,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     if (playerReturn && playerReturn.until <= frame.now + timeTolerance) {
       const destination = playerReturn;
       playerReturn = undefined;
-      moveBetweenRealms('courtyard', destination);
+      moveBetweenRealms('courtyard', destination, destination.weapon);
     }
     dummy.visible = Boolean(dummyReturn) === (frame.realm === 'nightmare');
     frame.nightmareRemaining = playerReturn ? Math.max(0, playerReturn.until - frame.now) : 0;
@@ -925,12 +954,13 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     const choices = [];
     for (const rule of spellVariants(command.spell)) {
       if (!activePersonalStatus(rule.requires)) continue;
-      const source = rule.route ? commands.get(rule.route) : command;
+      const source = rule.route ? held.commands.get(rule.route) : command;
       if (!source) continue;
       const inherited = rule.route ? spellVariants(source.spell).find(variant => variant.requires === rule.requires) : undefined;
       const variant = { ...inherited, ...rule };
       const key = variant.cooldown === undefined ? source.input : inherited || rule;
       choices.push({ key, variant, source });
+      if (variant.exclusive) break;
     }
     if (!choices.length || choices.some(choice => choice.variant.alsoBase)) choices.push({ key: command.input, source: command });
     return choices;
@@ -941,14 +971,14 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     const leftClick = input === 'l' || input === 'sl';
     const meleeUsed = frame.mode === 'combat' && leftClick && useMelee();
     if (leftClick && !meleeUsed) swing('sweep');
-    const command = commands.get(input);
+    const command = held.commands.get(input);
     if (!command) return;
     const choices = castChoices(command);
     if (!choices.length) {
       onEvent({ type: 'mode-unavailable', name: command.name });
       return;
     }
-    const ready = choices.filter(choice => remainingCooldown(choice.key) === 0);
+    const ready = choices.filter(choice => choiceCooldown(choice) === 0);
     if (!ready.length) {
       if (!meleeUsed) onEvent({ type: 'cooldown', name: command.name, remaining: cooldown(input) });
     } else {
@@ -957,9 +987,10 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   }
 
   function castSpell(input, { key, variant, source }, meleeUsed) {
+    const weapon = held;
     const stages = variant?.combo || source.spell?.combo;
     const comboKey = variant?.combo ? key : source.input;
-    const previousCombo = combos.get(comboKey);
+    const previousCombo = weapon.combos.get(comboKey);
     const stage = previousCombo && previousCombo.expires > frame.now ? previousCombo.next : 0;
     const nightmareStage = source.spell?.nightmareStages?.[frame.nightmareStacks];
     const override = variant?.combo ? { ...variant, ...stages[stage] } : variant || nightmareStage || stages?.[stage];
@@ -968,7 +999,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     const spell = slot.spell;
     const feet = { x: player.x, y: player.groundY, z: player.z };
     const cast = { yaw: player.yaw, pitch: player.pitch, start: attackOrigin(), feet, field: spell?.field ? feet : undefined,
-      connected: new Set(), mode: frame.mode, realm: frame.realm };
+      connected: new Set(), mode: frame.mode, realm: frame.realm, weapon };
     const aim = direction(cast.yaw, cast.pitch);
     const groundTarget = spell?.groundTarget;
     if (groundTarget) {
@@ -994,12 +1025,16 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
       return;
     }
     const duration = variant?.cooldown ?? spell?.cooldown ?? Math.max(slot.cooldown || 0, spell?.nextCooldown || 0, .15);
-    if (duration > 0) readyAt.set(key, frame.now + duration);
+    if (duration > 0) weapon.readyAt.set(key, frame.now + duration);
+    if (variant?.baseCooldown && key !== source.input && source.cooldown > 0) {
+      weapon.readyAt.set(source.input, frame.now + source.cooldown);
+    }
     if (variant?.consume) clearPersonalStatus(variant.requires);
     if (stages?.length && !variant?.preserveCombo) {
       const expires = spell.comboResetMs > 0 ? frame.now + spell.comboResetMs / 1000 : Infinity;
-      combos.set(comboKey, { next: (stage + 1) % stages.length, expires });
+      weapon.combos.set(comboKey, { next: (stage + 1) % stages.length, expires });
     }
+    for (const control of spell?.resetCombo || []) weapon.combos.delete(control);
     swing(input === 'l' || input === 'sl' ? 'sweep' : spell?.hits?.[0]?.shape === 'projectile' ? 'thrust' : 'cast');
     onEvent({
       type: 'cast', name: slot.name, input,
@@ -1007,11 +1042,11 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
     });
     playPhase(slot, cast, 'cast');
     if (!spell) return;
-    if (spell.energyDelta) frame.energy = clamp(frame.energy + spell.energyDelta, 0, maxEnergy);
+    if (spell.energyDelta) frame.energy = clamp(frame.energy + spell.energyDelta, 0, weapon.maxEnergy);
     if (spell.nightmareCharge) {
       frame.nightmareStacks = frame.realm === 'nightmare' ? 3 : (frame.nightmareStacks + 1) % 4;
     }
-    if (spell.enterNightmare) queueNightmare(spell.enterNightmare, false, slot);
+    if (spell.enterNightmare) queueNightmare(spell.enterNightmare, false, slot, weapon);
     if (Number.isFinite(groundTarget?.blinkAfter)) {
       queueWarp({ point: cast.field, delay: groundTarget.blinkAfter }, slot, cast);
     }
@@ -1069,7 +1104,8 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
 
   function projectileCast(projectile, origin) {
     return { yaw: projectile.yaw, pitch: player.pitch, origin, field: origin, start: origin, feet: origin,
-      connected: new Set(), soundPhases: projectile.cast.soundPhases, mode: projectile.cast.mode, realm: projectile.cast.realm };
+      connected: new Set(), soundPhases: projectile.cast.soundPhases, mode: projectile.cast.mode, realm: projectile.cast.realm,
+      weapon: projectile.cast.weapon };
   }
 
   function landProjectile(projectile, connected, ended = true, ground = false) {
@@ -1463,15 +1499,31 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile) {
   }
 
   function cooldown(input) {
-    const command = commands.get(input);
+    const command = held.commands.get(input);
     const choices = command ? castChoices(command) : [];
-    return choices.length ? Math.min(...choices.map(choice => remainingCooldown(choice.key))) : 0;
+    return choices.length ? Math.min(...choices.map(choiceCooldown)) : 0;
   }
 
   function remainingCooldown(key) {
-    const remaining = (readyAt.get(key) || 0) - frame.now;
+    const remaining = (held.readyAt.get(key) || 0) - frame.now;
     return remaining > timeTolerance ? remaining : 0;
   }
 
-  return { frame, advance, look, use, reset, cooldown, presentationPlayer, canHeal };
+  function choiceCooldown({ key, variant, source }) {
+    return Math.max(remainingCooldown(key), variant?.baseCooldown ? remainingCooldown(source.input) : 0);
+  }
+
+  function isEmpowered(input) {
+    const command = held.commands.get(input);
+    if (frame.mode !== 'combat' || !command) return false;
+    if (castChoices(command).some(choice => choice.variant)) return true;
+    if (frame.nightmareStacks > 0 && command.spell?.nightmareStages?.[frame.nightmareStacks]) return true;
+    const combo = held.combos.get(input);
+    const stage = combo && combo.expires > frame.now ? combo.next : 0;
+    const hits = command.spell?.combo?.[stage]?.hits || command.spell?.hits;
+    return Boolean(hits?.some(hit => hit.requiresBuff && activePersonalStatus(hit.requiresBuff)));
+  }
+
+  return { frame, advance, look, use, reset, equip, cooldown, isEmpowered, presentationPlayer,
+    get canHeal() { return held.canHeal; } };
 }

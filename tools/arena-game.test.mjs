@@ -22,6 +22,104 @@ function classWorld(id, onEvent) {
   })), onEvent);
 }
 
+test('swapping the held weapon preserves the duel and keeps separate skill cooldowns and combo stages', () => {
+  const area = damage => ({ shape: 'area', range: 8, damage });
+  const starting = [
+    { input: 'l', name: '첫 무기 연격', cooldown: .6, spell: { combo: [{ hits: [area(100)] }, { hits: [area(200)] }] } },
+    { input: 'r', name: '지연 공격', cooldown: 4, spell: { hits: [{ ...area(300), delay: 700 }] } },
+  ];
+  const second = { key: 'relics:second', slots: [{ input: 'r', name: '다른 무기', cooldown: 6, spell: { hits: [area(500)] } }] };
+  const first = { key: 'classes:first', slots: starting };
+  const world = createArenaWorld(starting, () => {}, undefined, first.key);
+  world.frame.player.x = 1.4;
+  world.use('l');
+  world.use('r');
+  const { dummy } = world.frame;
+
+  assert.equal(world.equip(second), true);
+  assert.equal(world.frame.player.x, 1.4);
+  assert.equal(world.frame.dummy, dummy);
+  assert.equal(dummy.hp, dummy.maxHp - 100);
+  assert.equal(world.cooldown('r'), 0);
+  world.advance(.71, idle);
+  assert.equal(dummy.hp, dummy.maxHp - 400);
+  world.use('r');
+  assert.equal(world.cooldown('r'), 6);
+
+  assert.equal(world.equip(first), true);
+  assert.ok(world.cooldown('r') > 3);
+  world.advance(.51, idle);
+  world.use('l');
+  assert.equal(world.frame.totalDamage, 800);
+  world.equip(second);
+  assert.ok(world.cooldown('r') > 5);
+});
+
+test('a weapon swap keeps its resource pool and leaves recovery mode without replacing combat health', () => {
+  const dryad = { key: 'classes:dryad', slots: [{ input: 'r', name: '생명의 기운', cooldown: 2,
+    spell: { energyLimit: 30, energyDelta: -5, hits: [{ shape: 'area', range: 8, damage: 100 }] } }] };
+  const ceris = { key: 'classes:ceris', slots: [{ input: 'r', name: '회복', spell: { healMode: { hits: [] } } }] };
+  const world = createArenaWorld(dryad.slots, () => {}, undefined, dryad.key);
+  world.use('r');
+  assert.equal(world.frame.energy, 25);
+  world.equip(ceris);
+  assert.equal(world.frame.energy, 0);
+  assert.equal(world.canHeal, true);
+  world.use('mode');
+  assert.equal(world.frame.mode, 'healing');
+  const allyHp = world.frame.dummy.hp;
+  assert.ok(allyHp < world.frame.dummy.maxHp - 100);
+  world.equip(dryad);
+  assert.equal(world.frame.mode, 'combat');
+  assert.equal(world.frame.dummy.hp, world.frame.dummy.maxHp - 100);
+  assert.equal(world.frame.energy, 25);
+  assert.equal(world.canHeal, false);
+  world.reset();
+  assert.equal(world.frame.energy, 30);
+  assert.equal(world.cooldown('r'), 0);
+});
+
+test('Brionac Shift double changes the next available left click into the six-second lance variant', () => {
+  const events = [];
+  const world = classWorld('브류나크', event => events.push(event));
+  world.use('l');
+  world.use('ss');
+  assert.ok(world.isEmpowered('l'));
+  world.use('l');
+  assert.equal(events.filter(event => event.type === 'cast' && event.input === 'l').length, 1);
+  world.advance(.71, idle);
+  world.use('l');
+  assert.ok(Math.abs(world.cooldown('l') - .9) < 1e-6);
+  world.advance(.05, idle);
+  assert.ok(world.frame.player.z > 1);
+  assert.ok(world.frame.effects.some(effect => effect.kind === 'projectile'));
+  assert.ok(world.frame.totalDamage > 1000);
+  world.advance(5.3, idle);
+  assert.equal(world.isEmpowered('l'), false);
+});
+
+test('Verdelin uses the wider empowered combo and a stacked Kaelic selects the charged cast first', () => {
+  const verdelin = classWorld('베르데린');
+  verdelin.frame.dummy.z = 5.1;
+  verdelin.use('l');
+  assert.equal(verdelin.frame.totalDamage, 0);
+  verdelin.advance(.71, idle);
+  verdelin.use('ss');
+  verdelin.use('l');
+  assert.equal(verdelin.frame.totalDamage, 1000);
+  assert.ok(verdelin.isEmpowered('l'));
+
+  const events = [];
+  const kaelic = classWorld('카엘릭', event => events.push(event));
+  kaelic.use('ss');
+  kaelic.use('r');
+  kaelic.use('l');
+  assert.equal(events.filter(event => event.type === 'cast' && event.input === 'l').length, 1);
+  kaelic.use('l');
+  assert.equal(events.filter(event => event.type === 'cast' && event.input === 'l').length, 2);
+  assert.equal(kaelic.frame.playerStatus, '신속 IV');
+});
+
 test('the 10-tick protection accepts only an increase and does not restart on a partial hit', () => {
   const events = [];
   const world = trainingWorld([[0, 1000], [250, 1500], [400, 1200], [499, 1500], [500, 1200]], events);

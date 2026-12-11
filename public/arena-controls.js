@@ -10,7 +10,7 @@ const shiftTapTime = 260;
 const shiftGapTime = 300;
 const sprintTapTime = 350;
 
-export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus, onView, onMode }) {
+export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus, onView, onMode, onInventory, onSlot }) {
   const doc = canvas.ownerDocument;
   const view = doc.defaultView;
   const dialog = canvas.closest('dialog');
@@ -224,6 +224,19 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus, 
     const { code } = event;
     if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
     const canvasFocused = ownsFocus();
+    const editing = doc.activeElement?.matches('input, select, textarea, [contenteditable]');
+    if (onInventory && code === 'KeyE' && !editing &&
+      (canvasFocused || dialog?.contains(doc.activeElement))) {
+      event.preventDefault();
+      if (!event.repeat) onInventory();
+      return;
+    }
+    const slot = /^(?:Digit|Numpad)([1-9])$/.exec(code);
+    if (slot && onSlot && canvasFocused && active) {
+      event.preventDefault();
+      if (!event.repeat) onSlot(Number(slot[1]));
+      return;
+    }
     const viewKey = (code === 'F5' && (canvasFocused || dialog?.contains(doc.activeElement))) || (code === 'KeyV' && canvasFocused);
     if (onView && viewKey) {
       event.preventDefault();
@@ -411,6 +424,7 @@ export function bindArenaControls({ canvas, onCast, onPause, onReset, onStatus, 
   return {
     input,
     start: () => start(preferLock()),
+    pause,
     dispose() {
       if (disposed) return;
       disposed = true;

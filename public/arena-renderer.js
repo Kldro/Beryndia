@@ -1941,11 +1941,15 @@ function transform(x, y, z, lean, pitch, scale = 1) {
   ]);
 }
 
-function meshBuffer(gl, vertices, usage = gl.STATIC_DRAW) {
-  const buffer = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+function uploadMesh(gl, mesh, vertices, usage = gl.STATIC_DRAW) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
   gl.bufferData(gl.ARRAY_BUFFER, vertices instanceof Float32Array ? vertices : new Float32Array(vertices), usage);
-  return { buffer, count: vertices.length / 7 };
+  mesh.count = vertices.length / 7;
+  return mesh;
+}
+
+function meshBuffer(gl, vertices, usage) {
+  return uploadMesh(gl, { buffer: gl.createBuffer() }, vertices, usage);
 }
 
 /** Render the courtyard, procedural fighter, and normalized Beryndia weapon boxes. */
@@ -2013,7 +2017,9 @@ export function createArenaRenderer(canvas, weapon, accent) {
   let nightmareTerrain;
   const dummyMesh = meshBuffer(gl, targetMesh ||= new Float32Array(trainingDummy()));
   const facingMesh = meshBuffer(gl, targetFrontMesh ||= new Float32Array(dummyFrontMarker()));
-  const gear = heldGear(weapon);
+  let heldModel = weapon;
+  let heldAccent = accent;
+  let gear = heldGear(weapon);
   const weaponMesh = meshBuffer(gl, gear.vertices);
   const fighter = arenaFighter(accent);
   const fighterMeshes = {
@@ -2027,12 +2033,12 @@ export function createArenaRenderer(canvas, weapon, accent) {
   gl.bindBuffer(gl.ARRAY_BUFFER, skyBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
 
-  const hit = mix(accent, '#ffe9c2', .48);
+  let hit = mix(accent, '#ffe9c2', .48);
   const haze = rgb(FOG);
   const nightmareHaze = rgb('#332432');
   const eyeSpace = camera({ x: 0, y: 0, z: 0 }).matrix;
   const clearTint = [0, 0, 0, 0];
-  const hitTint = [...hit, 0];
+  let hitTint = [...hit, 0];
   const allyTint = [.43, .90, .79, .3];
   const resolutionLevels = [.62, .73, .86, 1];
   const view = canvas.ownerDocument.defaultView;
@@ -2177,7 +2183,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     const height = style === 'pillar' || style === 'spiral' ? Math.min(3.1, .8 + radius * .43) : radius;
     const yaw = (effect.yaw || 0) + (!gentle && style === 'spiral' ? progress * 1.45 : 0);
     const pitch = projectile && effect.vector ? Math.asin(clamp(effect.vector[1], -1, 1)) : 0;
-    const palette = rgb(effect.color || accent);
+    const palette = rgb(effect.color || heldAccent);
     const edge = effect.secondary ? rgb(effect.secondary) : palette;
     const travel = projectile && effect.hitspec?.range > 0 ? 1 - clamp(effect.remaining / effect.hitspec.range, 0, 1) : progress;
     const blend = .08 + travel * .64;
@@ -2505,6 +2511,27 @@ export function createArenaRenderer(canvas, weapon, accent) {
     }
   }
 
+  function setWeapon(model, nextAccent = heldAccent) {
+    if (disposed || gl.isContextLost()) return false;
+    if (model === heldModel && nextAccent === heldAccent) return true;
+    if (model !== heldModel) {
+      gear = heldGear(model);
+      uploadMesh(gl, weaponMesh, gear.vertices);
+      heldModel = model;
+    }
+    if (nextAccent !== heldAccent) {
+      const nextFighter = arenaFighter(nextAccent);
+      uploadMesh(gl, fighterMeshes.body, nextFighter.body);
+      uploadMesh(gl, fighterMeshes.arm, nextFighter.arm);
+      hit = mix(nextAccent, '#ffe9c2', .48);
+      hitTint = [...hit, 0];
+      heldAccent = nextAccent;
+    }
+    restingPose = undefined;
+    if (latestFrame) draw(latestFrame);
+    return true;
+  }
+
   function dispose() {
     if (disposed) return;
     disposed = true;
@@ -2524,5 +2551,5 @@ export function createArenaRenderer(canvas, weapon, accent) {
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
 
-  return { draw, dispose };
+  return { draw, setWeapon, dispose };
 }

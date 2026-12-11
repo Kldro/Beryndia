@@ -1,22 +1,35 @@
 const number = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
 const display = value => number.format(value);
 const controlLabels = { l: '좌클릭', r: '우클릭', ss: '쉬쉬', sl: '쉬좌', sr: '쉬우' };
+const equipmentLabels = { classes: '직업 무기', rifts: '균열 무기', relics: '고대 유물', weapons: '신화 유물', bosses: '보스 무기' };
 const warpLabels = {
   behind: '뒤로 순간이동', front: '앞으로 순간이동', blink: '순간이동', swap: '자리 교환', realm: '공간 이동',
 };
 
-export function openTrainingArena({ name, color, model, slots, meleeProfile, createArenaWorld, createArenaRenderer, bindArenaControls, hasArenaDamage, arenaMovementSounds, createArenaAudio, siteAudio, onClose, escape }) {
+export function openTrainingArena({ name, color, model, slots, meleeProfile, loadout, createArenaWorld, createArenaRenderer, bindArenaControls, hasArenaDamage, arenaMovementSounds, createArenaAudio, siteAudio, onClose, escape }) {
+  const equipment = new Map(loadout?.items?.map(item => [item.key, item]));
+  const inventoryEnabled = equipment.has(loadout?.activeKey);
+  const fallback = { name, color, model, slots, meleeProfile };
+  let held = equipment.get(loadout?.activeKey) || fallback;
+  let equippedKeys = loadout?.equippedKeys?.filter(key => equipment.has(key)) || [];
+  const bossKeys = new Set(loadout?.bossKeys?.filter(key => equipment.get(key)?.catalog === 'bosses'));
+  if (held.catalog === 'bosses') bossKeys.add(held.key);
+  let inventoryCategory = held.catalog || 'classes';
+  let inventoryOpen = false;
+  let resumeAfterInventory = false;
   const dialog = document.createElement('dialog');
-  const hasHealing = slots.some(slot => slot.spell?.healMode);
-  const hasNightmare = slots.some(slot => slot.spell?.nightmareCharge);
-  const energyLimit = slots.find(slot => slot.spell?.energyLimit)?.spell.energyLimit;
+  let activeSlots = held.slots;
+  let hasHealing = activeSlots.some(slot => slot.spell?.healMode);
+  let hasNightmare = activeSlots.some(slot => slot.spell?.nightmareCharge);
+  let energyLimit = activeSlots.find(slot => slot.spell?.energyLimit)?.spell.energyLimit;
   dialog.className = 'arena-dialog';
   dialog.setAttribute('aria-labelledby', 'arena-title');
   dialog.innerHTML = `
     <header class="arena-header">
-      <div class="arena-header-title"><h2 id="arena-title">베르디아 수련장</h2><strong>${escape(name)}</strong></div>
+      <div class="arena-header-title"><h2 id="arena-title">베르디아 수련장</h2><strong data-arena-held>${escape(held.name)}</strong></div>
       <div class="arena-header-actions">
-        ${hasHealing ? '<button type="button" data-arena-input="mode" data-arena-mode aria-pressed="false" title="Q로 모드 전환">전투 모드 · Q</button>' : ''}
+        ${inventoryEnabled ? '<button type="button" data-arena-inventory-toggle aria-controls="arena-inventory" aria-expanded="false">인벤토리 <kbd>E</kbd></button>' : ''}
+        ${inventoryEnabled || hasHealing ? `<button type="button" data-arena-input="mode" data-arena-mode aria-pressed="false" title="Q로 모드 전환" ${hasHealing ? '' : 'hidden'}>전투 모드 · Q</button>` : ''}
         <button type="button" data-arena-input="view" data-arena-view aria-label="시점 변경" aria-pressed="false" title="F5 또는 V로 시점 변경">1인칭</button>
         <button type="button" data-arena-input="pause" data-arena-pause hidden>멈춤</button>
         <button type="button" data-arena-reset title="T로도 초기화할 수 있어요">초기화</button>
@@ -61,8 +74,8 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
           <button type="button" data-arena-input="sprint" aria-pressed="false">달리기</button>
           <button type="button" data-arena-input="crouch">웅크리기</button>
           <button type="button" data-arena-input="jump">점프</button>
-          ${Object.entries(controlLabels).filter(([input]) => input === 'l' || slots.some(slot => slot.input === input))
-            .map(([input, label]) => `<button type="button" data-arena-input="${input}">${label}</button>`).join('')}
+          ${Object.entries(controlLabels).filter(([input]) => inventoryEnabled || input === 'l' || activeSlots.some(slot => slot.input === input))
+            .map(([input, label]) => `<button type="button" data-arena-input="${input}" ${input === 'l' || activeSlots.some(slot => slot.input === input) ? '' : 'hidden'}>${label}</button>`).join('')}
         </div>
       </div>
       <div class="arena-overlay">
@@ -75,6 +88,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
             <div><dt><kbd>Shift</kbd></dt><dd>웅크리기 · 두 번 눌러 쉬쉬</dd></div>
             <div><dt><kbd>좌·우클릭</kbd></dt><dd>Shift를 누른 채 클릭하면 쉬좌·쉬우</dd></div>
             <div><dt><kbd>F5 / V</kbd></dt><dd>1인칭·3인칭 전환</dd></div>
+            ${inventoryEnabled ? '<div><dt><kbd>E / 1–9</kbd></dt><dd>인벤토리 · 무기 바꾸기</dd></div>' : ''}
             <div><dt><kbd>Esc</kbd></dt><dd>일시정지</dd></div>
           </dl>
           <p class="arena-touch-hint">화면을 끌어 조준하고 방향키와 스킬 버튼을 사용하세요.</p>
@@ -82,14 +96,34 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
           <p data-arena-overlay-info></p>
         </section>
       </div>
+      ${inventoryEnabled ? `<section id="arena-inventory" class="arena-inventory" data-arena-inventory aria-labelledby="arena-inventory-title" hidden>
+        <header class="arena-inventory-header">
+          <div><h3 id="arena-inventory-title" tabindex="-1">수련장 인벤토리</h3><p>직업 무기와 보조 무기 한 개를 함께 장착하거나 신화 유물을 단독으로 장착할 수 있어요.</p></div>
+          <button class="arena-inventory-close" type="button" data-arena-inventory-close>닫기 <kbd>E</kbd></button>
+        </header>
+        <div class="arena-inventory-tabs" role="group" aria-label="무기 유형">
+          ${Object.entries(equipmentLabels).map(([type, label]) => `<button type="button" data-arena-inventory-tab="${type}" aria-pressed="false">${label}</button>`).join('')}
+        </div>
+        <div class="arena-inventory-info"><span data-arena-inventory-hint></span><button type="button" data-arena-unequip hidden>보조 무기 해제</button></div>
+        <div class="arena-inventory-items" data-arena-inventory-items role="group" aria-label="선택할 수 있는 무기"></div>
+      </section>` : ''}
     </div>
-    <div class="arena-skill-strip" aria-label="스킬 쿨타임">${slots.map(slot => `<div class="arena-slot" data-arena-slot="${slot.input}">
-      <span>${controlLabels[slot.input]}</span><strong>${escape(slot.name)}</strong><small></small>
-    </div>`).join('')}</div>
+    ${inventoryEnabled ? '<div class="arena-hotbar" data-arena-hotbar role="group" aria-label="빠른 무기 선택"></div>' : ''}
+    <div class="arena-skill-strip" aria-label="스킬 쿨타임" data-arena-skill-strip></div>
     <p class="arena-basis">3블록 안에서는 좌클릭 한 번으로 스킬과 평타가 각각 적중해요. 평타 피해는 1이며 낙하 크리티컬은 즉시 적중해요. 10틱 피격 보호는 같은 종류의 공격에만 적용돼요.</p>
     <p class="visually-hidden" role="status" data-arena-status></p>`;
 
   const canvas = dialog.querySelector('canvas');
+  const heldName = dialog.querySelector('[data-arena-held]');
+  const inventory = dialog.querySelector('[data-arena-inventory]');
+  const inventoryToggle = dialog.querySelector('[data-arena-inventory-toggle]');
+  const inventoryTitle = dialog.querySelector('#arena-inventory-title');
+  const inventoryItems = dialog.querySelector('[data-arena-inventory-items]');
+  const inventoryTabs = dialog.querySelectorAll('[data-arena-inventory-tab]');
+  const inventoryHint = dialog.querySelector('[data-arena-inventory-hint]');
+  const unequip = dialog.querySelector('[data-arena-unequip]');
+  const hotbar = dialog.querySelector('[data-arena-hotbar]');
+  const skillStrip = dialog.querySelector('[data-arena-skill-strip]');
   const warpCue = dialog.querySelector('.arena-warp-cue');
   const warpLabel = warpCue.querySelector('span');
   const overlay = dialog.querySelector('.arena-overlay');
@@ -116,10 +150,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     skill: { element: dialog.querySelector('[data-arena-hit]'), until: 0 },
     melee: { element: dialog.querySelector('[data-arena-melee-hit]'), until: 0 },
   };
-  const skillRows = slots.map(slot => {
-    const element = dialog.querySelector(`[data-arena-slot="${slot.input}"]`);
-    return { slot, element, state: element.querySelector('small'), damage: hasArenaDamage(slot.spell) };
-  });
+  let skillRows = [];
   const events = new AbortController();
   const { signal } = events;
   let closed = false;
@@ -144,13 +175,19 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
   }, { signal });
   const presentedPlayer = {};
   const audio = createArenaAudio();
-  const skillSounds = slots.flatMap(({ sounds, spell }) => [
-    ...(sounds || []),
-    ...(spell?.sounds || []),
-    ...(spell?.combo || []).flatMap(stage => stage.sounds || []),
-  ].map(cue => cue.sound));
-  const soundNames = ['arena.melee.normal', 'arena.melee.critical', 'arena.melee.blocked',
-    ...Object.values(arenaMovementSounds), ...skillSounds];
+  const movementSounds = ['arena.melee.normal', 'arena.melee.critical', 'arena.melee.blocked', ...Object.values(arenaMovementSounds)];
+  function preloadSlots() {
+    const skillSounds = activeSlots.flatMap(({ sounds, spell }) => [
+      ...(sounds || []),
+      ...(spell?.sounds || []),
+      ...(spell?.combo || []).flatMap(stage => stage.sounds || []),
+      ...[spell?.buffed].flat().flatMap(stage => [
+        ...(stage?.sounds || []), ...(stage?.combo || []).flatMap(step => step.sounds || []),
+      ]),
+      ...(spell?.healMode?.sounds || []),
+    ].map(cue => cue.sound));
+    audio.preload([...movementSounds, ...skillSounds]);
+  }
   let currentAssets;
   let soundEnabled = false;
   siteAudio?.mount(dialog.querySelector('[data-arena-audio]'), signal);
@@ -161,7 +198,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     if (currentAssets !== effectAssets) {
       currentAssets = effectAssets;
       audio.setAssets(effectAssets);
-      audio.preload(soundNames);
+      preloadSlots();
     }
   }, signal);
 
@@ -172,6 +209,131 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
   function say(message) {
     setText(notice, message);
     setText(status, message);
+  }
+
+  function updateSkillStrip() {
+    skillStrip.innerHTML = activeSlots.map(slot => `<div class="arena-slot" data-arena-slot="${slot.input}">
+      <span>${controlLabels[slot.input]}</span><strong>${escape(slot.name)}</strong><small></small>
+    </div>`).join('');
+    skillRows = activeSlots.map(slot => {
+      const element = skillStrip.querySelector(`[data-arena-slot="${slot.input}"]`);
+      return { slot, element, state: element.querySelector('small'), damage: hasArenaDamage(slot.spell) };
+    });
+    for (const input of Object.keys(controlLabels)) {
+      const button = dialog.querySelector(`.arena-touch-actions [data-arena-input="${input}"]`);
+      if (button) button.hidden = input !== 'l' && !activeSlots.some(slot => slot.input === input);
+    }
+  }
+
+  function itemImage(item) {
+    return item?.image ? `<img src="${escape(item.image)}" alt="" decoding="async">` : '<span class="arena-item-placeholder" aria-hidden="true">+</span>';
+  }
+
+  function showHotbar() {
+    const keys = [equippedKeys[0], equippedKeys[1], ...bossKeys];
+    hotbar.innerHTML = keys.map((key, index) => {
+      const item = equipment.get(key);
+      const slot = index + 1;
+      const active = Boolean(item && item.key === held.key);
+      const label = item?.name || (slot === 1 ? '주 무기 선택' : equippedKeys.length === 1 && equipment.get(equippedKeys[0])?.catalog === 'weapons' ? '단독 장착' : '보조 무기 선택');
+      return `<button type="button" data-arena-hotbar-slot="${slot}" ${item ? `data-arena-hotbar-key="${escape(item.key)}"` : ''}
+        aria-pressed="${active}" aria-label="${escape(label)}" title="${escape(label)}" ${!item && label === '단독 장착' ? 'disabled' : ''}>
+        ${slot <= 9 ? `<kbd aria-hidden="true">${slot}</kbd>` : ''}${itemImage(item)}<span>${escape(label)}</span>
+      </button>`;
+    }).join('');
+  }
+
+  function showEquipment(focusKey) {
+    for (const button of inventoryTabs) button.setAttribute('aria-pressed', String(button.dataset.arenaInventoryTab === inventoryCategory));
+    const classHeld = equippedKeys.some(key => equipment.get(key)?.catalog === 'classes');
+    const accessory = inventoryCategory === 'rifts' || inventoryCategory === 'relics';
+    const blocked = accessory && !classHeld;
+    setText(inventoryHint, blocked ? '보조 무기를 장착하려면 직업 무기를 먼저 선택하세요.' :
+      inventoryCategory === 'bosses' ? '보스 무기는 현재 장착과 별도로 고를 수 있어요.' : '선택한 무기를 손에 들어요.');
+    unequip.hidden = !equippedKeys[1];
+    inventoryItems.innerHTML = [...equipment.values()].filter(item => item.catalog === inventoryCategory).map(item => {
+      const active = item.key === held.key;
+      const equipped = equippedKeys.includes(item.key) || bossKeys.has(item.key);
+      return `<button type="button" data-arena-item="${escape(item.key)}" aria-pressed="${active}" ${blocked && !equipped ? 'disabled' : ''}>
+        ${itemImage(item)}<span><strong>${escape(item.name)}</strong>${active || equipped ? `<small>${active ? '손에 듦' : '장착 중'}</small>` : ''}</span>
+      </button>`;
+    }).join('');
+    if (focusKey) [...inventoryItems.children].find(button => button.dataset.arenaItem === focusKey)?.focus({ preventScroll: true });
+  }
+
+  function holdItem(key) {
+    const item = equipment.get(key);
+    if (!item) return false;
+    if (item.key === held.key) return true;
+    if (!renderer.setWeapon(item.model, item.color) || !world.equip(item)) return false;
+    held = item;
+    activeSlots = item.slots;
+    hasHealing = world.canHeal ?? activeSlots.some(slot => slot.spell?.healMode);
+    hasNightmare = activeSlots.some(slot => slot.spell?.nightmareCharge);
+    energyLimit = activeSlots.find(slot => slot.spell?.energyLimit)?.spell.energyLimit;
+    castUntil = 0;
+    setText(heldName, item.name);
+    updateSkillStrip();
+    preloadSlots();
+    drawHud();
+    say(`${item.name} 들었어요.`);
+    return true;
+  }
+
+  function equipItem(key) {
+    const item = equipment.get(key);
+    if (!item) return;
+    const job = equippedKeys.find(equipped => equipment.get(equipped)?.catalog === 'classes');
+    const accessory = item.catalog === 'relics' || item.catalog === 'rifts';
+    if (accessory && !job && !equippedKeys.includes(key)) return;
+    if (!holdItem(key)) return;
+    if (item.catalog === 'bosses') bossKeys.add(key);
+    else if (item.catalog === 'weapons') equippedKeys = [key];
+    else if (item.catalog === 'classes') equippedKeys = [key, ...equippedKeys.slice(1)];
+    else if (job) equippedKeys = [job, key];
+    showHotbar();
+    showEquipment(key);
+  }
+
+  function selectSlot(index) {
+    const key = index < 3 ? equippedKeys[index - 1] : [...bossKeys][index - 3];
+    if (key) {
+      holdItem(key);
+      showHotbar();
+      if (inventoryOpen) showEquipment();
+    } else if (index < 3 && !(index === 2 && equipment.get(equippedKeys[0])?.catalog === 'weapons')) {
+      showInventory(index === 1 || !equippedKeys.some(item => equipment.get(item)?.catalog === 'classes') ? 'classes' : 'rifts');
+    }
+  }
+
+  function showInventory(category = held.catalog) {
+    if (inventoryOpen) return;
+    inventoryCategory = category || 'classes';
+    resumeAfterInventory = active;
+    inventoryOpen = true;
+    controls.pause('inventory');
+    canvas.inert = true;
+    overlay.hidden = true;
+    inventory.hidden = false;
+    inventoryToggle.setAttribute('aria-expanded', 'true');
+    showEquipment();
+    inventoryTitle.focus({ preventScroll: true });
+  }
+
+  function hideInventory() {
+    const resume = resumeAfterInventory;
+    resumeAfterInventory = inventoryOpen = false;
+    inventory.hidden = true;
+    canvas.inert = false;
+    overlay.hidden = active;
+    inventoryToggle.setAttribute('aria-expanded', 'false');
+    if (resume) controls.start();
+    else inventoryToggle.focus({ preventScroll: true });
+  }
+
+  function toggleInventory() {
+    if (inventoryOpen) hideInventory();
+    else showInventory();
   }
 
   function markContact(kind) {
@@ -202,7 +364,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     warpCueTimeout = setTimeout(clearWarpCue, 450);
   }
 
-  const world = createArenaWorld(slots, event => {
+  const world = createArenaWorld(activeSlots, event => {
     if (event.type === 'sound') {
       audio.play(event.cue);
     } else if (event.type === 'hit') {
@@ -258,7 +420,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     } else if (event.type === 'warp') {
       showWarpCue(event.variant);
     }
-  }, meleeProfile);
+  }, held.meleeProfile, held.key);
 
   function drawHud() {
     const { dummy, melee, player, totalDamage, strikes, blocked, protection, now, status: targetStatus, playerStatus, marks } = world.frame;
@@ -266,6 +428,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     const nightmare = world.frame.realm === 'nightmare';
     dialog.toggleAttribute('data-nightmare', nightmare);
     if (modeButton) {
+      modeButton.hidden = !hasHealing;
       modeButton.setAttribute('aria-pressed', String(healing));
       setText(modeButton, healing ? '회복 모드 · Q' : '전투 모드 · Q');
     }
@@ -300,9 +463,12 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     for (const { slot, element, state, damage } of skillRows) {
       const remaining = world.cooldown(slot.input);
       const disabled = healing && !slot.spell?.healMode;
-      const next = disabled ? '회복 모드에서 잠김' : remaining > 0 ? `${display(Math.ceil(remaining * 100) / 100)}초` : healing || damage ? '준비' : '동작';
+      const empowered = !disabled && Boolean(world.isEmpowered?.(slot.input));
+      const next = disabled ? '회복 모드에서 잠김' : remaining > 0 ? `${empowered ? '강화 · ' : ''}${display(Math.ceil(remaining * 100) / 100)}초` :
+        empowered ? '강화 준비' : healing || damage ? '준비' : '동작';
       element.toggleAttribute('data-unavailable', disabled);
       element.toggleAttribute('data-cooling', remaining > 0);
+      element.toggleAttribute('data-empowered', empowered);
       element.toggleAttribute('data-recent-cast', now < castUntil && castInput === slot.input);
       setText(state, next);
     }
@@ -364,7 +530,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
     dialog.dataset.control = mode;
     dialog.querySelector('[data-arena-pause]').hidden = mode !== 'drag';
     const playing = mode === 'locked' || mode === 'drag';
-    overlay.hidden = playing;
+    overlay.hidden = playing || inventoryOpen;
     start.disabled = mode === 'requesting';
     if (playing && !active) {
       active = true;
@@ -376,7 +542,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
       cancelAnimationFrame(raf);
       audio.stop();
       start.textContent = '연습 계속';
-      start.focus({ preventScroll: true });
+      if (!inventoryOpen) start.focus({ preventScroll: true });
     }
     overlayInfo.textContent = mode === 'requesting' ? '마우스 조준을 열고 있어요.' : '';
   }
@@ -400,15 +566,20 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
 
   document.body.append(dialog);
   try {
-    renderer = createArenaRenderer(canvas, model, color);
+    renderer = createArenaRenderer(canvas, held.model, held.color);
+    updateSkillStrip();
+    if (inventoryEnabled) showHotbar();
     controls = bindArenaControls({
       canvas, onCast: input => {
-        if (!active) return;
+        if (!active || inventoryOpen) return;
         advanceTo(performance.now());
         world.use(input);
       },
       onPause: () => setControl('paused'), onReset: resetWorld, onView: changeView, onStatus: setControl,
-      onMode: hasHealing ? () => {
+      onInventory: inventoryEnabled ? toggleInventory : undefined,
+      onSlot: inventoryEnabled ? selectSlot : undefined,
+      onMode: inventoryEnabled || hasHealing ? () => {
+        if (!hasHealing || inventoryOpen) return;
         world.use('mode');
         drawHud();
         if (!active) renderer.draw(world.frame);
@@ -430,9 +601,36 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, cre
   }, { signal });
   canvas.addEventListener('pointerdown', () => { if (soundEnabled) void audio.unlock(); }, { signal });
   reset.addEventListener('click', resetWorld, { signal });
+  inventoryToggle?.addEventListener('click', toggleInventory, { signal });
+  inventory?.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.disabled) return;
+    if (button.hasAttribute('data-arena-inventory-close')) hideInventory();
+    else if (button.dataset.arenaInventoryTab) {
+      inventoryCategory = button.dataset.arenaInventoryTab;
+      showEquipment();
+    } else if (button.dataset.arenaItem) equipItem(button.dataset.arenaItem);
+    else if (button === unequip && equippedKeys.length > 1) {
+      const [primary, secondary] = equippedKeys;
+      if (held.key === secondary && !holdItem(primary)) return;
+      equippedKeys = [primary];
+      showHotbar();
+      showEquipment();
+      inventoryTitle.focus({ preventScroll: true });
+    }
+  }, { signal });
+  hotbar?.addEventListener('click', event => {
+    const button = event.target.closest('[data-arena-hotbar-slot]');
+    if (!button || button.disabled) return;
+    selectSlot(Number(button.dataset.arenaHotbarSlot));
+    if (active && !inventoryOpen) canvas.focus({ preventScroll: true });
+  }, { signal });
   dialog.querySelector('[data-arena-close]').addEventListener('click', close, { signal });
   dialog.addEventListener('close', close, { signal });
-  dialog.addEventListener('cancel', event => event.preventDefault(), { signal });
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    if (inventoryOpen) hideInventory();
+  }, { signal });
   window.addEventListener('resize', () => { if (!active) renderer.draw(world.frame); }, { signal });
 
   if (!document.fullscreenEnabled || !dialog.requestFullscreen) fullscreen.hidden = true;
