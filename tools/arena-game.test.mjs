@@ -572,6 +572,55 @@ test('Altair tosses the dummy and uses the current look vector on tick ten', () 
   assert.ok(world.frame.player.groundY < groundY);
 });
 
+test('Altair Shift double pulls an ordinary target and checks range on each pulse', () => {
+  const world = classWorld('알타이르');
+  const { player, dummy } = world.frame;
+  dummy.x = 7.1;
+  world.use('ss');
+  world.advance(.09, idle);
+  assert.equal(dummy.x, 7.1);
+  player.x = 2;
+  world.advance(.11, idle);
+  assert.ok(dummy.x < 6.8);
+  world.advance(2, idle);
+  assert.ok(Math.hypot(dummy.x - player.x, dummy.z - player.z) < .4);
+  assert.equal(dummy.y, 0);
+  assert.equal(world.frame.totalDamage, 0);
+});
+
+test('a hit within the damage protection window still knocks the target back', () => {
+  const spell = { hits: [
+    { shape: 'area', range: 8, damage: 100 },
+    { shape: 'area', range: 8, delay: 150, damage: 100, onHitForce: { horizontal: .8, vertical: .4 } },
+  ] };
+  const world = createArenaWorld([{ input: 'r', name: '밀어내기', spell }]);
+  world.use('r');
+  world.advance(.24, idle);
+  assert.equal(world.frame.totalDamage, 100);
+  assert.equal(world.frame.blocked, 1);
+  assert.ok(world.frame.dummy.z > 4);
+  assert.ok(world.frame.dummy.y > .5);
+});
+
+test('Origin Shift double knocks enemies away from the aimed ground and raises both defenses', () => {
+  const { ss: spell } = spells['weapons:origin'];
+  const world = createArenaWorld([{ input: 'ss', name: '반사', spell }]);
+  const { dummy } = world.frame;
+  world.use('ss');
+  world.advance(.3, idle);
+  assert.equal(dummy.z, 3.1);
+  assert.equal(world.frame.playerStatus, '저항 II');
+  world.advance(7.3, idle);
+  assert.equal(world.frame.playerStatus, '반사');
+
+  world.reset();
+  world.look(0, -.45);
+  world.use('ss');
+  world.advance(.3, idle);
+  assert.ok(dummy.z > 4.5);
+  assert.equal(world.frame.totalDamage, 0);
+});
+
 test('Naeling charge consumes once and the regular three-stage attack resumes', () => {
   const world = classWorld('네일링');
   const patterns = () => world.frame.effects.map(effect => effect.pattern);
@@ -949,7 +998,7 @@ test('Sephir weapon contact pulls without dragging a stationary player', () => {
   assert.equal(world.frame.effects.filter(effect => effect.kind === 'projectile').length, 2);
   assert.ok(world.frame.effects.some(effect => effect.curves?.length > 5 && effect.y === 2));
   assert.ok(!world.frame.effects.some(effect => effect.kind === 'hit-link'));
-  world.advance(.3, idle);
+  world.advance(.35, idle);
   assert.ok(world.frame.effects.some(effect => effect.kind === 'hit-link' && effect.spacing === .3));
   assert.ok(world.frame.dummy.z < 1);
   world.advance(1.8, idle);

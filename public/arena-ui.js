@@ -6,7 +6,7 @@ const warpLabels = {
   behind: '뒤로 순간이동', front: '앞으로 순간이동', blink: '순간이동', swap: '자리 교환', realm: '공간 이동',
 };
 
-export function openTrainingArena({ name, color, model, slots, meleeProfile, loadout, createArenaWorld, createArenaRenderer, bindArenaControls, hasArenaDamage, arenaMovementSounds, createArenaAudio, siteAudio, onClose, escape }) {
+export function openTrainingArena({ name, color, model, slots, meleeProfile, loadout, createArenaWorld, createArenaRenderer, bindArenaControls, arenaMovementSounds, createArenaAudio, siteAudio, onClose, escape }) {
   const equipment = new Map(loadout?.items?.map(item => [item.key, item]));
   const inventoryEnabled = equipment.has(loadout?.activeKey);
   const fallback = { name, color, model, slots, meleeProfile };
@@ -17,6 +17,8 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
   let inventoryCategory = held.catalog || 'classes';
   let inventoryOpen = false;
   let resumeAfterInventory = false;
+  let ownsFullscreen = false;
+  const fullscreenRoot = document.documentElement;
   const dialog = document.createElement('dialog');
   let activeSlots = held.slots;
   let hasHealing = activeSlots.some(slot => slot.spell?.healMode);
@@ -41,18 +43,16 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     <div class="arena-viewport">
       <canvas class="arena-canvas" tabindex="0" aria-label="1인칭 수련장"></canvas>
       <div class="arena-warp-cue" aria-hidden="true" hidden><span></span></div>
-      <div class="arena-hud" aria-hidden="true">
+      <div class="arena-hud">
         <div class="arena-target">
-          <span data-arena-target-label>훈련 허수아비</span><strong data-arena-hp></strong>
-          <progress aria-label="허수아비 체력" data-arena-health></progress>
-          <span class="arena-protection" data-arena-protection hidden></span>
-          <span class="arena-target-status" data-arena-state hidden></span>
-          <div class="arena-melee">
-            <span data-arena-melee-state>평타 · 3블록 조준</span>
+          <div class="arena-target-heading">
+            <strong data-arena-target-label>훈련 허수아비</strong><span data-arena-hp></span>
           </div>
+          <div class="arena-health-track"><progress aria-label="허수아비 체력" data-arena-health></progress></div>
+          <span class="arena-target-status" data-arena-state hidden></span>
         </div>
         <div class="arena-score">
-          <span data-arena-score-label>누적 기본 피해</span><strong data-arena-damage>0</strong>
+          <span data-arena-score-label>누적 피해</span><strong data-arena-damage>0</strong>
           <small data-arena-strikes>0회 적중</small>
         </div>
       </div>
@@ -62,7 +62,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
       </div>
       <output class="arena-hit" data-arena-hit aria-hidden="true" hidden></output>
       <output class="arena-hit arena-hit-melee" data-arena-melee-hit aria-hidden="true" hidden></output>
-      <p class="arena-notice" data-arena-message>허수아비에 조준해 보세요.</p>
+      <p class="arena-notice" data-arena-message hidden></p>
       <div class="arena-touch" aria-label="터치 조작">
         <div class="arena-touch-move">
           <button type="button" data-arena-input="forward" aria-label="앞으로">↑</button>
@@ -134,9 +134,10 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
         <div class="arena-inventory-quick-slots" data-arena-inventory-quick role="group" aria-labelledby="arena-inventory-quick-title"></div>
       </footer>
     </section>` : ''}
-    ${inventoryEnabled ? '<div class="arena-hotbar" data-arena-hotbar role="group" aria-label="빠른 무기 선택"></div>' : ''}
-    <div class="arena-skill-strip" aria-label="스킬 쿨타임" data-arena-skill-strip></div>
-    <p class="arena-basis">3블록 안에서는 좌클릭 한 번으로 스킬과 평타가 각각 적중해요. 평타 피해는 1이며 낙하 크리티컬은 즉시 적중해요. 10틱 피격 보호는 같은 종류의 공격에만 적용돼요.</p>
+    <div class="arena-combat-dock">
+      <div class="arena-skill-strip" role="group" aria-label="스킬 상태" data-arena-skill-strip></div>
+      ${inventoryEnabled ? '<div class="arena-hotbar" data-arena-hotbar role="group" aria-label="빠른 무기 선택"></div>' : ''}
+    </div>
     <p class="visually-hidden" role="status" data-arena-status></p>`;
 
   const canvas = dialog.querySelector('canvas');
@@ -174,8 +175,6 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
   const targetLabel = dialog.querySelector('[data-arena-target-label]');
   const scoreLabel = dialog.querySelector('[data-arena-score-label]');
   const modeButton = dialog.querySelector('[data-arena-mode]');
-  const protectionLabel = dialog.querySelector('[data-arena-protection]');
-  const meleeLabel = dialog.querySelector('[data-arena-melee-state]');
   const meleeCharge = dialog.querySelector('[data-arena-melee-charge]');
   const viewButton = dialog.querySelector('[data-arena-view]');
   const hitNumbers = {
@@ -196,6 +195,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
   let renderer;
   let controls;
   let snapView = false;
+  let noticeTimeout;
   let warpCueTimeout;
   let warpCueMotion;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -242,15 +242,18 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
   function say(message) {
     setText(notice, message);
     setText(status, message);
+    notice.hidden = false;
+    clearTimeout(noticeTimeout);
+    noticeTimeout = setTimeout(() => { notice.hidden = true; }, 1800);
   }
 
   function updateSkillStrip() {
-    skillStrip.innerHTML = activeSlots.map(slot => `<div class="arena-slot" data-arena-slot="${slot.input}">
-      <span>${controlLabels[slot.input]}</span><strong>${escape(slot.name)}</strong><small></small>
+    skillStrip.innerHTML = activeSlots.map(slot => `<div class="arena-slot" data-arena-slot="${slot.input}" title="${escape(slot.name)}">
+      <strong>${escape(slot.name)}</strong><kbd>${controlLabels[slot.input]}</kbd><small></small>
     </div>`).join('');
     skillRows = activeSlots.map(slot => {
       const element = skillStrip.querySelector(`[data-arena-slot="${slot.input}"]`);
-      return { slot, element, state: element.querySelector('small'), damage: hasArenaDamage(slot.spell) };
+      return { slot, element, state: element.querySelector('small') };
     });
     for (const input of Object.keys(controlLabels)) {
       const button = dialog.querySelector(`.arena-touch-actions [data-arena-input="${input}"]`);
@@ -377,7 +380,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     updateSkillStrip();
     preloadSlots();
     drawHud();
-    say(`${item.name} 들었어요.`);
+    setText(status, `${item.name} 들었어요.`);
     return true;
   }
 
@@ -494,9 +497,8 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     } else if (event.type === 'hit') {
       markContact(event.critical ? 'critical' : 'hit');
       const hit = event.melee ? hitNumbers.melee : hitNumbers.skill;
-      const prefix = event.critical ? '크리티컬 +' : event.melee ? '평타 +' : '+';
       const { element } = hit;
-      element.textContent = prefix + display(event.amount);
+      element.textContent = display(event.amount);
       element.toggleAttribute('data-critical', Boolean(event.critical));
       element.hidden = false;
       hit.until = world.frame.now + .66;
@@ -509,28 +511,24 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
           { transform: 'translateY(-25px) scale(.98)', opacity: 0 },
         ], { duration: 660, easing: 'ease-out', fill: 'forwards' });
       }
-      say(`${event.name} · ${display(event.amount)} 피해${event.partial ? ' · 차이 적용' : ''}`);
-    } else if (event.type === 'blocked') {
-      markContact('blocked');
-      say(`${event.name} · ${event.melee ? '평타' : '스킬'} 피격 보호로 차단`);
+      setText(status, `${event.name} · ${display(event.amount)} 피해`);
     } else if (event.type === 'cast') {
       castInput = event.input;
       castUntil = world.frame.now + .24;
-      say(event.recorded ? event.name : `${event.name} · 동작 연습`);
-    } else if (event.type === 'miss') {
-      say(`${event.name} · 빗나감`);
+      notice.hidden = true;
+      setText(status, event.name);
     } else if (event.type === 'aim-needed') {
-      say(`${event.name} · ${event.target === 'ground' ? '바닥이나 벽을' : '허수아비를'} 조준하세요.`);
+      say(`${event.target === 'ground' ? '바닥이나 벽을' : '허수아비를'} 조준하세요.`);
     } else if (event.type === 'warp-blocked') {
       say(`${event.name} · 이동할 자리가 없어요.`);
     } else if (event.type === 'recall') {
-      say('영혼이 원래 자리로 돌아왔어요.');
+      setText(status, '영혼이 원래 자리로 돌아왔어요.');
     } else if (event.type === 'cooldown') {
-      say(`${event.name} · ${display(Math.ceil(event.remaining * 100) / 100)}초 뒤 사용 가능`);
+      setText(status, `${event.name} · ${display(Math.ceil(event.remaining * 10) / 10)}초 뒤 사용 가능`);
     } else if (event.type === 'heal') {
       say([event.name, event.ally ? `아군 +${display(event.ally)}` : '', event.self ? `자신 +${display(event.self)}` : ''].filter(Boolean).join(' · '));
     } else if (event.type === 'mode') {
-      say(event.mode === 'healing' ? '회복 모드 · 아군 허수아비를 치료하세요.' : '전투 모드');
+      setText(status, event.mode === 'healing' ? '회복 모드' : '전투 모드');
     } else if (event.type === 'mode-unavailable') {
       say('회복 모드에서는 이 스킬을 사용할 수 없어요.');
     } else if (event.type === 'energy-needed') {
@@ -540,14 +538,14 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     } else if (event.type === 'realm') {
       say(event.realm === 'nightmare' ? '악몽에 진입했어요.' : '수련장으로 돌아왔어요.');
     } else if (event.type === 'restored') {
-      say('허수아비가 다시 준비됐어요.');
+      setText(status, '허수아비가 다시 준비됐어요.');
     } else if (event.type === 'warp') {
       showWarpCue(event.variant);
     }
   }, held.meleeProfile, held.key);
 
   function drawHud() {
-    const { dummy, melee, player, totalDamage, strikes, blocked, protection, now, status: targetStatus, playerStatus, marks } = world.frame;
+    const { dummy, melee, player, totalDamage, strikes, now, status: targetStatus, playerStatus, marks } = world.frame;
     const healing = world.frame.mode === 'healing';
     const nightmare = world.frame.realm === 'nightmare';
     dialog.toggleAttribute('data-nightmare', nightmare);
@@ -557,17 +555,14 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
       setText(modeButton, healing ? '회복 모드 · Q' : '전투 모드 · Q');
     }
     targetPanel.toggleAttribute('hidden', dummy.visible === false && !hasNightmare);
-    setText(targetLabel, dummy.visible === false ? '다른 공간에 있는 허수아비' : healing ? '아군 허수아비' : '훈련 허수아비');
+    targetPanel.toggleAttribute('data-healing', healing);
+    setText(targetLabel, dummy.visible === false ? '다른 공간의 허수아비' : healing ? '아군 허수아비' : '훈련 허수아비');
     setText(hpLabel, `${display(dummy.hp)} / ${display(dummy.maxHp)}`);
     if (health.max !== dummy.maxHp) health.max = dummy.maxHp;
     if (health.value !== dummy.hp) health.value = dummy.hp;
-    setText(scoreLabel, healing ? '누적 회복' : '누적 기본 피해');
+    setText(scoreLabel, healing ? '누적 회복' : '누적 피해');
     setText(damageLabel, display(healing ? world.frame.healing : totalDamage));
-    setText(strikesLabel, healing ? `내 체력 ${display(world.frame.playerHealth / 1000)}%` :
-      `스킬 ${strikes - melee.hits}회 · 평타 ${melee.hits}회${blocked ? ` · ${blocked}회 차단` : ''}`);
-    const protectedNow = dummy.hp > 0 && protection > 0;
-    setText(protectionLabel, protectedNow ? `스킬 피격 보호 ${protection}틱` : '');
-    protectionLabel.toggleAttribute('hidden', !protectedNow);
+    setText(strikesLabel, healing ? `내 체력 ${display(world.frame.playerHealth / 1000)}%` : `${display(strikes)}회 적중`);
     const summary = [dummy.hp ? targetStatus : '재정비 중', marks && `영혼 표식 ${marks}/5`,
       energyLimit && `생명의 기운 ${world.frame.energy}/${energyLimit}`,
       hasNightmare && `악몽 ${world.frame.nightmareStacks}/3`,
@@ -582,14 +577,11 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     dialog.toggleAttribute('data-critical-ready', melee.canCrit);
     const charge = Math.round(melee.strength * 100) / 100;
     if (meleeCharge.value !== charge) meleeCharge.value = charge;
-    setText(meleeLabel, melee.canCrit ? '평타 · 크리티컬 준비' : !melee.inReach ? '평타 · 3블록 조준' :
-      melee.strength >= .99 ? '평타 준비' : `평타 충전 ${Math.round(charge * 100)}%`);
-    for (const { slot, element, state, damage } of skillRows) {
+    for (const { slot, element, state } of skillRows) {
       const remaining = world.cooldown(slot.input);
       const disabled = healing && !slot.spell?.healMode;
       const empowered = !disabled && Boolean(world.isEmpowered?.(slot.input));
-      const next = disabled ? '회복 모드에서 잠김' : remaining > 0 ? `${empowered ? '강화 · ' : ''}${display(Math.ceil(remaining * 100) / 100)}초` :
-        empowered ? '강화 준비' : healing || damage ? '준비' : '동작';
+      const next = disabled ? '잠김' : remaining > 0 ? `${display(Math.ceil(remaining * 10) / 10)}초` : empowered ? '강화' : '준비';
       element.toggleAttribute('data-unavailable', disabled);
       element.toggleAttribute('data-cooling', remaining > 0);
       element.toggleAttribute('data-empowered', empowered);
@@ -675,6 +667,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     if (closed) return;
     closed = true;
     cancelAnimationFrame(raf);
+    clearTimeout(noticeTimeout);
     events.abort();
     for (const hit of Object.values(hitNumbers)) hit.motion?.cancel();
     clearWarpCue();
@@ -682,7 +675,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     renderer?.dispose();
     audio.dispose();
     siteAudio?.setArena(false);
-    if (document.fullscreenElement === dialog) document.exitFullscreen?.().catch(() => {});
+    if (ownsFullscreen && document.fullscreenElement === fullscreenRoot) document.exitFullscreen().catch(() => {});
     dialog.close();
     dialog.remove();
     onClose();
@@ -778,17 +771,33 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
   }, { signal });
   window.addEventListener('resize', () => { if (!active) renderer.draw(world.frame); }, { signal });
 
-  if (!document.fullscreenEnabled || !dialog.requestFullscreen) fullscreen.hidden = true;
+  function updateFullscreen() {
+    const expanded = document.fullscreenElement === fullscreenRoot;
+    dialog.toggleAttribute('data-fullscreen', expanded);
+    fullscreen.setAttribute('aria-pressed', String(expanded));
+    setText(fullscreen, expanded ? '창 모드' : '전체화면');
+  }
+
+  if (!document.fullscreenEnabled || !fullscreenRoot.requestFullscreen) fullscreen.hidden = true;
+  updateFullscreen();
   fullscreen.addEventListener('click', async () => {
+    fullscreen.disabled = true;
     try {
-      if (document.fullscreenElement === dialog) await document.exitFullscreen();
-      else await dialog.requestFullscreen();
+      if (document.fullscreenElement === fullscreenRoot) await document.exitFullscreen();
+      else {
+        await fullscreenRoot.requestFullscreen();
+        ownsFullscreen = true;
+        if (closed && document.fullscreenElement === fullscreenRoot) await document.exitFullscreen();
+      }
     } catch {
-      overlayInfo.textContent = '이 브라우저에서는 창 크기로 연습할 수 있어요.';
+      say('전체화면을 열 수 없어요.');
+    } finally {
+      fullscreen.disabled = false;
     }
   }, { signal });
   document.addEventListener('fullscreenchange', () => {
-    fullscreen.setAttribute('aria-pressed', String(document.fullscreenElement === dialog));
+    if (document.fullscreenElement !== fullscreenRoot) ownsFullscreen = false;
+    updateFullscreen();
     if (!active) renderer.draw(world.frame);
   }, { signal });
   return close;

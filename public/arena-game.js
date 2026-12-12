@@ -160,8 +160,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
   let jumpSpeed = 0;
   let velocityX = 0;
   let velocityZ = 0;
-  let dummyVelocityX = 0;
-  let dummyVelocityZ = 0;
+  let dummyMovement;
   let dummyLeap;
   let suspendedUntil = 0;
   let distanceToStep = footstepDistance;
@@ -217,8 +216,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     modeReadyAt = 0;
     height = jumpSpeed = velocityX = velocityZ = targetReturnsAt = 0;
     clearHitProtection();
-    dummyVelocityX = dummyVelocityZ = 0;
-    dummyLeap = undefined;
+    dummyMovement = dummyLeap = undefined;
     suspendedUntil = 0;
     dummy.stunned = dummy.suspended = false;
     distanceToStep = footstepDistance;
@@ -328,7 +326,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       if (rule.kind === 'swap') {
         const { x, y, z, yaw, pitch } = dummy;
         Object.assign(dummy, { x: player.x, y: player.groundY, z: player.z, yaw: player.yaw, pitch: player.pitch });
-        dummyVelocityX = dummyVelocityZ = 0;
+        dummyMovement = undefined;
         dummyLeap = dummy.y > 0 ? { height: dummy.y, velocity: 0, at: frame.now } : undefined;
         relocate({ x, y, z, yaw, pitch }, 'swap');
         playPhase(slot, cast, 'impact');
@@ -546,28 +544,32 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     frame.swingStyle = style;
   }
 
+  function setDummyVelocity(x, z, vertical) {
+    const vx = clamp(x, -velocityPacketLimit, velocityPacketLimit);
+    const vz = clamp(z, -velocityPacketLimit, velocityPacketLimit);
+    dummyMovement = vx || vz ? { x: vx, z: vz, ticks: 0 } : undefined;
+    if (Number.isFinite(vertical)) {
+      const velocity = clamp(vertical, -velocityPacketLimit, velocityPacketLimit);
+      dummyLeap = dummy.y > 0 || velocity > 0 ? { height: dummy.y, velocity, at: frame.now } : undefined;
+    }
+  }
+
   function applyForce(origin, { radius, speed, yScale = 0, maxVertical = Infinity, vertical }) {
     const dx = dummy.x - origin.x;
     const dz = dummy.z - origin.z;
     const dy = dummy.y - origin.y;
     const distance = Math.hypot(dx, dy, dz);
-    if (dummy.visible && dummy.hp > 0 && distance > timeTolerance && distance <= radius) {
-      dummyVelocityX = dx * speed / distance;
-      dummyVelocityZ = dz * speed / distance;
-      const lift = Math.min(maxVertical, vertical ?? dy * speed / distance / ticksPerSecond * yScale);
-      if (lift || yScale || Number.isFinite(vertical)) tossDummy({ vertical: lift });
-    }
+    if (!dummy.visible || dummy.hp <= 0 || distance > radius) return;
+    const scale = distance > timeTolerance ? speed / ticksPerSecond / distance : 0;
+    const lift = Math.min(maxVertical, vertical ?? dy * scale * yScale);
+    setDummyVelocity(dx * scale, dz * scale, lift);
   }
 
-  function tossDummy({ horizontal, vertical }, origin = player) {
-    if (Number.isFinite(horizontal)) {
-      const dx = dummy.x - origin.x;
-      const dz = dummy.z - origin.z;
-      const distance = Math.hypot(dx, dz) || 1;
-      dummyVelocityX = dx / distance * horizontal * ticksPerSecond;
-      dummyVelocityZ = dz / distance * horizontal * ticksPerSecond;
-    }
-    if (Number.isFinite(vertical)) dummyLeap = { height: dummy.y, velocity: vertical, at: frame.now };
+  function tossDummy({ horizontal = 0, vertical }, origin = player) {
+    const dx = dummy.x - origin.x;
+    const dz = dummy.z - origin.z;
+    const scale = horizontal / (Math.hypot(dx, dz) || 1);
+    setDummyVelocity(dx * scale, dz * scale, vertical);
   }
 
   function forceAfterContact(rule, slot, cast) {
@@ -581,7 +583,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
 
   function connectHit(hitspec, slot, cast, index, time = frame.now) {
     cast.connected.add(index);
-    playPhase(slot, cast, 'impact');
+    if (!hitspec.forceOnly) playPhase(slot, cast, 'impact');
     if (hitspec.healPercent || hitspec.healSelfPercent) {
       heal(hitspec, slot);
       return;
@@ -602,8 +604,8 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
         scheduleEmitters(particles, followCast, delay);
       }
     }
-    if (!hitspec.soundOnly) damage(hitspec, slot, time);
     if (!hitspec.forceOnly) {
+      if (!hitspec.soundOnly) damage(hitspec, slot, time);
       applyDummyStatus(hitspec.status ?? slot.spell?.status);
       for (const status of hitspec.statuses || []) applyDummyStatus(status);
     }
@@ -668,7 +670,8 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       return;
     }
     if (center === 'target' && (!(cast.aimed || cast.connected.size) || !dummy.visible || dummy.hp <= 0)) return;
-    const centerPoint = center === 'cast' ? cast.start : center === 'feet' ? cast.feet : center === 'target' ? dummy
+    const centerPoint = hitspec.groundTarget ? aimAtCourtyard(player, direction(player.yaw, player.pitch), hitspec.groundTarget.range)
+      : center === 'cast' ? cast.start : center === 'feet' ? cast.feet : center === 'target' ? dummy
       : center === 'field' ? cast.field : center === 'player' ? attackOrigin()
       : center === 'landing-target' && cast.landingTarget ? dummy : cast.origin || attackOrigin();
     if (!centerPoint) return;
@@ -679,7 +682,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
         : cast.launchGround ?? player.groundY;
       origin.y = (groundY ?? player.groundY) + hitspec.originHeight;
     }
-    const facing = center === 'field' && Number.isFinite(cast.field.yaw) ? cast.field : cast;
+    const facing = center === 'field' && Number.isFinite(cast.field?.yaw) ? cast.field : cast;
     const aim = hitspec.liveAim ? player : facing;
     const yaw = aim.yaw + (hitspec.yawOffset || 0) * Math.PI / 180;
     let vector = direction(yaw, hitspec.flatAim ? 0 : aim.pitch);
@@ -883,8 +886,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       if (bringsDummy && dummy.hp > 0 && !dummyReturn) {
         dummyReturn = { x: dummy.x, y: dummy.y, z: dummy.z, until };
         Object.assign(dummy, { x: 0, y: 0, z: 5 });
-        dummyVelocityX = dummyVelocityZ = 0;
-        dummyLeap = undefined;
+        dummyMovement = dummyLeap = undefined;
         dummy.suspended = false;
       }
       if (!playerReturn) {
@@ -904,7 +906,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     if (dummyReturn && dummyReturn.until <= frame.now + timeTolerance) {
       const { x, y, z } = dummyReturn;
       Object.assign(dummy, { x, y, z });
-      dummyVelocityX = dummyVelocityZ = 0;
+      dummyMovement = undefined;
       dummyLeap = y > 0 ? { height: y, velocity: 0, at: frame.now } : undefined;
       dummyReturn = undefined;
     }
@@ -1289,15 +1291,25 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       dummy.suspended = false;
       dummyLeap = dummy.y > 0 ? { height: dummy.y, velocity: 0, at: frame.now } : undefined;
     }
-    if (dummyVelocityX || dummyVelocityZ) {
+    if (dummyMovement) {
       const [edge, near, far] = movementBounds[dummyReturn ? 'nightmare' : 'courtyard'];
-      const drag = (dummyLeap ? airMovementDrag : groundMovementDrag) ** (delta * ticksPerSecond);
-      const nextX = dummy.x + dummyVelocityX * delta;
-      const nextZ = dummy.z + dummyVelocityZ * delta;
+      const ticks = delta * ticksPerSecond;
+      if (dummyMovement.ticks === 0) dummyMovement.drag = dummy.y > 0 ? airMovementDrag : groundMovementDrag;
+      const nextX = dummy.x + dummyMovement.x * ticks;
+      const nextZ = dummy.z + dummyMovement.z * ticks;
       dummy.x = clamp(nextX, -edge, edge);
       dummy.z = clamp(nextZ, near, far);
-      dummyVelocityX = nextX !== dummy.x || Math.abs(dummyVelocityX) < .01 ? 0 : dummyVelocityX * drag;
-      dummyVelocityZ = nextZ !== dummy.z || Math.abs(dummyVelocityZ) < .01 ? 0 : dummyVelocityZ * drag;
+      if (nextX !== dummy.x) dummyMovement.x = 0;
+      if (nextZ !== dummy.z) dummyMovement.z = 0;
+      dummyMovement.ticks += ticks;
+      if (dummyMovement.ticks >= 1 - timeTolerance) {
+        dummyMovement.ticks = 0;
+        dummyMovement.x *= dummyMovement.drag;
+        dummyMovement.z *= dummyMovement.drag;
+        if (Math.abs(dummyMovement.x) < minimumHorizontalVelocity) dummyMovement.x = 0;
+        if (Math.abs(dummyMovement.z) < minimumHorizontalVelocity) dummyMovement.z = 0;
+      }
+      if (!dummyMovement.x && !dummyMovement.z) dummyMovement = undefined;
     }
     if (dummyLeap && !dummy.suspended) {
       const position = leapPosition(dummyLeap, frame.now);
