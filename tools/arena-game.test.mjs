@@ -428,17 +428,22 @@ test('a left-click sequence advances on a successful cast and honors its reset w
   assert.equal(world.frame.totalDamage, 80);
 });
 
-test('a deployed field keeps its damage centered where it was placed', () => {
+test('a deployed field keeps its damage and delayed sounds at the placement point', () => {
   const spell = { hits: [
     { shape: 'area', range: .5, delay: 100, placeField: true, damage: 0 },
     { shape: 'area', range: 5, delay: 400, center: 'field', damage: 50 },
   ] };
-  const world = createArenaWorld([{ input: 'r', name: '설치기', spell }]);
+  const sounds = [{ phase: 'cast', center: 'field', delay: 400, sound: 'entity.generic.explode' }];
+  const cues = [];
+  const world = createArenaWorld([{ input: 'r', name: '설치기', spell, sounds }], event => {
+    if (event.type === 'sound') cues.push(event.cue);
+  });
   world.use('r');
   world.advance(.15, idle);
   world.frame.player.x = 9;
   world.advance(.3, idle);
   assert.equal(world.frame.totalDamage, 50);
+  assert.equal(cues.find(cue => cue.sound === 'entity.generic.explode').pan, -1);
 });
 
 test('Brionac plants his spear after the windup and stuns on five stationary pulses', () => {

@@ -436,9 +436,9 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     cast.soundPhases.add(phase);
     for (const cue of slot.sounds) {
       if (cue.phase !== phase) continue;
-      const source = cue.center === 'field' ? cast.field : position;
-      if (cue.delay > 0) pendingSounds.push({ cue, position: source, at: frame.now + cue.delay / 1000 });
-      else playCue(cue.sound, cue.volume, cue.pitch, source);
+      const fieldCast = cue.center === 'field' ? cast : undefined;
+      if (cue.delay > 0) pendingSounds.push({ cue, position, fieldCast, at: frame.now + cue.delay / 1000 });
+      else playCue(cue.sound, cue.volume, cue.pitch, fieldCast ? fieldCast.field : position);
     }
     pendingSounds.sort((first, second) => first.at - second.at);
   }
@@ -1445,8 +1445,8 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       applyMotion(motion, slot, cast);
     }
     while (pendingSounds[0]?.at <= frame.now + timeTolerance) {
-      const { cue, position } = pendingSounds.shift();
-      playCue(cue.sound, cue.volume, cue.pitch, position);
+      const { cue, position, fieldCast } = pendingSounds.shift();
+      playCue(cue.sound, cue.volume, cue.pitch, fieldCast ? fieldCast.field : position);
     }
     while (pendingEmitters[0]?.at <= frame.now + timeTolerance) {
       const { particle, cast, status } = pendingEmitters.shift();
