@@ -260,21 +260,30 @@ function syncBookmark(button, path) {
 function bindLibraryPage(entry) {
   const button = main.querySelector('[data-bookmark]');
   if (!button) return;
-  button.dataset.bookmark = entry.path;
-  if (library.recent[0]?.path !== entry.path || library.recent[0]?.title !== entry.title) {
-    library.recent = [entry, ...library.recent.filter(page => page.path !== entry.path)].slice(0, 12);
-    saveLibrary();
+  const currentEntry = typeof entry === 'function' ? entry : () => entry;
+  function refresh(recordVisit = false) {
+    const page = currentEntry();
+    if (!page) return;
+    button.dataset.bookmark = page.path;
+    if (recordVisit && (library.recent[0]?.path !== page.path || library.recent[0]?.title !== page.title)) {
+      library.recent = [page, ...library.recent.filter(recent => recent.path !== page.path)].slice(0, 12);
+      saveLibrary();
+    }
+    syncBookmark(button, page.path);
   }
-  syncBookmark(button, entry.path);
+  refresh(true);
   button.addEventListener('click', () => {
+    const page = currentEntry();
+    if (!page) return;
     const removing = button.getAttribute('aria-pressed') === 'true';
-    library.saved = library.saved.filter(page => page.path !== entry.path);
-    if (!removing) library.saved.unshift(entry);
+    library.saved = library.saved.filter(saved => saved.path !== page.path);
+    if (!removing) library.saved.unshift(page);
     const stored = saveLibrary();
-    syncBookmark(button, entry.path);
+    syncBookmark(button, page.path);
     document.querySelector('#library-status').textContent = removing ? '보관을 해제했어요.' :
       stored ? '내 보관함에 추가했어요.' : '이 탭에서 보관했어요.';
   });
+  return refresh;
 }
 
 function bindLibrary() {
@@ -366,16 +375,16 @@ function bindShareControls(path, message) {
   const controls = main.querySelector('.share-controls');
   const status = controls.querySelector('.share-status');
   const fallback = controls.querySelector('.share-fallback');
-  const values = { message, link: publicSite + path };
   controls.querySelectorAll('[data-share]').forEach(button => {
     button.addEventListener('click', async () => {
       const type = button.dataset.share;
+      const value = type === 'link' ? publicSite + (typeof path === 'function' ? path() : path) : message;
       try {
-        await navigator.clipboard.writeText(values[type]);
+        await navigator.clipboard.writeText(value);
         fallback.hidden = true;
         status.textContent = type === 'link' ? '공유 링크를 복사했어요.' : '채팅에 붙여넣을 내용을 복사했어요.';
       } catch {
-        fallback.value = values[type];
+        fallback.value = value;
         fallback.hidden = false;
         fallback.focus();
         fallback.select();
@@ -2272,7 +2281,7 @@ function arenaSlots(skills, spells, effects, sounds, color) {
   });
 }
 
-function arenaLoadout(arena, activeKey) {
+function arenaLoadout(arena, { activeKey, equippedKeys, bossKeys }) {
   const catalogs = [['classes', gameData.classes], ...guideCatalogs().map(id => [id, equipmentData.get(id).weapons])];
   const items = catalogs.flatMap(([catalog, entries]) => entries.flatMap(item => {
     const key = `${catalog}:${item.id}`;
@@ -2287,74 +2296,270 @@ function arenaLoadout(arena, activeKey) {
   }));
   const start = items.find(item => item.key === activeKey);
   if (!start) throw new Error('무기 모델을 찾을 수 없어요.');
-  const boss = start.catalog === 'bosses';
-  return { start, loadout: { items, activeKey, equippedKeys: boss ? [] : [activeKey], bossKeys: boss ? [activeKey] : [] } };
+  return { start, loadout: { items, activeKey, equippedKeys, bossKeys } };
+}
+
+const practiceCatalogs = {
+  classes: { name: '직업 무기', image: 'pack-sword-gold.png', hint: '함께 사용할 고대 유물이나 균열 무기를 하나 고를 수 있어요.' },
+  relics: { name: '고대 유물', image: 'relic-ercanis.webp', hint: '직업 무기와 함께 장착할 고대 유물을 골라 주세요.' },
+  rifts: { name: '균열 무기', image: 'rift-steelline.webp', hint: '직업 무기와 함께 장착할 균열 무기를 골라 주세요.' },
+  weapons: { name: '신화 유물', image: 'final-sea-axe.webp', hint: '신화 유물은 단독으로 장착해요.' },
+  bosses: { name: '보스 무기', image: 'boss-greymore.webp', hint: '연습할 보스 무기를 개수 제한 없이 담으세요.' },
+};
+const practiceSecondaryCatalogs = new Set(['relics', 'rifts']);
+
+function practiceItemKey(selection) {
+  return `${selection.catalog}:${selection.id}`;
+}
+
+function practiceArtwork(selection) {
+  const catalog = equipmentCatalogs[selection.catalog];
+  return catalog ? equipmentImage(selection.item, catalog) : artworkSource(selection.item);
+}
+
+function practiceLoadoutPath(primary, secondary, bosses) {
+  const query = new URLSearchParams();
+  const first = primary || bosses[0];
+  if (first) query.set('item', practiceItemKey(first));
+  if (secondary) query.set('secondary', practiceItemKey(secondary));
+  for (const boss of primary ? bosses : bosses.slice(1)) query.append('boss', practiceItemKey(boss));
+  return '#/practice' + (query.size ? '?' + query : '');
+}
+
+function practiceSlot(selection, label, slot, fallback) {
+  if (!selection) {
+    return `<div class="practice-equip-slot practice-equip-empty"><span class="practice-slot-art">${icon('sword')}</span>
+      <span><small>${label}</small><strong>${fallback}</strong></span></div>`;
+  }
+  const { item } = selection;
+  return `<div class="practice-equip-slot"><span class="practice-slot-art">
+      <img src="${escape(assetUrl(practiceArtwork(selection)))}" alt=""></span>
+    <span><small>${label}</small><strong>${catalogName(item.name, item)}</strong></span>
+    <button class="practice-remove" type="button" data-practice-remove="${escape(slot)}" aria-label="${escape(item.name)} 빼기">×</button>
+  </div>`;
 }
 
 function practicePage(query) {
-  const selection = comparisonSelection(query.get('item'));
-  const item = selection?.item;
-  const catalog = equipmentCatalogs[selection?.catalog];
-  const image = item && (catalog ? equipmentImage(item, catalog) : artworkSource(item));
-  const codexPath = item && (catalog?.route || '#/classes') + '/' + idPath(item.id);
-  document.title = (item ? `${item.name} 스킬 연습장` : '스킬 연습장') + ' | 미니베르디아';
+  const initial = comparisonSelection(query.get('item'));
+  const available = ['classes', ...guideCatalogs()];
+  const requestedSecondary = comparisonSelection(query.get('secondary'));
+  let primary = initial?.catalog === 'bosses' ? undefined : initial;
+  let secondary = primary?.catalog === 'classes' && practiceSecondaryCatalogs.has(requestedSecondary?.catalog)
+    ? requestedSecondary : undefined;
+  const bosses = new Map();
+  for (const value of [initial, ...query.getAll('boss').map(comparisonSelection)]) {
+    if (value?.catalog === 'bosses') bosses.set(practiceItemKey(value), value);
+  }
+  let catalog = initial?.catalog || 'classes';
+  if (!initial && bosses.size) catalog = 'bosses';
 
   main.innerHTML = `<section class="page practice-page">
     <header class="practice-hero">
       <div class="practice-intro">
         <h1>스킬 연습장</h1>
-        <p>직업 무기나 유물을 들고 1인칭 수련장에서 허수아비를 상대하세요.</p>
-      </div>
-      <div class="practice-selection">
-        <button type="button" class="guide-picker-trigger practice-picker" aria-haspopup="dialog"></button>
-        ${item ? `<div class="practice-selection-actions">
-          <a class="section-link" href="${appHref(codexPath)}">${escape(item.name)} 도감 보기 ${icon('right')}</a>
-          ${shareControls({ linkOnly: true })}
-        </div>` : ''}
+        <p>사용할 무기를 골라 허수아비에게 콤보를 연습하세요.</p>
       </div>
     </header>
-    <section class="practice-launch" aria-labelledby="practice-launch-title">
-      <div>
-        <h2 id="practice-launch-title">베르디아 수련장</h2>
-        <p>${item ? '이동하고 조준한 뒤 게임 조작으로 스킬을 사용하세요.' :
-          query.get('item') ? '대상을 찾을 수 없어요. 다른 직업이나 장비를 골라 주세요.' : '직업이나 장비를 선택하면 무기를 들고 입장할 수 있어요.'}</p>
+    <div class="practice-workbench">
+      <section class="practice-armory" aria-labelledby="practice-armory-title">
+        <div class="practice-armory-head">
+          <h2 id="practice-armory-title">무기 선택</h2>
+          <label class="practice-armory-search">
+            <span class="visually-hidden">현재 분류에서 무기 검색</span>
+            ${icon('search')}<input type="search" data-practice-search placeholder="무기 검색" autocomplete="off">
+          </label>
+        </div>
+        <div class="practice-armory-tabs" role="group" aria-label="무기 분류">
+          ${Object.entries(practiceCatalogs).filter(([id]) => available.includes(id)).map(([id, meta]) => `
+            <button type="button" data-practice-tab="${id}" aria-pressed="false">
+              <img src="${escape(assetUrl('/assets/' + meta.image))}" alt=""><span>${meta.name}</span>
+            </button>`).join('')}
+        </div>
+        <div class="practice-catalog-heading">
+          <p data-practice-hint></p><output data-practice-count aria-live="off"></output>
+        </div>
+        <div class="practice-armory-items" data-practice-items></div>
+      </section>
+      <div class="practice-loadout">
+        <section class="practice-equipped" aria-labelledby="practice-loadout-title">
+          <h2 id="practice-loadout-title">내 무기 구성</h2>
+          <div data-practice-primary></div>
+          <div data-practice-secondary></div>
+          <div class="practice-boss-selection">
+            <div class="practice-boss-heading">
+              <h3>보스 무기 <span data-practice-boss-count></span></h3>
+              ${available.includes('bosses') ? '<button class="practice-change-tab" type="button" data-practice-show-bosses>무기 담기</button>' : ''}
+            </div>
+            <div data-practice-bosses></div>
+          </div>
+        </section>
+        <section class="practice-loadout-commit" aria-label="수련장 입장">
+          <button type="button" class="button button-accent" data-practice-launch aria-haspopup="dialog" disabled>
+            ${icon('sword')}<span>스킬 사용</span>${icon('arrow')}
+          </button>
+          <p class="practice-launch-status" role="status"></p>
+        </section>
+        <div class="practice-loadout-links" data-practice-links hidden>
+          <a class="section-link" data-practice-codex></a>
+          ${shareControls({ linkOnly: true })}
+        </div>
       </div>
-      ${item ? `<button type="button" class="button button-accent" data-practice-launch aria-haspopup="dialog">${icon('sword')} 스킬 사용</button>` :
-        `<a class="button button-accent" href="${practicePath({ catalog: 'classes', id: '하르페' })}">${icon('sword')} 하르페로 시작</a>`}
-      <p class="practice-launch-status" role="status"></p>
-    </section>
-    ${item ? `<div class="practice-control-summary" aria-label="수련장 조작">
+    </div>
+    <div class="practice-control-summary" aria-label="수련장 조작">
       <span><kbd>W A S D</kbd> 이동</span><span><kbd>W + R</kbd> 또는 <kbd>W ×2</kbd> 달리기</span><span><kbd>Space</kbd> 점프</span>
       <span><kbd>Shift</kbd> 웅크리기</span><span><kbd>E</kbd> 인벤토리</span><span><kbd>1</kbd> <kbd>2</kbd> 장비 전환</span>
-    </div>` : ''}
+    </div>
   </section>`;
 
   const page = main.querySelector('.practice-page');
-  const picker = page.querySelector('.practice-picker');
-  updateGuidePicker(picker, item ? catalog?.label || '직업' : '연습 대상', item?.name || '직업·장비 선택', image, item);
-  picker.addEventListener('click', () => openGuidePicker({
-    selected: selection || {}, catalogs: ['classes', ...guideCatalogs()], includeClasses: true,
-    subject: '연습 대상', emptyLabel: '선택 비우기',
-    choose(next) {
-      if (goToRoute(practicePath(next))) main.querySelector('.practice-picker')?.focus({ preventScroll: true });
-    },
-  }));
-  if (!item) return;
-
-  const path = practicePath(selection);
-  bindShareControls(path.slice(1));
-  bindLibraryPage({ path, title: item.name, label: '스킬 연습장', image });
+  const armory = page.querySelector('.practice-armory');
+  const tabs = armory.querySelectorAll('[data-practice-tab]');
+  const search = page.querySelector('[data-practice-search]');
+  const hint = page.querySelector('[data-practice-hint]');
+  const count = page.querySelector('[data-practice-count]');
+  const cards = page.querySelector('[data-practice-items]');
+  const primarySlot = page.querySelector('[data-practice-primary]');
+  const secondarySlot = page.querySelector('[data-practice-secondary]');
+  const bossSlots = page.querySelector('[data-practice-bosses]');
+  const bossCount = page.querySelector('[data-practice-boss-count]');
+  const links = page.querySelector('[data-practice-links]');
+  const codex = page.querySelector('[data-practice-codex]');
   const launch = page.querySelector('[data-practice-launch]');
   const status = page.querySelector('.practice-launch-status');
-  const key = `${selection.catalog}:${item.id}`;
+  const firstItem = () => primary || bosses.values().next().value;
+  const path = () => practiceLoadoutPath(primary, secondary, [...bosses.values()]);
+  bindShareControls(() => path().slice(1));
+  const refreshBookmark = bindLibraryPage(() => {
+    const first = firstItem();
+    if (first) return { path: path(), title: first.item.name, label: '스킬 연습장', image: practiceArtwork(first) };
+  });
+  const catalogEntries = new Map(available.map(id => [id, id === 'classes' ? gameData.classes : equipmentData.get(id).weapons]));
   let closeArena;
+  let loading = false;
+
+  function drawCatalog(focusKey) {
+    for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.practiceTab === catalog));
+    const isSecondary = practiceSecondaryCatalogs.has(catalog);
+    const needsClass = isSecondary && primary?.catalog !== 'classes';
+    hint.textContent = needsClass
+      ? primary?.catalog === 'weapons' ? '신화 유물과 함께 장착할 수 없어요. 직업 무기를 먼저 골라 주세요.'
+        : '조합을 만들려면 직업 무기를 먼저 골라 주세요.'
+      : practiceCatalogs[catalog].hint;
+    const filter = normalizeCatalogQuery(search.value);
+    const matches = catalogEntries.get(catalog).filter(item => normalizeCatalogQuery(item.name).includes(filter));
+    count.textContent = `${matches.length}개`;
+    const selectedKeys = new Set([primary, secondary, ...bosses.values()].filter(Boolean).map(practiceItemKey));
+    cards.innerHTML = matches.length ? matches.map(item => {
+      const selection = { catalog, id: item.id, item };
+      const key = practiceItemKey(selection);
+      const selected = selectedKeys.has(key);
+      const tone = hexColor.test(item.nameColor) ? item.nameColor : '#dbc194';
+      return `<button type="button" class="practice-armory-card" data-practice-item="${escape(key)}"
+        aria-pressed="${selected}" style="--practice-item-tone:${tone}" ${needsClass && !selected ? 'disabled' : ''}>
+        <span class="practice-card-art"><img src="${escape(assetUrl(practiceArtwork(selection)))}" alt="" loading="lazy"></span>
+        <span class="practice-card-state" aria-hidden="true">${selected ? '✓' : '+'}</span>
+        <span class="practice-card-label">
+          <strong>${catalogName(item.name, item)}</strong>
+          <small>${escape(item.roles?.slice(0, 2).join(' · ') || practiceCatalogs[catalog].name)}</small>
+        </span>
+      </button>`;
+    }).join('') : '<p class="practice-armory-empty">검색한 무기가 없어요.</p>';
+    if (focusKey) [...cards.querySelectorAll('[data-practice-item]')]
+      .find(card => card.dataset.practiceItem === focusKey)?.focus({ preventScroll: true });
+  }
+
+  function drawLoadout({ persist = false, focusKey } = {}) {
+    const first = firstItem();
+    document.title = (first ? `${first.item.name} 스킬 연습장` : '스킬 연습장') + ' | 미니베르디아';
+    primarySlot.innerHTML = practiceSlot(primary, primary ? practiceCatalogs[primary.catalog].name : '주 무기', 'primary', '직업 무기 · 신화 유물');
+    secondarySlot.innerHTML = primary?.catalog === 'weapons' ?
+      '<p class="practice-mythic-note">신화 유물은 단독으로 장착해요.</p>' :
+      practiceSlot(secondary, secondary ? practiceCatalogs[secondary.catalog].name : '보조 무기', 'secondary',
+        primary ? '고대 유물 · 균열 무기' : '직업 무기 선택 후 추가');
+    bossCount.textContent = bosses.size ? String(bosses.size) : '';
+    bossSlots.innerHTML = bosses.size
+      ? [...bosses].map(([key, boss]) => practiceSlot(boss, '보스 무기', key)).join('')
+      : '<p>필요한 만큼 따로 담을 수 있어요.</p>';
+    links.hidden = !first;
+    if (first) {
+      codex.href = appHref((equipmentCatalogs[first.catalog]?.route || '#/classes') + '/' + idPath(first.id));
+      codex.innerHTML = `${icon('book')} ${escape(first.item.name)} 도감 보기 ${icon('right')}`;
+    }
+    launch.disabled = !first || loading;
+    if (persist) {
+      replaceRoute(path());
+      status.textContent = '';
+      links.querySelector('.share-status').textContent = '';
+      links.querySelector('.share-fallback').hidden = true;
+      refreshBookmark();
+    }
+    drawCatalog(focusKey);
+  }
+
+  search.addEventListener('input', () => drawCatalog());
+  page.addEventListener('click', event => {
+    const tab = event.target.closest('[data-practice-tab], [data-practice-show-bosses]');
+    if (tab) {
+      const next = tab.dataset.practiceTab || 'bosses';
+      if (catalog !== next) {
+        catalog = next;
+        search.value = '';
+        drawCatalog();
+      }
+      if (!armory.contains(tab)) {
+        [...tabs].find(button => button.dataset.practiceTab === catalog)?.focus({ preventScroll: true });
+        armory.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'instant' : 'smooth' });
+      }
+      return;
+    }
+    const item = event.target.closest('[data-practice-item]');
+    if (item && !item.disabled) {
+      const key = item.dataset.practiceItem;
+      const selection = comparisonSelection(key);
+      if (selection.catalog === 'bosses') {
+        if (bosses.has(key)) bosses.delete(key);
+        else bosses.set(key, selection);
+      } else if (practiceSecondaryCatalogs.has(selection.catalog)) {
+        if (primary?.catalog !== 'classes') return;
+        secondary = secondary?.id === selection.id && secondary.catalog === selection.catalog ? undefined : selection;
+      } else {
+        primary = selection;
+        if (selection.catalog === 'weapons') secondary = undefined;
+      }
+      drawLoadout({ persist: true, focusKey: key });
+      return;
+    }
+    const remove = event.target.closest('[data-practice-remove]');
+    if (remove) {
+      const slot = remove.dataset.practiceRemove;
+      if (slot === 'primary') {
+        primary = undefined;
+        secondary = undefined;
+      } else if (slot === 'secondary') {
+        secondary = undefined;
+      } else {
+        bosses.delete(slot);
+      }
+      drawLoadout({ persist: true });
+      [...tabs].find(button => button.dataset.practiceTab === catalog)?.focus({ preventScroll: true });
+    }
+  });
+  drawLoadout();
+  if (query.get('item') && !initial && !bosses.size) status.textContent = '링크의 무기를 찾을 수 없어요. 목록에서 골라 주세요.';
+
   launch.addEventListener('click', async () => {
+    if (!firstItem() || loading) return;
+    loading = true;
     launch.disabled = true;
     status.textContent = '수련장을 불러오는 중이에요.';
     try {
       const [arena, siteAudio] = await Promise.all([loadArena(), siteAudioReady]);
-      if (!page.isConnected) return;
-      const { start, loadout } = arenaLoadout(arena, key);
+      const first = firstItem();
+      if (!page.isConnected || !first) return;
+      const activeKey = practiceItemKey(first);
+      const equippedKeys = [primary, secondary].filter(Boolean).map(practiceItemKey);
+      const bossKeys = [...bosses.keys()];
+      const { start, loadout } = arenaLoadout(arena, { activeKey, equippedKeys, bossKeys });
       closeArena = arena.openTrainingArena({
         ...start, ...arena, loadout, escape, siteAudio, onClose() {
           closeArena = undefined;
@@ -2366,7 +2571,8 @@ function practicePage(query) {
       status.textContent = '3D 수련장을 열 수 없어요. 브라우저의 WebGL 지원을 확인한 뒤 다시 시도해 주세요.';
       console.error(error);
     } finally {
-      launch.disabled = false;
+      loading = false;
+      launch.disabled = !firstItem();
     }
   });
   return () => closeArena?.();

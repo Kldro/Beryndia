@@ -386,14 +386,16 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       if (!status) return;
     }
     if (status && personalStatuses.get(status.key) !== status) return;
-    const base = particle.center === 'field' ? cast.field : particle.center === 'cast' ? cast.feet
+    const fixed = particle.center === 'field';
+    const base = fixed ? cast.field : particle.center === 'cast' ? cast.feet
       : particle.center === 'target' ? dummy : cast.origin || player;
     if (!base || !(particle.duration > 0)) return;
     const duration = particle.duration / 1000;
-    const { yaw, pitch } = particle.liveAim ? player : cast;
+    const facing = fixed && Number.isFinite(base.yaw) ? base : cast;
+    const { yaw, pitch } = !fixed && particle.liveAim ? player : facing;
     const effect = { kind: 'particles', pattern: particle.pattern,
       vanillaParticle: particle.vanillaParticle, curves: particle.curves, image: particle.image, mirrored: particle.mirrored,
-      source: particle.source, follow: particle.follow, followTarget: particle.follow && particle.center === 'target',
+      source: particle.source, follow: !fixed && particle.follow, followTarget: particle.follow && particle.center === 'target',
       forward: particle.forwardOffset || 0, side: particle.sideOffset || 0, height: particle.height || 0,
       ground: particle.ground, flatAim: particle.flatAim, duration, expires: frame.now + duration, life: 1, status };
     positionEmitter(effect, base, yaw, pitch);
@@ -677,7 +679,8 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
         : cast.launchGround ?? player.groundY;
       origin.y = (groundY ?? player.groundY) + hitspec.originHeight;
     }
-    const aim = hitspec.liveAim ? player : cast;
+    const facing = center === 'field' && Number.isFinite(cast.field.yaw) ? cast.field : cast;
+    const aim = hitspec.liveAim ? player : facing;
     const yaw = aim.yaw + (hitspec.yawOffset || 0) * Math.PI / 180;
     let vector = direction(yaw, hitspec.flatAim ? 0 : aim.pitch);
     if (hitspec.groundOffset) {
@@ -691,11 +694,11 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       origin.x += Math.sin(cast.yaw) * offset;
       origin.z += Math.cos(cast.yaw) * offset;
     }
+    if (hitspec.placeField) cast.field = { ...origin, yaw, pitch: aim.pitch };
     if (hitspec.atOriginParticles?.length) {
       scheduleEmitters(hitspec.atOriginParticles, { ...cast, origin, yaw, pitch: aim.pitch });
     }
     for (const cue of hitspec.atOriginSounds || []) playCue(cue.sound, cue.volume, cue.pitch, origin);
-    if (hitspec.placeField) cast.field = { ...origin };
     if (hitspec.force) {
       applyForce(origin, hitspec.force);
       return;
@@ -998,16 +1001,18 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       sounds: override?.sounds || source.spell?.sounds || source.sounds } : source;
     const spell = slot.spell;
     const feet = { x: player.x, y: player.groundY, z: player.z };
-    const cast = { yaw: player.yaw, pitch: player.pitch, start: attackOrigin(), feet, field: spell?.field ? feet : undefined,
+    const cast = { yaw: player.yaw, pitch: player.pitch, start: attackOrigin(), feet,
+      field: spell?.field ? { ...feet, yaw: player.yaw, pitch: player.pitch } : undefined,
       connected: new Set(), mode: frame.mode, realm: frame.realm, weapon };
     const aim = direction(cast.yaw, cast.pitch);
     const groundTarget = spell?.groundTarget;
     if (groundTarget) {
-      cast.field = aimAtCourtyard(player, aim, groundTarget.range);
-      if (!cast.field) {
+      const point = aimAtCourtyard(player, aim, groundTarget.range);
+      if (!point) {
         if (!meleeUsed) onEvent({ type: 'aim-needed', name: slot.name, target: 'ground' });
         return;
       }
+      cast.field = { ...point, yaw: cast.yaw, pitch: cast.pitch };
     }
     const targetRange = spell?.destination?.range || spell?.targetRange || spell?.teleport;
     const aimed = dummy.hp > 0 && targetRange > 0 && aimAtDummy(player, dummyRadius, targetRange, aim);

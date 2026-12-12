@@ -1,7 +1,7 @@
 const number = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
 const display = value => number.format(value);
 const controlLabels = { l: '좌클릭', r: '우클릭', ss: '쉬쉬', sl: '쉬좌', sr: '쉬우' };
-const equipmentLabels = { classes: '직업 무기', rifts: '균열 무기', relics: '고대 유물', weapons: '신화 유물', bosses: '보스 무기' };
+const equipmentLabels = { classes: '직업 무기', relics: '고대 유물', rifts: '균열 무기', weapons: '신화 유물', bosses: '보스 무기' };
 const warpLabels = {
   behind: '뒤로 순간이동', front: '앞으로 순간이동', blink: '순간이동', swap: '자리 교환', realm: '공간 이동',
 };
@@ -96,18 +96,44 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
           <p data-arena-overlay-info></p>
         </section>
       </div>
-      ${inventoryEnabled ? `<section id="arena-inventory" class="arena-inventory" data-arena-inventory aria-labelledby="arena-inventory-title" hidden>
-        <header class="arena-inventory-header">
-          <div><h3 id="arena-inventory-title" tabindex="-1">수련장 인벤토리</h3><p>직업 무기와 보조 무기 한 개를 함께 장착하거나 신화 유물을 단독으로 장착할 수 있어요.</p></div>
-          <button class="arena-inventory-close" type="button" data-arena-inventory-close>닫기 <kbd>E</kbd></button>
-        </header>
-        <div class="arena-inventory-tabs" role="group" aria-label="무기 유형">
-          ${Object.entries(equipmentLabels).map(([type, label]) => `<button type="button" data-arena-inventory-tab="${type}" aria-pressed="false">${label}</button>`).join('')}
-        </div>
-        <div class="arena-inventory-info"><span data-arena-inventory-hint></span><button type="button" data-arena-unequip hidden>보조 무기 해제</button></div>
-        <div class="arena-inventory-items" data-arena-inventory-items role="group" aria-label="선택할 수 있는 무기"></div>
-      </section>` : ''}
     </div>
+    ${inventoryEnabled ? `<section id="arena-inventory" class="arena-inventory" data-arena-inventory aria-labelledby="arena-inventory-title" hidden>
+      <header class="arena-inventory-header">
+        <h3 id="arena-inventory-title" tabindex="-1">수련장 인벤토리</h3>
+        <button class="arena-inventory-close" type="button" data-arena-inventory-close>수련 복귀 <kbd aria-hidden="true">E</kbd></button>
+      </header>
+      <div class="arena-inventory-body">
+        <section class="arena-inventory-loadout" aria-label="현재 장착">
+          <div class="arena-inventory-held" data-arena-inventory-held></div>
+          <section class="arena-inventory-set" aria-labelledby="arena-inventory-equipped-title">
+            <h4 id="arena-inventory-equipped-title">장착 슬롯</h4>
+            <div class="arena-inventory-equipped" data-arena-inventory-equipped role="group" aria-label="주 무기와 보조 무기 슬롯"></div>
+            <button class="arena-inventory-action" type="button" data-arena-unequip hidden>보조 무기 해제</button>
+          </section>
+          <div class="arena-inventory-bosses">
+            <div class="arena-inventory-panel-heading"><h4>보스 무기 <span data-arena-inventory-boss-count hidden></span></h4>
+              <button class="arena-inventory-action" type="button" data-arena-open-bosses aria-label="보스 무기 추가">+ 추가</button></div>
+            <div class="arena-inventory-boss-slots" data-arena-inventory-bosses></div>
+          </div>
+        </section>
+        <section class="arena-inventory-library" aria-label="무기 목록" data-arena-inventory-library>
+          <div class="arena-inventory-panel-heading">
+            <h4>무기 보관함</h4>
+            <label class="arena-inventory-search"><span class="visually-hidden">현재 유형에서 무기 검색</span>
+              <input type="search" data-arena-inventory-search placeholder="무기 검색" autocomplete="off"></label>
+          </div>
+          <div class="arena-inventory-tabs" role="group" aria-label="무기 유형">
+            ${Object.entries(equipmentLabels).map(([type, label]) => `<button type="button" data-arena-inventory-tab="${type}" aria-pressed="false">${label}</button>`).join('')}
+          </div>
+          <p class="arena-inventory-info" data-arena-inventory-hint aria-live="polite"></p>
+          <div class="arena-inventory-items" data-arena-inventory-items role="group" aria-label="선택할 수 있는 무기"></div>
+        </section>
+      </div>
+      <footer class="arena-inventory-quick">
+        <h4 id="arena-inventory-quick-title">빠른 무기 선택</h4>
+        <div class="arena-inventory-quick-slots" data-arena-inventory-quick role="group" aria-labelledby="arena-inventory-quick-title"></div>
+      </footer>
+    </section>` : ''}
     ${inventoryEnabled ? '<div class="arena-hotbar" data-arena-hotbar role="group" aria-label="빠른 무기 선택"></div>' : ''}
     <div class="arena-skill-strip" aria-label="스킬 쿨타임" data-arena-skill-strip></div>
     <p class="arena-basis">3블록 안에서는 좌클릭 한 번으로 스킬과 평타가 각각 적중해요. 평타 피해는 1이며 낙하 크리티컬은 즉시 적중해요. 10틱 피격 보호는 같은 종류의 공격에만 적용돼요.</p>
@@ -119,8 +145,14 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
   const inventoryToggle = dialog.querySelector('[data-arena-inventory-toggle]');
   const inventoryTitle = dialog.querySelector('#arena-inventory-title');
   const inventoryItems = dialog.querySelector('[data-arena-inventory-items]');
+  const inventorySearch = dialog.querySelector('[data-arena-inventory-search]');
   const inventoryTabs = dialog.querySelectorAll('[data-arena-inventory-tab]');
   const inventoryHint = dialog.querySelector('[data-arena-inventory-hint]');
+  const inventoryHeld = dialog.querySelector('[data-arena-inventory-held]');
+  const inventoryEquipped = dialog.querySelector('[data-arena-inventory-equipped]');
+  const inventoryBosses = dialog.querySelector('[data-arena-inventory-bosses]');
+  const inventoryBossCount = dialog.querySelector('[data-arena-inventory-boss-count]');
+  const inventoryQuickSlots = dialog.querySelector('[data-arena-inventory-quick]');
   const unequip = dialog.querySelector('[data-arena-unequip]');
   const hotbar = dialog.querySelector('[data-arena-hotbar]');
   const skillStrip = dialog.querySelector('[data-arena-skill-strip]');
@@ -177,15 +209,16 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
   const audio = createArenaAudio();
   const movementSounds = ['arena.melee.normal', 'arena.melee.critical', 'arena.melee.blocked', ...Object.values(arenaMovementSounds)];
   function preloadSlots() {
-    const skillSounds = activeSlots.flatMap(({ sounds, spell }) => [
-      ...(sounds || []),
-      ...(spell?.sounds || []),
-      ...(spell?.combo || []).flatMap(stage => stage.sounds || []),
-      ...[spell?.buffed].flat().flatMap(stage => [
-        ...(stage?.sounds || []), ...(stage?.combo || []).flatMap(step => step.sounds || []),
-      ]),
-      ...(spell?.healMode?.sounds || []),
-    ].map(cue => cue.sound));
+    const skillSounds = activeSlots.flatMap(({ sounds, spell }) => {
+      const buffedStages = [spell?.buffed].flat().filter(Boolean);
+      const stages = [spell, spell?.healMode, ...(spell?.combo || []), ...Object.values(spell?.nightmareStages || {}),
+        ...buffedStages, ...buffedStages.flatMap(stage => stage.combo || [])].filter(Boolean);
+      const cues = stages.flatMap(stage => [
+        ...(stage.sounds || []),
+        ...[...(stage.hits || []), ...(stage.onLandingHits || [])].flatMap(hit => hit.atOriginSounds || []),
+      ]);
+      return [...(sounds || []), ...cues].map(cue => cue.sound);
+    });
     audio.preload([...movementSounds, ...skillSounds]);
   }
   let currentAssets;
@@ -229,6 +262,10 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     return item?.image ? `<img src="${escape(item.image)}" alt="" decoding="async">` : '<span class="arena-item-placeholder" aria-hidden="true">+</span>';
   }
 
+  function itemAccent(item) {
+    return /^#[\da-f]{6}$/i.test(item?.color) ? `style="--arena-item-accent: ${item.color}"` : '';
+  }
+
   function showHotbar() {
     const keys = [equippedKeys[0], equippedKeys[1], ...bossKeys];
     hotbar.innerHTML = keys.map((key, index) => {
@@ -243,21 +280,85 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     }).join('');
   }
 
-  function showEquipment(focusKey) {
+  function inventorySlot(key, slot, label, emptyLabel, locked = false) {
+    const item = equipment.get(key);
+    const active = Boolean(item && item.key === held.key);
+    return `<button class="arena-inventory-slot" type="button" data-arena-inventory-slot="${slot}" aria-pressed="${active}"
+      ${item ? 'data-equipped' : ''} ${locked ? 'disabled' : ''} ${itemAccent(item)}>
+      <span class="arena-inventory-slot-art">${locked ? '<span aria-hidden="true">—</span>' : itemImage(item)}</span>
+      <span class="arena-inventory-slot-copy"><small>${slot <= 9 ? `<kbd aria-hidden="true">${slot}</kbd>` : ''}${label}</small>
+      <strong>${escape(item?.name || emptyLabel)}</strong></span>
+    </button>`;
+  }
+
+  function showInventoryQuickSlots() {
+    const keys = [equippedKeys[0], equippedKeys[1], ...bossKeys];
+    const mythic = equipment.get(keys[0])?.catalog === 'weapons';
+    inventoryQuickSlots.innerHTML = Array.from({ length: 9 }, (_, index) => {
+      const slot = index + 1;
+      const item = equipment.get(keys[index]);
+      const locked = index === 1 && mythic;
+      const label = item?.name || (locked ? '신화 유물 단독 장착' : ['주 무기 선택', '보조 무기 선택'][index] || '보스 무기 추가');
+      return `<button type="button" data-arena-inventory-quick-slot="${slot}" aria-pressed="${item?.key === held.key}"
+        aria-label="${slot}번 슬롯 · ${escape(label)}" title="${escape(label)}" ${item ? 'data-equipped' : ''} ${locked ? 'disabled' : ''} ${itemAccent(item)}>
+        <kbd aria-hidden="true">${slot}</kbd>${locked ? '<span class="arena-item-placeholder" aria-hidden="true">—</span>' : itemImage(item)}
+      </button>`;
+    }).join('');
+  }
+
+  function showInventoryLoadout() {
+    inventoryHeld.innerHTML = `<div class="arena-inventory-held-art" ${itemAccent(held)}>${itemImage(held)}</div>
+      <div><span>손에 든 무기</span><strong>${escape(held.name)}</strong><small>${equipmentLabels[held.catalog]}</small></div>`;
+    const solo = equipment.get(equippedKeys[0])?.catalog === 'weapons';
+    inventoryEquipped.innerHTML = [
+      inventorySlot(equippedKeys[0], 1, '주 무기', '무기 선택'),
+      inventorySlot(equippedKeys[1], 2, '보조 무기', solo ? '신화 유물 단독 장착' : '무기 선택', solo),
+    ].join('');
+    inventoryBosses.innerHTML = [...bossKeys].map((key, index) => {
+      const item = equipment.get(key);
+      const removable = held.key !== key || equippedKeys.length > 0 || bossKeys.size > 1;
+      return `<div class="arena-inventory-boss-slot">${inventorySlot(key, index + 3, '보스 무기')}
+        <button type="button" class="arena-inventory-remove" data-arena-remove-boss="${escape(key)}"
+          aria-label="${escape(item.name)} 해제" title="${escape(item.name)} 해제" ${removable ? '' : 'disabled'}>×</button></div>`;
+    }).join('') || '<p class="arena-inventory-boss-empty">담은 보스 무기가 없어요.</p>';
+    inventoryBossCount.hidden = bossKeys.size === 0;
+    inventoryBossCount.textContent = bossKeys.size;
+    unequip.hidden = !equippedKeys[1];
+    showInventoryQuickSlots();
+  }
+
+  function showEquipment(focusKey, resetScroll = false) {
     for (const button of inventoryTabs) button.setAttribute('aria-pressed', String(button.dataset.arenaInventoryTab === inventoryCategory));
     const classHeld = equippedKeys.some(key => equipment.get(key)?.catalog === 'classes');
     const accessory = inventoryCategory === 'rifts' || inventoryCategory === 'relics';
     const blocked = accessory && !classHeld;
-    setText(inventoryHint, blocked ? '보조 무기를 장착하려면 직업 무기를 먼저 선택하세요.' :
-      inventoryCategory === 'bosses' ? '보스 무기는 현재 장착과 별도로 고를 수 있어요.' : '선택한 무기를 손에 들어요.');
-    unequip.hidden = !equippedKeys[1];
-    inventoryItems.innerHTML = [...equipment.values()].filter(item => item.catalog === inventoryCategory).map(item => {
+    const hints = {
+      classes: '직업 무기는 균열 무기 또는 고대 유물 한 개와 함께 장착할 수 있어요.',
+      rifts: '보조 슬롯에 균열 무기를 장착해요.',
+      relics: '보조 슬롯에 고대 유물을 장착해요.',
+      weapons: '신화 유물은 주 무기 슬롯에 단독으로 장착해요.',
+      bosses: '보스 무기는 주·보조 슬롯과 별도로 여러 개 장착할 수 있어요.',
+    };
+    setText(inventoryHint, blocked ? '보조 무기를 장착하려면 직업 무기를 먼저 선택하세요.' : hints[inventoryCategory]);
+    showInventoryLoadout();
+    showInventoryItems(blocked, focusKey, resetScroll);
+  }
+
+  function showInventoryItems(blocked, focusKey, resetScroll = false) {
+    const scrollTop = inventoryItems.scrollTop;
+    const query = inventorySearch.value.trim().normalize('NFC').toLocaleLowerCase('ko');
+    inventoryItems.innerHTML = [...equipment.values()].filter(item => item.catalog === inventoryCategory &&
+      (!query || item.name.normalize('NFC').toLocaleLowerCase('ko').includes(query))).map(item => {
       const active = item.key === held.key;
       const equipped = equippedKeys.includes(item.key) || bossKeys.has(item.key);
-      return `<button type="button" data-arena-item="${escape(item.key)}" aria-pressed="${active}" ${blocked && !equipped ? 'disabled' : ''}>
-        ${itemImage(item)}<span><strong>${escape(item.name)}</strong>${active || equipped ? `<small>${active ? '손에 듦' : '장착 중'}</small>` : ''}</span>
+      return `<button type="button" data-arena-item="${escape(item.key)}" aria-pressed="${active}" ${equipped ? 'data-equipped' : ''}
+        ${blocked && !equipped ? 'disabled' : ''} ${itemAccent(item)}>
+        <span class="arena-inventory-item-art">${itemImage(item)}</span>
+        <span class="arena-inventory-item-copy"><strong>${escape(item.name)}</strong>
+          ${equipped ? `<small>${active ? '손에 듦' : '장착 중'}</small>` : ''}</span>
       </button>`;
-    }).join('');
+    }).join('') || `<p class="arena-inventory-empty" role="status">${query ? '검색한 무기가 없어요.' : '이 유형에서 선택할 수 있는 무기가 없어요.'}</p>`;
+    inventoryItems.scrollTop = resetScroll ? 0 : scrollTop;
     if (focusKey) [...inventoryItems.children].find(button => button.dataset.arenaItem === focusKey)?.focus({ preventScroll: true });
   }
 
@@ -306,17 +407,36 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     }
   }
 
-  function showInventory(category = held.catalog) {
-    if (inventoryOpen) return;
-    inventoryCategory = category || 'classes';
+  function setInventoryCategory(category, focusTab = false) {
+    const changed = inventoryCategory !== category;
+    inventoryCategory = category;
+    if (changed) {
+      inventorySearch.value = '';
+      showEquipment(undefined, true);
+    }
+    if (focusTab) {
+      const tab = [...inventoryTabs].find(button => button.dataset.arenaInventoryTab === category);
+      tab.focus({ preventScroll: true });
+      tab.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  function showInventory(category = held.catalog || 'classes') {
+    if (inventoryOpen) {
+      setInventoryCategory(category, true);
+      return;
+    }
+    inventoryCategory = category;
+    inventorySearch.value = '';
     resumeAfterInventory = active;
     inventoryOpen = true;
     controls.pause('inventory');
     canvas.inert = true;
     overlay.hidden = true;
+    dialog.dataset.inventoryOpen = '';
     inventory.hidden = false;
     inventoryToggle.setAttribute('aria-expanded', 'true');
-    showEquipment();
+    showEquipment(undefined, true);
     inventoryTitle.focus({ preventScroll: true });
   }
 
@@ -324,11 +444,15 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     const resume = resumeAfterInventory;
     resumeAfterInventory = inventoryOpen = false;
     inventory.hidden = true;
+    delete dialog.dataset.inventoryOpen;
     canvas.inert = false;
     overlay.hidden = active;
     inventoryToggle.setAttribute('aria-expanded', 'false');
     if (resume) controls.start();
-    else inventoryToggle.focus({ preventScroll: true });
+    else {
+      renderer.draw(world.frame);
+      inventoryToggle.focus({ preventScroll: true });
+    }
   }
 
   function toggleInventory() {
@@ -602,14 +726,35 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
   canvas.addEventListener('pointerdown', () => { if (soundEnabled) void audio.unlock(); }, { signal });
   reset.addEventListener('click', resetWorld, { signal });
   inventoryToggle?.addEventListener('click', toggleInventory, { signal });
+  inventorySearch?.addEventListener('input', () => {
+    const accessory = inventoryCategory === 'rifts' || inventoryCategory === 'relics';
+    const blocked = accessory && equipment.get(equippedKeys[0])?.catalog !== 'classes';
+    showInventoryItems(blocked, undefined, true);
+  }, { signal });
   inventory?.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button || button.disabled) return;
     if (button.hasAttribute('data-arena-inventory-close')) hideInventory();
-    else if (button.dataset.arenaInventoryTab) {
-      inventoryCategory = button.dataset.arenaInventoryTab;
-      showEquipment();
+    else if (button.dataset.arenaInventoryTab) setInventoryCategory(button.dataset.arenaInventoryTab);
+    else if (button.hasAttribute('data-arena-open-bosses')) setInventoryCategory('bosses', true);
+    else if (button.dataset.arenaInventorySlot || button.dataset.arenaInventoryQuickSlot) {
+      const slot = Number(button.dataset.arenaInventorySlot || button.dataset.arenaInventoryQuickSlot);
+      if (slot > 2 && slot > bossKeys.size + 2) setInventoryCategory('bosses', true);
+      else selectSlot(slot);
+      if (!button.isConnected) {
+        const attribute = button.dataset.arenaInventoryQuickSlot ? 'data-arena-inventory-quick-slot' : 'data-arena-inventory-slot';
+        inventory.querySelector(`[${attribute}="${slot}"]`)?.focus({ preventScroll: true });
+      }
     } else if (button.dataset.arenaItem) equipItem(button.dataset.arenaItem);
+    else if (button.dataset.arenaRemoveBoss) {
+      const key = button.dataset.arenaRemoveBoss;
+      const fallbackKey = equippedKeys[0] || [...bossKeys].find(bossKey => bossKey !== key);
+      if (held.key === key && !holdItem(fallbackKey)) return;
+      bossKeys.delete(key);
+      showHotbar();
+      showEquipment();
+      inventory.querySelector('[data-arena-open-bosses]').focus({ preventScroll: true });
+    }
     else if (button === unequip && equippedKeys.length > 1) {
       const [primary, secondary] = equippedKeys;
       if (held.key === secondary && !holdItem(primary)) return;

@@ -441,6 +441,55 @@ test('a deployed field keeps its damage centered where it was placed', () => {
   assert.equal(world.frame.totalDamage, 50);
 });
 
+test('Brionac plants his spear after the windup and stuns on five stationary pulses', () => {
+  const strikeTimes = [];
+  const world = classWorld('브류나크', event => {
+    if (event.type === 'hit') strikeTimes.push(world.frame.now);
+  });
+  const { player, dummy } = world.frame;
+  world.use('sr');
+  world.advance(.49, idle);
+  assert.equal(world.frame.totalDamage, 0);
+  player.x = 2;
+  world.advance(.01, { ...idle, yaw: .6 });
+  const emitter = world.frame.effects.find(effect => effect.kind === 'particles' && effect.duration > 5);
+  assert.ok(emitter);
+  const anchor = { x: emitter.x, z: emitter.z, yaw: emitter.yaw };
+  assert.equal(anchor.x, player.x);
+  assert.equal(dummy.stunned, true);
+
+  player.x = 16;
+  world.advance(.51, idle);
+  assert.equal(dummy.stunned, false);
+  world.advance(.34, idle);
+  assert.equal(dummy.stunned, true);
+  world.advance(3, idle);
+  assert.deepEqual(strikeTimes.map(time => Number(time.toFixed(2))), [.5, 1.35, 2.35, 3.35, 4.35]);
+  assert.deepEqual({ x: emitter.x, z: emitter.z, yaw: emitter.yaw }, anchor);
+  assert.equal(world.frame.totalDamage, 50000);
+});
+
+test('Brionac deals slam damage and a 1.5-second stun when the leap hits the ground', () => {
+  const world = classWorld('브류나크');
+  const { player, dummy } = world.frame;
+  dummy.x = -30;
+  world.use('sl');
+  world.advance(2.21, idle);
+  assert.ok(player.groundY > 1);
+  Object.assign(dummy, { x: player.x + 1, z: player.z + 1 });
+  world.advance(.07, idle);
+  assert.equal(world.frame.totalDamage, 0);
+  assert.equal(dummy.stunned, false);
+  world.advance(.04, idle);
+  assert.equal(player.groundY, 0);
+  assert.equal(world.frame.totalDamage, 2000);
+  assert.equal(dummy.stunned, true);
+  world.advance(1.45, idle);
+  assert.equal(dummy.stunned, true);
+  world.advance(.05, idle);
+  assert.equal(dummy.stunned, false);
+});
+
 test('David spreads three piercing shots and waits two ticks before a forward shot after backstep', () => {
   const world = classWorld('데비드');
   const shots = () => world.frame.effects.filter(effect => effect.kind === 'projectile');

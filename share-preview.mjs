@@ -202,16 +202,32 @@ function comparisonMetadata(query) {
 }
 
 function practiceMetadata(query) {
-  const value = query.get('item');
-  if (!value) return listMetadata('practice', canonicalUrl('practice'));
-
-  const selection = catalogSelection(value);
-  if (!selection) return;
+  const initial = catalogSelection(query.get('item') || '');
+  const bosses = new Map();
+  for (const entry of [initial, ...query.getAll('boss').map(catalogSelection)]) {
+    if (entry?.section === 'bosses') bosses.set(entry.item.id, entry);
+  }
+  const selection = initial || bosses.values().next().value;
+  if (!selection) return listMetadata('practice', canonicalUrl('practice'));
   const { item, section } = selection;
+  const secondary = section === 'classes' ? catalogSelection(query.get('secondary') || '') : undefined;
+  const params = new URLSearchParams({ item: `${section}:${item.id}` });
+  const names = [item.name];
+  if (secondary && ['relics', 'rifts'].includes(secondary.section)) {
+    params.set('secondary', `${secondary.section}:${secondary.item.id}`);
+    names.push(secondary.item.name);
+  }
+  if (section === 'bosses') bosses.delete(item.id);
+  for (const boss of bosses.values()) {
+    params.append('boss', `bosses:${boss.item.id}`);
+    names.push(boss.item.name);
+  }
+  const titleNames = names.slice(0, 2).join(' + ') + (names.length > 2 ? ` 외 ${names.length - 2}개` : '');
   return {
-    title: `${item.name} 스킬 연습장 | ${siteName}`,
-    description: `1인칭 수련장에서 ${item.name} 스킬을 사용해 보세요.`,
-    url: canonicalUrl('practice', undefined, new URLSearchParams({ item: `${section}:${item.id}` })),
+    title: `${titleNames} 스킬 연습장 | ${siteName}`,
+    description: names.length > 1 ? `1인칭 수련장에서 ${titleNames} 스킬과 무기 전환을 연습하세요.`
+      : `1인칭 수련장에서 ${item.name} 스킬을 연습하세요.`,
+    url: canonicalUrl('practice', undefined, params),
     ...itemArt(selection),
   };
 }
