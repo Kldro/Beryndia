@@ -206,15 +206,28 @@ test('Origin shift-left places ten separate arrows on the ground before spawning
   assert.deepEqual([sword.x, sword.y, sword.z], [world.frame.player.x, 0, world.frame.player.z]);
 });
 
-test('spell charges pass through the dummy while walking still stops at its body', () => {
+test('walking and spell charges pass through the dummy without a change in speed', () => {
   const world = trainingWorld([], [], { dash: 8 });
   world.use('l');
   world.advance(.22, idle);
   assert.ok(world.frame.player.z > world.frame.dummy.z);
   assert.equal(world.frame.dummy.z, 3.1);
-  world.reset();
-  world.advance(2, { ...idle, forward: 1 });
-  assert.ok(world.frame.dummy.z - world.frame.player.z >= .67);
+
+  const training = createArenaWorld([]);
+  const empty = createArenaWorld([]);
+  empty.frame.dummy.visible = false;
+  const walking = { ...idle, forward: 1 };
+  for (let step = 0; step < 145; step++) {
+    training.advance(.01, walking);
+    empty.advance(.01, walking);
+    assert.equal(training.frame.player.z, empty.frame.player.z);
+    assert.equal(training.frame.player.horizontalSpeed, empty.frame.player.horizontalSpeed);
+  }
+  assert.ok(training.frame.player.z > training.frame.dummy.z + 1);
+  training.look(Math.PI, 0);
+  training.use('l');
+  training.advance(.06, idle);
+  assert.equal(training.frame.totalDamage, 1);
 });
 
 test('spell movement retains Minecraft drag after the cast and travels farther while jumping', () => {
@@ -626,7 +639,7 @@ test('Naeling charge consumes once and the regular three-stage attack resumes', 
   const patterns = () => world.frame.effects.map(effect => effect.pattern);
   world.use('l');
   world.advance(.01, idle);
-  assert.ok(patterns().includes('naeling-thrust'));
+  assert.ok(patterns().includes('naeling-cut-right'));
   world.use('r');
   world.advance(.01, idle);
   assert.ok(patterns().includes('naeling-ready'));
@@ -638,11 +651,11 @@ test('Naeling charge consumes once and the regular three-stage attack resumes', 
   world.advance(.55, idle);
   world.use('l');
   world.advance(.01, idle);
-  assert.ok(patterns().includes('naeling-cut-right'));
+  assert.ok(patterns().includes('naeling-cut-left'));
   world.advance(.7, idle);
   world.use('l');
   world.advance(.01, idle);
-  assert.ok(patterns().includes('naeling-cut-left'));
+  assert.ok(patterns().includes('naeling-thrust'));
 });
 
 test('Draphanon bleed adds two spaced hits only after the first connected attack', () => {
@@ -978,17 +991,24 @@ test('Ceris endpoint acquires a lateral target beyond three blocks, but a solid 
   assert.equal(world.frame.totalDamage, 0);
 });
 
-test('Naeling moves on the third regular left-click stage only', () => {
+test('Naeling uses two stationary cuts and dashes with the piercing third strike', () => {
   const world = classWorld('네일링');
   const start = world.frame.player.z;
-  for (let index = 0; index < 2; index++) {
+  world.frame.dummy.z = 8;
+  for (const pattern of ['naeling-cut-right', 'naeling-cut-left']) {
     world.use('l');
-    world.advance(.71, idle);
+    world.advance(.01, idle);
+    assert.ok(world.frame.effects.some(effect => effect.pattern === pattern));
+    world.advance(.7, idle);
     assert.equal(world.frame.player.z, start);
+    assert.equal(world.frame.totalDamage, 0);
   }
   world.use('l');
   world.advance(.1, idle);
+  assert.ok(world.frame.effects.some(effect => effect.pattern === 'naeling-thrust'));
   assert.ok(world.frame.player.z > start + .2);
+  world.advance(.5, idle);
+  assert.ok(world.frame.totalDamage > 0);
 });
 
 test('Sephir weapon contact pulls without dragging a stationary player', () => {

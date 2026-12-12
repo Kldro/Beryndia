@@ -725,12 +725,13 @@ const vertexShader = `
   attribute vec4 aColor;
   uniform mat4 uMatrix;
   uniform vec4 uTint;
+  uniform float uOpacity;
   varying vec4 vColor;
   varying float vDepth;
   varying vec3 vSurface;
   void main() {
     gl_Position = uMatrix * vec4(aPosition, 1.0);
-    vColor = vec4(mix(aColor.rgb, uTint.rgb, uTint.a), aColor.a);
+    vColor = vec4(mix(aColor.rgb, uTint.rgb, uTint.a), aColor.a * uOpacity);
     vDepth = gl_Position.w;
     vSurface = aPosition;
   }
@@ -1837,10 +1838,6 @@ function camera(player) {
   };
 }
 
-function usableAim(point) {
-  return Number.isFinite(point?.x) && Number.isFinite(point.y) && Number.isFinite(point.z);
-}
-
 function sightCamera(x, y, z, focus) {
   const dx = focus.x - x;
   const dy = focus.y - y;
@@ -1848,24 +1845,14 @@ function sightCamera(x, y, z, focus) {
   return camera({ x, y, z, yaw: Math.atan2(dx, dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) });
 }
 
-function cameraObstacle(player, offset, dummy) {
-  if (dummy.visible === false) return 1;
-  const length = Math.hypot(offset.x, offset.z);
-  const along = clamp(((dummy.x - player.x) * offset.x + (dummy.z - player.z) * offset.z) / (length * length), 0, 1);
-  const separation = Math.hypot(player.x + offset.x * along - dummy.x, player.z + offset.z * along - dummy.z);
-  const elevation = player.y + offset.y * along - dummy.y;
-  const smooth = value => {
-    const t = clamp(value, 0, 1);
-    return t * t * (3 - 2 * t);
-  };
-  // A soft margin starts retracting before the boom crosses the dummy's silhouette.
-  const influence = (1 - smooth((separation - .61) / .49)) *
-    (1 - smooth((elevation - 1.90) / .52)) * smooth(along * 16);
-  const distance = Math.sqrt(Math.max(0, .72 * .72 - separation * separation)) / length;
-  return 1 - (1 - Math.max(0, along - distance - .042)) * influence;
+function dummyOpacity(dummy, viewpoint) {
+  const heightGap = Math.max(dummy.y - viewpoint.y, viewpoint.y - dummy.y - 1.8, 0);
+  const separation = Math.hypot(viewpoint.x - dummy.x, viewpoint.z - dummy.z, heightGap);
+  const fraction = clamp((separation - .42) / .64, 0, 1);
+  return fraction * fraction * (3 - 2 * fraction);
 }
 
-function chaseOffset(player, dummy, nightmare) {
+function chaseOffset(player, nightmare) {
   const yaw = player.yaw || 0;
   const sin = Math.sin(yaw);
   const cos = Math.cos(yaw);
@@ -1882,27 +1869,26 @@ function chaseOffset(player, dummy, nightmare) {
     limit(player.x, offset.x, nightmare ? -20.55 : -11.15, nightmare ? 20.55 : 11.15),
     limit(player.z, offset.z, nightmare ? -11.55 : -5.68, nightmare ? 32.55 : 21.22),
     limit(player.y, offset.y, .52, Infinity),
-    cameraObstacle(player, offset, dummy),
   ), 0, 1);
   return { ...offset, clearance };
 }
 
-function chaseView(player, dummy, offset, length, aimPoint) {
+function chaseView(player, dummy, eye) {
   const pitch = player.pitch || 0;
   const yaw = player.yaw || 0;
   const horizontal = Math.cos(pitch);
   const forward = [Math.sin(yaw) * horizontal, Math.sin(pitch), Math.cos(yaw) * horizontal];
-  const distance = clamp(
+  const distance = dummy.visible === false ? 6 : clamp(
     (dummy.x - player.x) * forward[0] + (dummy.y + 1.04 - player.y) * forward[1] + (dummy.z - player.z) * forward[2],
     2.7, 16,
   );
-  // Looking at the attack ray where the dummy stands keeps the centered sight usable from the shoulder.
-  const focus = usableAim(aimPoint) ? aimPoint : {
+  // Focus on the attack ray at the dummy's depth without switching on contact.
+  const focus = {
     x: player.x + forward[0] * distance,
     y: player.y + forward[1] * distance,
     z: player.z + forward[2] * distance,
   };
-  return sightCamera(player.x + offset.x * length, player.y + offset.y * length, player.z + offset.z * length, focus);
+  return sightCamera(eye.x, eye.y, eye.z, focus);
 }
 
 const weaponMoves = {
@@ -1975,6 +1961,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
   const color = gl.getAttribLocation(world, 'aColor');
   const matrix = gl.getUniformLocation(world, 'uMatrix');
   const tintUniform = gl.getUniformLocation(world, 'uTint');
+  const opacityUniform = gl.getUniformLocation(world, 'uOpacity');
   const terrainUniform = gl.getUniformLocation(world, 'uTerrain');
   const fog = gl.getUniformLocation(world, 'uFogRange');
   const fogColor = gl.getUniformLocation(world, 'uFogColor');
@@ -2153,7 +2140,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     gl.depthMask(true);
   }
 
-  function drawMesh(mesh, transformMatrix, overlay = clearTint, count = mesh.count) {
+  function drawMesh(mesh, transformMatrix, overlay = clearTint, count = mesh.count, opacity = 1) {
     const terrainSurface = mesh === terrain;
     if (terrainSurface) gl.uniform1f(terrainUniform, 1);
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
@@ -2163,6 +2150,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     gl.vertexAttribPointer(color, 4, gl.FLOAT, false, 28, 12);
     gl.uniformMatrix4fv(matrix, false, transformMatrix);
     gl.uniform4fv(tintUniform, overlay);
+    gl.uniform1f(opacityUniform, opacity);
     gl.drawArrays(gl.TRIANGLES, 0, count);
     if (terrainSurface) gl.uniform1f(terrainUniform, 0);
   }
@@ -2259,7 +2247,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     gl.disableVertexAttribArray(particleDiameter);
   }
 
-  function drawSceneEffects(frame, worldCamera, gentle, showFighter) {
+  function drawSceneEffects(frame, worldCamera, gentle, showFighter, targetOpacity) {
     for (const pool of pools.values()) pool.count = 0;
     particleCount = 0;
     const { dummy, effects = [] } = frame;
@@ -2270,11 +2258,11 @@ export function createArenaRenderer(canvas, weapon, accent) {
       style: 'halo', x: dummy.x, y: dummy.y + .027, z: dummy.z, yaw: 0,
       radius: .42 + (1 - strength) * .49, life: strength, color: hit,
     }, gentle)) queued++;
-    if (dummy.visible !== false && dummy.stunned) {
+    if (targetOpacity > 0 && dummy.stunned) {
       for (let i = 0; i < 12; i++) {
         const angle = (gentle ? 0 : frame.now * 3) + i / 12 * TAU;
         queueParticle(dummy.x + Math.cos(angle) * .36, dummy.y + 1.98 + .05 * (i % 2),
-          dummy.z + Math.sin(angle) * .36, dummy.suspended ? '#bd97f0' : '#fff2a6', .94, .093);
+          dummy.z + Math.sin(angle) * .36, dummy.suspended ? '#bd97f0' : '#fff2a6', .94 * targetOpacity, .093);
       }
     }
     if (frame.mode === 'healing' && queueEffect({
@@ -2371,7 +2359,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
   function cameraPose(frame, delta, gentle) {
     const third = frame.view === 'third';
     if (!third && !chaseLength) return { showFighter: false, weaponShift: 0 };
-    const offset = chaseOffset(frame.player, frame.dummy, frame.realm === 'nightmare');
+    const offset = chaseOffset(frame.player, frame.realm === 'nightmare');
     const goal = third ? offset.clearance : 0;
     if (gentle || frame.instantView) {
       chaseLength = goal;
@@ -2433,6 +2421,19 @@ export function createArenaRenderer(canvas, weapon, accent) {
     }
   }
 
+  function drawDummy(frame, worldCamera, gentle, opacity = 1) {
+    const { dummy } = frame;
+    const yaw = dummy.yaw || 0;
+    const recoil = clamp(dummy.hit || 0, 0, 1);
+    const wave = !gentle && recoil ? Math.sin((frame.now || 0) * 19) : 0;
+    const lean = recoil * .045 * wave;
+    const pitch = gentle ? 0 : recoil * .065;
+    const pose = yaw ? multiply(worldPose(dummy.x, dummy.y, dummy.z, yaw), transform(0, 0, recoil * .035, lean, pitch)) :
+      transform(dummy.x, dummy.y, dummy.z + recoil * .035, lean, pitch);
+    hitTint[3] = recoil * (gentle ? .23 : .48);
+    drawMesh(dummyMesh, multiply(worldCamera, pose), frame.mode === 'healing' ? allyTint : hitTint, dummyMesh.count, opacity);
+  }
+
   function draw(frame) {
     latestFrame = frame;
     if (disposed || gl.isContextLost() || !resize()) return;
@@ -2450,8 +2451,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     if (!swing && !dummy.hit && !effects?.length && (!nightmare || gentle)) {
       const pose = [player.x, player.y, player.z, player.yaw, player.pitch, dummy.x, dummy.y, dummy.z, chaseLength, step, dip,
         nightmare, frame.mode, dummy.yaw, dummy.visible, dummy.stunned, dummy.suspended,
-        player.groundY, player.crouch, plungePose, sprintFov, swayX, swayY, midairHand, landing, shot.weaponShift,
-        frame.aimPoint?.x, frame.aimPoint?.y, frame.aimPoint?.z];
+        player.groundY, player.crouch, plungePose, sprintFov, swayX, swayY, midairHand, landing, shot.weaponShift];
       if (restingPose && pose.every((value, index) => value === restingPose[index])) {
         lastDraw = 0;
         return;
@@ -2464,34 +2464,27 @@ export function createArenaRenderer(canvas, weapon, accent) {
     const cameraScale = FOV_SCALE / (1 + sprintFov * .125);
     projection[0] = cameraScale / aspect;
     projection[5] = cameraScale;
-    let cameraBasis;
-    if (chaseLength) {
-      cameraBasis = chaseView(player, dummy, shot.offset, chaseLength, frame.aimPoint);
-    } else if (usableAim(frame.aimPoint) && (step || dip || landing)) {
-      const lateral = step * .022;
-      cameraBasis = sightCamera(player.x + Math.cos(player.yaw) * lateral, player.y + dip * .029 - landing * .041,
-        player.z - Math.sin(player.yaw) * lateral, frame.aimPoint);
-    } else {
-      cameraBasis = camera(player);
-    }
+    const lateral = step * .022;
+    const eye = chaseLength ? {
+      x: player.x + shot.offset.x * chaseLength,
+      y: player.y + shot.offset.y * chaseLength,
+      z: player.z + shot.offset.z * chaseLength,
+    } : {
+      ...player,
+      x: player.x + Math.cos(player.yaw || 0) * lateral,
+      y: player.y + dip * .029 - landing * .041,
+      z: player.z - Math.sin(player.yaw || 0) * lateral,
+    };
+    const cameraBasis = chaseLength ? chaseView(player, dummy, eye) : camera(eye);
+    const targetOpacity = dummy.visible === false ? 0 : Math.min(dummyOpacity(dummy, eye), shot.showFighter ? dummyOpacity(dummy, player) : 1);
     const worldCamera = multiply(projection, cameraBasis.matrix);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     beginWorld(nightmare);
     const ground = nightmare ? (nightmareTerrain ||= meshBuffer(gl, nightmareMesh ||= new Float32Array(nightmareGround()))) : terrain;
     drawMesh(ground, worldCamera);
 
-    if (dummy.visible !== false) {
-      const yaw = dummy.yaw || 0;
-      const recoil = clamp(dummy.hit || 0, 0, 1);
-      const wave = !gentle && recoil ? Math.sin((frame.now || 0) * 19) : 0;
-      const lean = recoil * .045 * wave;
-      const pitch = gentle ? 0 : recoil * .065;
-      const dummyModel = yaw ? multiply(worldPose(dummy.x, dummy.y, dummy.z, yaw), transform(0, 0, recoil * .035, lean, pitch)) :
-        transform(dummy.x, dummy.y, dummy.z + recoil * .035, lean, pitch);
-      hitTint[3] = recoil * (gentle ? .23 : .48);
-      drawMesh(dummyMesh, multiply(worldCamera, dummyModel), frame.mode === 'healing' ? allyTint : hitTint);
-      drawMesh(facingMesh, multiply(worldCamera, worldPose(dummy.x, 0, dummy.z, yaw)));
-    }
+    if (targetOpacity === 1) drawDummy(frame, worldCamera, gentle);
+    if (dummy.visible !== false) drawMesh(facingMesh, multiply(worldCamera, worldPose(dummy.x, 0, dummy.z, dummy.yaw || 0)));
     const move = weaponMoves[frame.swingStyle] || weaponMoves.sweep;
     const progress = 1 - clamp(swing || 0, 0, 1);
     const strike = (progress < .40 ? Math.sin(progress / .40 * Math.PI / 2) :
@@ -2500,7 +2493,15 @@ export function createArenaRenderer(canvas, weapon, accent) {
     const pace = step * (player.sprinting ? .72 : .51);
     if (shot.showFighter) drawFighter(player, worldCamera, pace, move, strike, windup);
     drawSky(cameraBasis, cameraScale, nightmare);
-    drawSceneEffects(frame, worldCamera, gentle, shot.showFighter);
+    if (targetOpacity > 0 && targetOpacity < 1) {
+      gl.enable(gl.BLEND);
+      gl.depthMask(false);
+      beginWorld(nightmare);
+      drawDummy(frame, worldCamera, gentle, targetOpacity);
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+    }
+    drawSceneEffects(frame, worldCamera, gentle, shot.showFighter, targetOpacity);
 
     // Render the held model in camera space, clear of world clipping.
     if (!shot.showFighter) {

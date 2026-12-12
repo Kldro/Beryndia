@@ -228,25 +228,8 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     updateMelee();
   }
 
-  function move(x, z, passThrough = false) {
+  function move(x, z) {
     const [edge, near, far] = movementBounds[frame.realm];
-    x = clamp(x, -edge, edge);
-    z = clamp(z, near, far);
-    let dx = x - dummy.x;
-    let dz = z - dummy.z;
-    const distance = Math.hypot(dx, dz);
-    // Momentum casts pass through entities. Walking and arena walls keep their collision.
-    const clearance = !passThrough && !spellMovement && dummy.visible && dummy.hp > 0 && Math.abs(height - dummy.y) < 1.55 ? 0.68 : 0;
-    if (distance < clearance && distance + timeTolerance < Math.hypot(player.x - dummy.x, player.z - dummy.z)) {
-      if (distance < .001) {
-        dx = player.x - dummy.x;
-        dz = player.z - dummy.z;
-        if (!dx && !dz) dz = -1;
-      }
-      const normal = Math.hypot(dx, dz);
-      x = dummy.x + dx / normal * clearance;
-      z = dummy.z + dz / normal * clearance;
-    }
     player.x = clamp(x, -edge, edge);
     player.z = clamp(z, near, far);
   }
@@ -263,7 +246,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       landing = undefined;
       frame.plunging = false;
     }
-    move(destination.x, destination.z, true);
+    move(destination.x, destination.z);
     player.yaw = (destination.yaw ?? player.yaw) % (2 * Math.PI);
     player.pitch = clamp(destination.pitch ?? player.pitch, -1.42, 1.42);
     velocityX = velocityZ = player.horizontalSpeed = 0;
@@ -515,8 +498,6 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     const contact = dummy.visible && dummy.hp > 0 ? meleeContact(player, dummy, vector) : undefined;
     melee.inReach = Boolean(contact);
     melee.canCrit = melee.inReach && height > .02 && jumpSpeed < 0 && !player.sprinting && melee.strength > .9;
-    const depth = Math.max(meleeReach + .1, Math.hypot(player.x - dummy.x, player.z - dummy.z));
-    frame.aimPoint = contact || { x: player.x + vector[0] * depth, y: player.y + vector[1] * depth, z: player.z + vector[2] * depth };
     return contact;
   }
 
