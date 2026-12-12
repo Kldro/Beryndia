@@ -73632,13 +73632,11 @@
       "hits": [
         {
           "shape": "area",
-          "damage": 2000,
+          "damage": 1,
           "range": 7,
           "delay": 150,
           "radius": 7,
           "verticalRadius": 3,
-          "center": "forward",
-          "offset": 9,
           "visual": false,
           "choices": [
             {
@@ -73656,8 +73654,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -73676,8 +73673,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -73696,8 +73692,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -73716,8 +73711,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -73736,8 +73730,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -73756,8 +73749,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -73776,8 +73768,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -73796,8 +73787,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -73816,8 +73806,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -73836,22 +73825,24 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             }
-          ]
+          ],
+          "groundOffset": true,
+          "liveAim": true,
+          "forwardOffset": 9,
+          "originHeight": 0.8,
+          "areaBox": true
         },
         {
           "shape": "area",
-          "damage": 2000,
+          "damage": 1,
           "range": 7,
           "delay": 300,
           "radius": 7,
           "verticalRadius": 3,
-          "center": "forward",
-          "offset": 9,
           "visual": false,
           "choices": [
             {
@@ -73869,8 +73860,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -73889,8 +73879,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -73909,8 +73898,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -73929,8 +73917,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -73949,8 +73936,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -73969,8 +73955,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -73989,8 +73974,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74009,8 +73993,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74029,8 +74012,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74049,22 +74031,24 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             }
-          ]
+          ],
+          "groundOffset": true,
+          "liveAim": true,
+          "forwardOffset": 9,
+          "originHeight": 0.8,
+          "areaBox": true
         },
         {
           "shape": "area",
-          "damage": 2000,
+          "damage": 1,
           "range": 7,
           "delay": 450,
           "radius": 7,
           "verticalRadius": 3,
-          "center": "forward",
-          "offset": 9,
           "visual": false,
           "choices": [
             {
@@ -74082,8 +74066,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74102,8 +74085,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74122,8 +74104,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74142,8 +74123,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74162,8 +74142,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74182,8 +74161,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74202,8 +74180,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74222,8 +74199,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74242,8 +74218,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74262,22 +74237,24 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             }
-          ]
+          ],
+          "groundOffset": true,
+          "liveAim": true,
+          "forwardOffset": 9,
+          "originHeight": 0.8,
+          "areaBox": true
         },
         {
           "shape": "area",
-          "damage": 2000,
+          "damage": 1,
           "range": 7,
           "delay": 600,
           "radius": 7,
           "verticalRadius": 3,
-          "center": "forward",
-          "offset": 9,
           "visual": false,
           "choices": [
             {
@@ -74295,8 +74272,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74315,8 +74291,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74335,8 +74310,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74355,8 +74329,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74375,8 +74348,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74395,8 +74367,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74415,8 +74386,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74435,8 +74405,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74455,8 +74424,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74475,22 +74443,24 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             }
-          ]
+          ],
+          "groundOffset": true,
+          "liveAim": true,
+          "forwardOffset": 9,
+          "originHeight": 0.8,
+          "areaBox": true
         },
         {
           "shape": "area",
-          "damage": 2000,
+          "damage": 1,
           "range": 7,
           "delay": 750,
           "radius": 7,
           "verticalRadius": 3,
-          "center": "forward",
-          "offset": 9,
           "visual": false,
           "choices": [
             {
@@ -74508,8 +74478,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74528,8 +74497,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74548,8 +74516,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74568,8 +74535,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74588,8 +74554,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74608,8 +74573,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74628,8 +74592,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74648,8 +74611,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74668,8 +74630,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74688,22 +74649,24 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             }
-          ]
+          ],
+          "groundOffset": true,
+          "liveAim": true,
+          "forwardOffset": 9,
+          "originHeight": 0.8,
+          "areaBox": true
         },
         {
           "shape": "area",
-          "damage": 2000,
+          "damage": 1,
           "range": 7,
           "delay": 900,
           "radius": 7,
           "verticalRadius": 3,
-          "center": "forward",
-          "offset": 9,
           "visual": false,
           "choices": [
             {
@@ -74721,8 +74684,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74741,8 +74703,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74761,8 +74722,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74781,8 +74741,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74801,8 +74760,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74821,8 +74779,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74841,8 +74798,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74861,8 +74817,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74881,8 +74836,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74901,22 +74855,24 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             }
-          ]
+          ],
+          "groundOffset": true,
+          "liveAim": true,
+          "forwardOffset": 9,
+          "originHeight": 0.8,
+          "areaBox": true
         },
         {
           "shape": "area",
-          "damage": 2000,
+          "damage": 1,
           "range": 7,
           "delay": 1050,
           "radius": 7,
           "verticalRadius": 3,
-          "center": "forward",
-          "offset": 9,
           "visual": false,
           "choices": [
             {
@@ -74934,8 +74890,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74954,8 +74909,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74974,8 +74928,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -74994,8 +74947,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75014,8 +74966,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75034,8 +74985,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75054,8 +75004,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75074,8 +75023,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75094,8 +75042,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75114,22 +75061,24 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             }
-          ]
+          ],
+          "groundOffset": true,
+          "liveAim": true,
+          "forwardOffset": 9,
+          "originHeight": 0.8,
+          "areaBox": true
         },
         {
           "shape": "area",
-          "damage": 2000,
+          "damage": 1,
           "range": 7,
           "delay": 1200,
           "radius": 7,
           "verticalRadius": 3,
-          "center": "forward",
-          "offset": 9,
           "visual": false,
           "choices": [
             {
@@ -75147,8 +75096,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75167,8 +75115,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75187,8 +75134,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75207,8 +75153,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75227,8 +75172,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75247,8 +75191,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75267,8 +75210,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75287,8 +75229,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75307,8 +75248,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75327,22 +75267,24 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             }
-          ]
+          ],
+          "groundOffset": true,
+          "liveAim": true,
+          "forwardOffset": 9,
+          "originHeight": 0.8,
+          "areaBox": true
         },
         {
           "shape": "area",
-          "damage": 2000,
+          "damage": 1,
           "range": 7,
           "delay": 1350,
           "radius": 7,
           "verticalRadius": 3,
-          "center": "forward",
-          "offset": 9,
           "visual": false,
           "choices": [
             {
@@ -75360,8 +75302,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75380,8 +75321,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75400,8 +75340,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75420,8 +75359,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75440,8 +75378,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75460,8 +75397,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75480,8 +75416,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75500,8 +75435,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75520,8 +75454,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75540,22 +75473,24 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             }
-          ]
+          ],
+          "groundOffset": true,
+          "liveAim": true,
+          "forwardOffset": 9,
+          "originHeight": 0.8,
+          "areaBox": true
         },
         {
           "shape": "area",
-          "damage": 2000,
+          "damage": 1,
           "range": 7,
           "delay": 1500,
           "radius": 7,
           "verticalRadius": 3,
-          "center": "forward",
-          "offset": 9,
           "visual": false,
           "choices": [
             {
@@ -75573,8 +75508,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75593,8 +75527,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75613,8 +75546,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75633,8 +75565,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75653,8 +75584,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75673,8 +75603,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75693,8 +75622,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75713,8 +75641,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75733,8 +75660,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75753,22 +75679,24 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             }
-          ]
+          ],
+          "groundOffset": true,
+          "liveAim": true,
+          "forwardOffset": 9,
+          "originHeight": 0.8,
+          "areaBox": true
         },
         {
           "shape": "area",
-          "damage": 2000,
+          "damage": 1,
           "range": 7,
           "delay": 1650,
           "radius": 7,
           "verticalRadius": 3,
-          "center": "forward",
-          "offset": 9,
           "visual": false,
           "choices": [
             {
@@ -75786,8 +75714,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75806,8 +75733,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75826,8 +75752,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75846,8 +75771,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75866,8 +75790,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75886,8 +75809,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75906,8 +75828,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75926,8 +75847,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75946,8 +75866,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -75966,22 +75885,24 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             }
-          ]
+          ],
+          "groundOffset": true,
+          "liveAim": true,
+          "forwardOffset": 9,
+          "originHeight": 0.8,
+          "areaBox": true
         },
         {
           "shape": "area",
-          "damage": 2000,
+          "damage": 1,
           "range": 7,
           "delay": 1800,
           "radius": 7,
           "verticalRadius": 3,
-          "center": "forward",
-          "offset": 9,
           "visual": false,
           "choices": [
             {
@@ -75999,8 +75920,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -76019,8 +75939,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -76039,8 +75958,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -76059,8 +75977,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -76079,8 +75996,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -76099,8 +76015,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -76119,8 +76034,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -76139,8 +76053,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -76159,8 +76072,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -76179,22 +76091,24 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             }
-          ]
+          ],
+          "groundOffset": true,
+          "liveAim": true,
+          "forwardOffset": 9,
+          "originHeight": 0.8,
+          "areaBox": true
         },
         {
           "shape": "area",
-          "damage": 2000,
+          "damage": 1,
           "range": 7,
           "delay": 1950,
           "radius": 7,
           "verticalRadius": 3,
-          "center": "forward",
-          "offset": 9,
           "visual": false,
           "choices": [
             {
@@ -76212,8 +76126,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -76232,8 +76145,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -76252,8 +76164,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -76272,8 +76183,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -76292,8 +76202,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -76312,8 +76221,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -76332,8 +76240,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -76352,8 +76259,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -76372,8 +76278,7 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             },
@@ -76392,15 +76297,19 @@
                       "emitDuration": 300,
                       "speed": 0.09
                     }
-                  ],
-                  "height": 0.8
+                  ]
                 }
               ]
             }
-          ]
+          ],
+          "groundOffset": true,
+          "liveAim": true,
+          "forwardOffset": 9,
+          "originHeight": 0.8,
+          "areaBox": true
         }
       ],
-      "notes": "2초간 3틱마다 전방 9블록 위치에서 해당 지점 반경 7블록을 공격합니다. 무작위 분기의 피해 범위와 발사 위치 설정은 동일하며 각 효과 연출이 다릅니다. 세부 첫 타격 시각은 틱에 따라 달라집니다.",
+      "notes": "2초 동안 3틱마다 그때 바라보는 방향으로 9블록 앞 지면에 가시가 떨어집니다. 각 착탄점에서 수평 7블록, 수직 3블록 범위의 적에게 피해를 줍니다.",
       "particles": [
         {
           "delay": 0,
@@ -80908,7 +80817,7 @@
               "speed": 0.2
             }
           ],
-          "height": 0.6,
+          "height": 0.3,
           "center": "field",
           "repeat": {
             "count": 5,
@@ -82209,7 +82118,6 @@
             }
           ],
           "center": "field",
-          "height": 0.3,
           "repeat": {
             "count": 3,
             "interval": 1000
