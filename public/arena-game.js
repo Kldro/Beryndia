@@ -966,7 +966,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     }
     const ready = choices.filter(choice => choiceCooldown(choice) === 0);
     if (!ready.length) {
-      if (!meleeUsed) onEvent({ type: 'cooldown', name: command.name, remaining: cooldown(input) });
+      if (!meleeUsed) onEvent({ type: 'cooldown', name: command.name, remaining: Math.min(...choices.map(choiceCooldown)) });
     } else {
       for (const choice of ready) castSpell(input, choice, meleeUsed);
     }
@@ -1025,7 +1025,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     for (const control of spell?.resetCombo || []) weapon.combos.delete(control);
     swing(input === 'l' || input === 'sl' ? 'sweep' : spell?.hits?.[0]?.shape === 'projectile' ? 'thrust' : 'cast');
     onEvent({
-      type: 'cast', name: slot.name, input,
+      type: 'cast', name: slot.name, input, sourceInput: source.input,
       recorded: hasArenaDamage(spell),
     });
     playPhase(slot, cast, 'cast');
@@ -1498,7 +1498,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
 
   function cooldown(input) {
     const command = held.commands.get(input);
-    const choices = command ? castChoices(command) : [];
+    const choices = command ? castChoices(command).filter(choice => choice.source === command) : [];
     return choices.length ? Math.min(...choices.map(choiceCooldown)) : 0;
   }
 
@@ -1514,7 +1514,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
   function isEmpowered(input) {
     const command = held.commands.get(input);
     if (frame.mode !== 'combat' || !command) return false;
-    if (castChoices(command).some(choice => choice.variant)) return true;
+    if (castChoices(command).some(choice => choice.source === command && choice.variant)) return true;
     if (frame.nightmareStacks > 0 && command.spell?.nightmareStages?.[frame.nightmareStacks]) return true;
     const combo = held.combos.get(input);
     const stage = combo && combo.expires > frame.now ? combo.next : 0;

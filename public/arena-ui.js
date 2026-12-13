@@ -190,8 +190,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
   let previous = 0;
   let lastHud = -1;
   let contactUntil = 0;
-  let castUntil = 0;
-  let castInput;
+  const recentCasts = new Map();
   let renderer;
   let controls;
   let snapView = false;
@@ -209,17 +208,30 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
   const audio = createArenaAudio();
   const movementSounds = ['arena.melee.normal', 'arena.melee.critical', 'arena.melee.blocked', ...Object.values(arenaMovementSounds)];
   function preloadSlots() {
-    const skillSounds = activeSlots.flatMap(({ sounds, spell }) => {
+    const names = new Set(movementSounds);
+    const addCues = cues => { for (const cue of cues || []) names.add(cue.sound); };
+    function addHit(hit) {
+      addCues(hit.atOriginSounds);
+      addCues(hit.flight?.sounds);
+      if (hit.landing?.sound) names.add(hit.landing.sound.sound);
+      for (const phase of [hit.flight, hit.landing, hit.followUp]) {
+        for (const next of phase?.hits || []) addHit(next);
+      }
+      for (const choice of hit.choices || []) addHit(choice);
+      if (hit.launchAtTarget) addHit(hit.launchAtTarget);
+    }
+    for (const { sounds, spell } of activeSlots) {
+      addCues(sounds);
       const buffedStages = [spell?.buffed].flat().filter(Boolean);
       const stages = [spell, spell?.healMode, ...(spell?.combo || []), ...Object.values(spell?.nightmareStages || {}),
         ...buffedStages, ...buffedStages.flatMap(stage => stage.combo || [])].filter(Boolean);
-      const cues = stages.flatMap(stage => [
-        ...(stage.sounds || []),
-        ...[...(stage.hits || []), ...(stage.onLandingHits || [])].flatMap(hit => hit.atOriginSounds || []),
-      ]);
-      return [...(sounds || []), ...cues].map(cue => cue.sound);
-    });
-    audio.preload([...movementSounds, ...skillSounds]);
+      for (const stage of stages) {
+        addCues(stage.sounds);
+        for (const hit of stage.hits || []) addHit(hit);
+        for (const hit of stage.onLandingHits || []) addHit(hit);
+      }
+    }
+    audio.preload(names);
   }
   let currentAssets;
   let soundEnabled = false;
@@ -375,7 +387,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     hasHealing = world.canHeal ?? activeSlots.some(slot => slot.spell?.healMode);
     hasNightmare = activeSlots.some(slot => slot.spell?.nightmareCharge);
     energyLimit = activeSlots.find(slot => slot.spell?.energyLimit)?.spell.energyLimit;
-    castUntil = 0;
+    recentCasts.clear();
     setText(heldName, item.name);
     updateSkillStrip();
     preloadSlots();
@@ -513,8 +525,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
       }
       setText(status, `${event.name} · ${display(event.amount)} 피해`);
     } else if (event.type === 'cast') {
-      castInput = event.input;
-      castUntil = world.frame.now + .24;
+      recentCasts.set(event.sourceInput, world.frame.now + .24);
       notice.hidden = true;
       setText(status, event.name);
     } else if (event.type === 'aim-needed') {
@@ -585,7 +596,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
       element.toggleAttribute('data-unavailable', disabled);
       element.toggleAttribute('data-cooling', remaining > 0);
       element.toggleAttribute('data-empowered', empowered);
-      element.toggleAttribute('data-recent-cast', now < castUntil && castInput === slot.input);
+      element.toggleAttribute('data-recent-cast', (recentCasts.get(slot.input) || 0) > now);
       setText(state, next);
     }
   }
@@ -629,7 +640,8 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
   function resetWorld() {
     audio.stop();
     world.reset();
-    contactUntil = castUntil = 0;
+    contactUntil = 0;
+    recentCasts.clear();
     for (const hit of Object.values(hitNumbers)) {
       hit.until = 0;
       hit.motion?.cancel();

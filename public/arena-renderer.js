@@ -857,60 +857,128 @@ const particleVertex = `
   attribute vec3 aPosition;
   attribute vec4 aColor;
   attribute float aDiameter;
+  attribute float aSprite;
   uniform mat4 uMatrix;
   uniform float uPixelsPerBlock;
   varying vec4 vColor;
-  varying float vSmoke;
+  varying float vSprite;
   void main() {
     gl_Position = uMatrix * vec4(aPosition, 1.);
     gl_PointSize = clamp(abs(aDiameter) * uPixelsPerBlock / max(.38, gl_Position.w), 1.5, 44.);
     vColor = vec4(aColor.rgb, aColor.a * (1. - smoothstep(18., 47., gl_Position.w)));
-    vSmoke = step(aDiameter, 0.);
+    vSprite = aDiameter < 0. && aSprite < .5 ? 1. : aSprite;
   }
 `;
 
 const particleFragment = `
   precision mediump float;
   varying vec4 vColor;
-  varying float vSmoke;
+  varying float vSprite;
   void main() {
-    vec2 pix = (floor(gl_PointCoord * 5.) + .5) / 5. - .5;
-    float smoke = 1. - smoothstep(.17, .58, length(pix));
-    gl_FragColor = vec4(vColor.rgb, vColor.a * mix(1., smoke, vSmoke));
+    vec2 pixel = (floor(gl_PointCoord * 7.) + .5) / 7. - .5;
+    vec2 extent = abs(pixel);
+    vec3 color = vColor.rgb;
+    float alpha = 1.;
+    if (vSprite > 4.5) {
+      float lobes = length(vec2(extent.x - .18, pixel.y + .13));
+      float point = extent.x * .85 + pixel.y;
+      alpha = max((1. - step(.23, lobes)) * step(pixel.y, .05),
+        (1. - step(.36, point)) * (1. - step(.29, extent.x)) * step(-.10, pixel.y));
+    } else if (vSprite > 3.5) {
+      float burst = length(pixel);
+      alpha = 1. - smoothstep(.30, .57, burst);
+      color *= .81 + .19 * (1. - step(.33, burst));
+    } else if (vSprite > 2.5) {
+      alpha = (1. - step(.28, length(pixel * vec2(1.7, .68)))) * step(-.44, pixel.y);
+      color = mix(color, vec3(1.), .27 * step(pixel.x, -.06) * step(pixel.y, .13));
+    } else if (vSprite > 1.5) {
+      alpha = (1. - step(.14, min(extent.x, extent.y))) * (1. - step(.46, extent.x + extent.y));
+      color = mix(color, vec3(1.), .30 * (1. - step(.19, extent.x + extent.y)));
+    } else if (vSprite > .5) {
+      alpha = 1. - smoothstep(.17, .58, length(pixel));
+    }
+    gl_FragColor = vec4(color, vColor.a * alpha);
   }
 `;
 
+const particleSprite = { smoke: 1, spark: 2, droplet: 3, explosion: 4, heart: 5 };
+
 const vanillaParticleStyles = {
   reddust: ['#de3129', .12], redstone: ['#de3129', .12],
-  spell: ['#d4d9dc', .1], spell_instant: ['#edf6ff', .12], instantspell: ['#edf6ff', .12],
-  witchmagic: ['#892fd4', .13], totem: ['#e5d663', .13], happyvillager: ['#73db30', .13],
-  endrod: ['#fffdf2', .095], cloud: ['#eceef1', -.38],
-  smokenormal: ['#34383b', -.28], smokelarge: ['#42454c', -.64], smoke: ['#34383b', -.28],
-  driplava: ['#ff7b18', .11], blockdust_152_0: ['#ae1512', .12], blockcrack_35_14: ['#9c2421', .15],
-  blockcrack_17_0: ['#6f5138', .16], blockcrack_18_0: ['#42762f', .15],
+  spell: ['#d4d9dc', .10], instantspell: ['#edf6ff', .15, particleSprite.spark],
+  witchmagic: ['#892fd4', .15, particleSprite.spark], totem: ['#e5d663', .14, particleSprite.spark],
+  happyvillager: ['#73db30', .15, particleSprite.spark], crit: ['#ffe3ae', .18, particleSprite.spark],
+  endrod: ['#fffdf2', .145, particleSprite.spark], cloud: ['#eceef1', .38, particleSprite.smoke],
+  smoke: ['#34383b', .28, particleSprite.smoke], smokelarge: ['#42454c', .64, particleSprite.smoke],
+  explosionnormal: ['#d1d2d6', .35, particleSprite.explosion],
+  explosionlarge: ['#f1eeee', .65, particleSprite.explosion],
+  explosionhuge: ['#f4f1e8', .92, particleSprite.explosion],
+  dripwater: ['#3192ff', .17, particleSprite.droplet], waterwake: ['#52b5ff', .15, particleSprite.droplet],
+  driplava: ['#ff7b18', .14, particleSprite.droplet], lava: ['#ff7619', .18, particleSprite.droplet],
+  heart: ['#f2638a', .18, particleSprite.heart],
+};
+
+const vanillaParticleAliases = {
+  spellinstant: 'instantspell', smokenormal: 'smoke', largesmoke: 'smokelarge',
+  explode: 'explosionnormal', largeexplode: 'explosionlarge', hugeexplosion: 'explosionhuge',
+};
+
+const blockParticleColors = {
+  1: '#85888e', '1_4': '#a5a7a7', '1_6': '#84868a', 3: '#865d40', '17_0': '#6f5138',
+  '18_0': '#42762f', '35_14': '#9c2421', 152: '#ae1512', '152_0': '#ae1512', '252_11': '#2d2d86',
 };
 
 function drawVanillaParticles(effect, gentle, point) {
   const { vanillaParticle: particle, vector, x, y, z } = effect;
-  const name = particle.name?.toLowerCase().replace(/^smoke_/, 'smoke');
-  const style = vanillaParticleStyles[name] || vanillaParticleStyles.spell;
+  const identifier = particle.name?.toLowerCase() || '';
+  const block = identifier.match(/^block(?:dust|crack)_(\d+(?:_\d+)?)$/);
+  const compact = identifier.replaceAll('_', '');
+  const name = Object.hasOwn(vanillaParticleAliases, compact) ? vanillaParticleAliases[compact] : compact;
+  const style = Object.hasOwn(vanillaParticleStyles, name) ? vanillaParticleStyles[name] : vanillaParticleStyles.spell;
+  const [color, size, sprite = 0] = block ? [blockParticleColors[block[1]] || '#8d887c', .15]
+    : style;
   const count = Math.min(vector ? 40 : 80, Math.max(1, particle.count || 1));
   const horizontal = particle.horizontal ?? .08;
   const vertical = particle.vertical ?? horizontal;
   const life = clamp(effect.life ?? 1, 0, 1);
   const age = (effect.duration || 0) * (1 - life);
-  const traveled = (effect.hitspec?.range || 0) - (effect.remaining || 0);
+  const traveled = Math.max(0, (effect.hitspec?.range || 0) - (effect.remaining || 0));
+  // Sampled projectiles already leave emitters at their actual turn points.
+  const tail = vector && !effect.sampleInterval && effect.kind !== 'projectile-trail'
+    ? Math.min(traveled, count * .105, .45 + (effect.speed || 1) * .07) : 0;
+  const trailStep = tail / Math.max(1, count - 1);
+  const spread = (particle.speed || 0) * age * 3;
+  const diameter = particle.size ?? size;
+  const cloud = sprite === particleSprite.smoke || sprite === particleSprite.explosion;
+  const droplet = sprite === particleSprite.droplet;
+  const drift = gentle ? 0 : age * age;
+  const fall = droplet || block ? -drift * (droplet ? 1.5 : 1) : cloud ? drift * .5 : 0;
   function distribution(index, channel) {
     const size = Math.sqrt(-2 * Math.log(Math.max(.001, seed(index, channel))));
     return clamp(size * Math.cos(Math.PI * 2 * seed(index, channel + 1)), -2.8, 2.8);
   }
   for (let index = 0; index < count; index += gentle ? 2 : 1) {
-    const offset = vector ? Math.min(traveled, .06 * index + (effect.speed || 1) * .008 * index) : 0;
-    const spread = (particle.speed || 0) * age * 3;
-    point(x - (vector?.[0] || 0) * offset + distribution(index, 71) * (horizontal + spread),
-      y - (vector?.[1] || 0) * offset + distribution(index, 79) * (vertical + spread),
-      z - (vector?.[2] || 0) * offset + distribution(index, 89) * (horizontal + spread),
-      name === 'totem' && index % 2 ? '#79b44e' : particle.color || style[0], life * (.9 - .45 * index / count), particle.size ?? style[1]);
+    const offset = trailStep * index;
+    const px = x - (vector?.[0] || 0) * offset + distribution(index, 71) * (horizontal + spread);
+    const py = y - (vector?.[1] || 0) * offset + distribution(index, 79) * (vertical + spread) + fall;
+    const pz = z - (vector?.[2] || 0) * offset + distribution(index, 89) * (horizontal + spread);
+    const tint = name === 'totem' && index % 2 ? '#79b44e' : particle.color || color;
+    const opacity = life * (.92 - (tail ? .61 : .40) * index / count);
+    const scale = 1 + (cloud ? age * .65 : 0) - (tail && index > 0 ? .26 * index / count : 0);
+    point(px, py, pz, tint, opacity, diameter * scale, sprite);
+  }
+}
+
+function drawLandingParticles(effect, gentle, point) {
+  const { x, y, z, radius, color, secondary = color, life } = effect;
+  const age = 1 - life;
+  const edge = radius * (gentle ? .6 : .40 + .54 * Math.sqrt(age));
+  for (let index = 0; index < 18; index += gentle ? 3 : 1) {
+    const angle = TAU * index / 18 + seed(index, 37) * .17;
+    const distance = edge * (.83 + seed(index, 81) * .17);
+    const height = gentle ? .08 : .09 + Math.sin(age * Math.PI) * (.15 + seed(index, 129) * .38);
+    point(x + Math.cos(angle) * distance, y + height, z + Math.sin(angle) * distance,
+      index % 3 ? secondary : color, life * .78, index % 3 ? .105 : .16, index % 3 ? 0 : particleSprite.spark);
   }
 }
 
@@ -1980,9 +2048,11 @@ export function createArenaRenderer(canvas, weapon, accent) {
   const particlePosition = gl.getAttribLocation(particleProgram, 'aPosition');
   const particleColor = gl.getAttribLocation(particleProgram, 'aColor');
   const particleDiameter = gl.getAttribLocation(particleProgram, 'aDiameter');
+  const particleSpriteAttribute = gl.getAttribLocation(particleProgram, 'aSprite');
   const particleMatrix = gl.getUniformLocation(particleProgram, 'uMatrix');
   const particleScale = gl.getUniformLocation(particleProgram, 'uPixelsPerBlock');
-  const particleStride = 8;
+  const particleStride = 9;
+  const particleStrideBytes = particleStride * Float32Array.BYTES_PER_ELEMENT;
   const maxParticles = 1600;
   const particleValues = new Float32Array(maxParticles * particleStride);
   const particleBuffer = gl.createBuffer();
@@ -2191,7 +2261,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     return true;
   }
 
-  function queueParticle(x, y, z, color, alpha, diameter) {
+  function queueParticle(x, y, z, color, alpha, diameter, sprite = 0) {
     if (particleCount >= maxParticles || alpha < .03) return;
     const offset = particleCount++ * particleStride;
     const tint = rgb(color);
@@ -2203,6 +2273,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     particleValues[offset + 5] = tint[2];
     particleValues[offset + 6] = alpha;
     particleValues[offset + 7] = diameter;
+    particleValues[offset + 8] = sprite;
   }
 
   function queueWarpEcho(effect, gentle, realm) {
@@ -2238,13 +2309,16 @@ export function createArenaRenderer(canvas, weapon, accent) {
     gl.enableVertexAttribArray(particlePosition);
     gl.enableVertexAttribArray(particleColor);
     gl.enableVertexAttribArray(particleDiameter);
-    gl.vertexAttribPointer(particlePosition, 3, gl.FLOAT, false, 32, 0);
-    gl.vertexAttribPointer(particleColor, 4, gl.FLOAT, false, 32, 12);
-    gl.vertexAttribPointer(particleDiameter, 1, gl.FLOAT, false, 32, 28);
+    gl.enableVertexAttribArray(particleSpriteAttribute);
+    gl.vertexAttribPointer(particlePosition, 3, gl.FLOAT, false, particleStrideBytes, 0);
+    gl.vertexAttribPointer(particleColor, 4, gl.FLOAT, false, particleStrideBytes, 12);
+    gl.vertexAttribPointer(particleDiameter, 1, gl.FLOAT, false, particleStrideBytes, 28);
+    gl.vertexAttribPointer(particleSpriteAttribute, 1, gl.FLOAT, false, particleStrideBytes, 32);
     gl.drawArrays(gl.POINTS, 0, particleCount);
     gl.disableVertexAttribArray(particlePosition);
     gl.disableVertexAttribArray(particleColor);
     gl.disableVertexAttribArray(particleDiameter);
+    gl.disableVertexAttribArray(particleSpriteAttribute);
   }
 
   function drawSceneEffects(frame, worldCamera, gentle, showFighter, targetOpacity) {
@@ -2280,7 +2354,12 @@ export function createArenaRenderer(canvas, weapon, accent) {
       else if (effect.pattern?.startsWith('draphanon-')) drawDraphanonParticles(effect, gentle, queueParticle);
       else if (effect.kind === 'particles') drawSourceParticles(effect, gentle, queueParticle);
       else if (effect.particleTrail) drawParticleTrail(effect, gentle, queueParticle);
-      else if (queued < maxEffects && queueEffect(effect, gentle)) queued++;
+      else if (queued < maxEffects && queueEffect(effect, gentle)) {
+        queued++;
+        if (effect.kind === 'ring' && effect.style === 'slam' && effect.radius > 0) {
+          drawLandingParticles(effect, gentle, queueParticle);
+        }
+      }
     }
     if (nightmare && !gentle) {
       for (let i = 0; i < 52; i++) {

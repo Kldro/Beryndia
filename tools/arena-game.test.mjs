@@ -643,11 +643,14 @@ test('Naeling charge consumes once and the regular three-stage attack resumes', 
   world.use('r');
   world.advance(.01, idle);
   assert.ok(patterns().includes('naeling-ready'));
+  assert.equal(world.isEmpowered('l'), true);
+  assert.equal(world.isEmpowered('sl'), false);
   world.use('l');
   world.advance(.16, idle);
   assert.ok(patterns().includes('naeling-boost-cut-right'));
   assert.ok(patterns().includes('naeling-boost-cut-left'));
   assert.ok(!patterns().includes('naeling-ready'));
+  assert.equal(world.isEmpowered('l'), false);
   world.advance(.55, idle);
   world.use('l');
   world.advance(.01, idle);
@@ -656,6 +659,26 @@ test('Naeling charge consumes once and the regular three-stage attack resumes', 
   world.use('l');
   world.advance(.01, idle);
   assert.ok(patterns().includes('naeling-thrust'));
+});
+
+test('a routed left-click boost keeps the Shift-left display on its own cooldown', () => {
+  for (const name of ['네일링', '카엘릭']) {
+    const events = [];
+    const world = classWorld(name, event => events.push(event));
+    world.use('sl');
+    world.advance(.05, idle);
+    const remaining = world.cooldown('sl');
+    world.use('r');
+    assert.equal(world.isEmpowered('l'), true);
+    assert.equal(world.isEmpowered('sl'), false);
+    assert.equal(world.cooldown('sl'), remaining);
+
+    events.length = 0;
+    world.use('sl');
+    assert.deepEqual(events.filter(event => event.type === 'cast').map(({ input, sourceInput }) => [input, sourceInput]), [['sl', 'l']]);
+    assert.equal(world.cooldown('sl'), remaining);
+    assert.equal(world.isEmpowered('l'), false);
+  }
 });
 
 test('Draphanon bleed adds two spaced hits only after the first connected attack', () => {
