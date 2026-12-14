@@ -2,14 +2,14 @@ name: Verify live Beryndia practice assets
 
 on:
   push:
-    branches: [cloudflare]
+    branches: [main, cloudflare]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: verify-beryndia-practice
+  group: verify-beryndia-practice-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

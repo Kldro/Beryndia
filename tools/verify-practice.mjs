@@ -17,7 +17,6 @@ console.log(site.origin);
 for (const file of files) {
   const local = await readFile(new URL('../public/' + file, import.meta.url), 'utf8');
   const url = new URL('/' + file, site);
-  url.searchParams.set('verify', Date.now());
   const response = await fetch(url, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(30000) });
   if (!response.ok) throw new Error(file + ' HTTP ' + response.status);
   const actual = digest(await response.text());
