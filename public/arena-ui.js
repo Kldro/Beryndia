@@ -6,7 +6,7 @@ const warpLabels = {
   behind: '뒤로 순간이동', front: '앞으로 순간이동', blink: '순간이동', swap: '자리 교환', realm: '공간 이동',
 };
 
-export function openTrainingArena({ name, color, model, slots, meleeProfile, loadout, createArenaWorld, createArenaRenderer, bindArenaControls, arenaMovementSounds, createArenaAudio, siteAudio, onClose, escape }) {
+export function openTrainingArena({ name, color, model, slots, meleeProfile, loadout, createArenaWorld, createArenaRenderer, bindArenaControls, arenaMovementSounds, arenaHitSounds, createArenaAudio, siteAudio, onClose, escape }) {
   const equipment = new Map(loadout?.items?.map(item => [item.key, item]));
   const inventoryEnabled = equipment.has(loadout?.activeKey);
   const fallback = { name, color, model, slots, meleeProfile };
@@ -206,9 +206,8 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
   }, { signal });
   const presentedPlayer = {};
   const audio = createArenaAudio();
-  const movementSounds = ['arena.melee.normal', 'arena.melee.critical', 'arena.melee.blocked', ...Object.values(arenaMovementSounds)];
   function preloadSlots() {
-    const names = new Set(movementSounds);
+    const names = new Set([...Object.values(arenaHitSounds), ...Object.values(arenaMovementSounds)]);
     const addCues = cues => { for (const cue of cues || []) names.add(cue.sound); };
     function addHit(hit) {
       addCues(hit.atOriginSounds);
@@ -222,9 +221,8 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     }
     for (const { sounds, spell } of activeSlots) {
       addCues(sounds);
-      const buffedStages = [spell?.buffed].flat().filter(Boolean);
-      const stages = [spell, spell?.healMode, ...(spell?.combo || []), ...Object.values(spell?.nightmareStages || {}),
-        ...buffedStages, ...buffedStages.flatMap(stage => stage.combo || [])].filter(Boolean);
+      const variants = [spell, spell?.healMode, ...Object.values(spell?.nightmareStages || {}), ...[spell?.buffed].flat()].filter(Boolean);
+      const stages = variants.flatMap(variant => [variant, ...(variant.combo || [])]);
       for (const stage of stages) {
         addCues(stage.sounds);
         for (const hit of stage.hits || []) addHit(hit);

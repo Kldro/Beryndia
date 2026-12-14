@@ -19,6 +19,9 @@ const movementBounds = { courtyard: [10.65, -4.65, 20.65], nightmare: [20, -11, 
 const terminalLeapVelocity = -gravityPerTick * verticalDrag / (1 - verticalDrag);
 const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
 export const arenaMovementSounds = { step: 'block.stone.step', landing: 'entity.player.small_fall' };
+export const arenaHitSounds = {
+  normal: 'arena.melee.normal', critical: 'arena.melee.critical', blocked: 'arena.melee.blocked', hurt: 'entity.generic.hurt',
+};
 
 function direction(yaw, pitch = 0) {
   return [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
@@ -172,6 +175,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
   const spellProtection = { until: 0, damage: 0 };
   const meleeProtection = { until: 0, damage: 0 };
   let lastMeleeTick = -Infinity;
+  let lastDummyHurtTick = -Infinity;
   let stepDebt = 0;
   let pendingJump = false;
   let leap;
@@ -259,12 +263,12 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     if (moved && variant !== 'realm') {
       for (const [phase, pose] of [['departure', from], ['arrival', player]]) {
         if (effects.length >= 30) effects.shift();
-        effects.push({ kind: 'warp-echo', phase, variant, x: pose.x, y: pose.groundY + .04, z: pose.z, yaw: pose.yaw,
+        effects.push({ kind: 'warp-echo', realm: frame.realm, phase, variant, x: pose.x, y: pose.groundY + .04, z: pose.z, yaw: pose.yaw,
           duration: .36, life: 1, expires: frame.now + .36 });
       }
       if (destination.traceColor) {
         if (effects.length >= 30) effects.shift();
-        effects.push({ kind: 'warp-path', x: from.x, y: from.groundY + 1, z: from.z,
+        effects.push({ kind: 'warp-path', realm: frame.realm, x: from.x, y: from.groundY + 1, z: from.z,
           end: { x: player.x, y: player.groundY + 1, z: player.z }, color: destination.traceColor,
           duration: .23, life: 1, expires: frame.now + .23 });
       }
@@ -345,7 +349,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
   function fx(kind, position, radius, color, duration, yaw = player.yaw, theme) {
     if (effects.length >= 30) effects.shift();
     const lifetime = theme?.duration ? clamp(theme.duration, duration, 1.45) : duration;
-    effects.push({ kind, ...position, yaw, radius: theme?.radius ?? radius, color: theme?.color || color,
+    effects.push({ kind, ...position, realm: frame.realm, yaw, radius: theme?.radius ?? radius, color: theme?.color || color,
       secondary: theme?.secondary, style: theme?.style, duration: lifetime, expires: frame.now + lifetime, life: 1 });
   }
 
@@ -374,7 +378,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     const duration = particle.duration / 1000;
     const facing = fixed && Number.isFinite(base.yaw) ? base : cast;
     const { yaw, pitch } = !fixed && particle.liveAim ? player : facing;
-    const effect = { kind: 'particles', pattern: particle.pattern,
+    const effect = { kind: 'particles', realm: cast.realm || frame.realm, pattern: particle.pattern,
       vanillaParticle: particle.vanillaParticle, curves: particle.curves, image: particle.image, mirrored: particle.mirrored,
       source: particle.source, follow: !fixed && particle.follow, followTarget: particle.follow && particle.center === 'target',
       forward: particle.forwardOffset || 0, side: particle.sideOffset || 0, height: particle.height || 0,
@@ -426,6 +430,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
 
   function clearHitProtection() {
     spellProtection.until = spellProtection.damage = meleeProtection.until = meleeProtection.damage = 0;
+    lastDummyHurtTick = -Infinity;
   }
 
   function damage(hitspec, slot, time = frame.now) {
@@ -441,7 +446,13 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       if (!protectedHit) protection.until = tick + protectionTicks;
       protection.damage = incoming;
       dummy.hp = Math.max(0, dummy.hp - amount);
-      if (!protectedHit) dummy.hit = 1;
+      if (!protectedHit) {
+        dummy.hit = 1;
+        if (tick !== lastDummyHurtTick) {
+          lastDummyHurtTick = tick;
+          playCue(arenaHitSounds.hurt, .75, 1, dummy);
+        }
+      }
       frame.totalDamage += amount;
       frame.strikes += 1;
       if (hitspec.melee) melee.hits += 1;
@@ -466,11 +477,11 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       }
       onEvent({ type: 'hit', name: slot.name, amount, hp: dummy.hp, partial: protectedHit,
         melee: hitspec.melee, critical: hitspec.critical });
-      if (hitspec.melee) playCue(hitspec.critical ? 'arena.melee.critical' : 'arena.melee.normal');
+      if (hitspec.melee) playCue(hitspec.critical ? arenaHitSounds.critical : arenaHitSounds.normal);
     } else if (incoming > 0) {
       frame.blocked += 1;
       onEvent({ type: 'blocked', name: slot.name, remainingTicks: protection.until - tick, melee: hitspec.melee });
-      if (hitspec.melee) playCue('arena.melee.blocked', .5);
+      if (hitspec.melee) playCue(arenaHitSounds.blocked, .5);
     }
   }
 
@@ -718,7 +729,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       const firstSample = hitspec.projectileStartMs === undefined ? sampleInterval : hitspec.projectileStartMs / 1000;
       const projectile = {
         ...origin, vector, speed: speed > 0 ? speed : 22, remaining: range,
-        radius: radius || .27, kind: 'projectile', yaw, color: tint, secondary: theme?.secondary,
+        radius: radius || .27, kind: 'projectile', realm: cast.realm || frame.realm, yaw, color: tint, secondary: theme?.secondary,
         style: theme?.style, particleTrail: hitspec.particleTrail, particleColor: hitspec.particleColor,
         vanillaParticle: hitspec.vanillaParticle, life: 1, hitspec, slot, cast, index,
         sampleInterval, nextSample: frame.now + (startsOnContact ? 0 : firstSample), launchedAt: frame.now,
@@ -974,12 +985,12 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
 
   function castSpell(input, { key, variant, source }, meleeUsed) {
     const weapon = held;
-    const stages = variant?.combo || source.spell?.combo;
+    const alternate = variant || source.spell?.nightmareStages?.[frame.nightmareStacks];
+    const stages = alternate?.combo || source.spell?.combo;
     const comboKey = variant?.combo ? key : source.input;
     const previousCombo = weapon.combos.get(comboKey);
-    const stage = previousCombo && previousCombo.expires > frame.now ? previousCombo.next : 0;
-    const nightmareStage = source.spell?.nightmareStages?.[frame.nightmareStacks];
-    const override = variant?.combo ? { ...variant, ...stages[stage] } : variant || nightmareStage || stages?.[stage];
+    const stage = stages?.length && previousCombo?.expires > frame.now ? previousCombo.next % stages.length : 0;
+    const override = alternate?.combo ? { ...alternate, ...stages[stage] } : alternate || stages?.[stage];
     const slot = override || source.spell?.sounds ? { ...source, spell: { ...source.spell, ...override },
       sounds: override?.sounds || source.spell?.sounds || source.sounds } : source;
     const spell = slot.spell;
@@ -1038,7 +1049,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     if (Number.isFinite(groundTarget?.blinkAfter)) {
       queueWarp({ point: cast.field, delay: groundTarget.blinkAfter }, slot, cast);
     }
-    if (!spell.particles?.length && slot.effect && !spell.hits?.some(hit => !hit.soundOnly)) {
+    if (spell.visual !== false && !spell.particles?.length && slot.effect && !spell.hits?.some(hit => !hit.soundOnly)) {
       fx('ring', { x: player.x, y: .08, z: player.z }, 1.5, slot.color, .42, cast.yaw, slot.effect);
     }
     if (aimed && spell.destination) {
@@ -1189,7 +1200,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       const duration = .20;
       const { x, y, z, vector, particleTrail, particleColor, vanillaParticle, remaining } = projectile;
       if (effects.length >= 30) effects.shift();
-      effects.push({ kind: 'projectile-trail', x, y, z, vector, particleTrail, particleColor, vanillaParticle, remaining,
+      effects.push({ kind: 'projectile-trail', realm: projectile.realm, x, y, z, vector, particleTrail, particleColor, vanillaParticle, remaining,
         hitspec, life: 1, duration, expires: frame.now + duration });
     }
     if (!hitspec.homing && projectile.remaining <= timeTolerance) {

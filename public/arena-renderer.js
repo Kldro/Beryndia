@@ -1839,6 +1839,7 @@ const skyFragment = `
   uniform vec3 uUp;
   uniform vec2 uSpread;
   uniform float uNightmare;
+  uniform float uNightmareVeil;
   varying vec2 vCorner;
   void main() {
     vec3 ray = normalize(uForward + uRight * vCorner.x * uSpread.x + uUp * vCorner.y * uSpread.y);
@@ -1858,6 +1859,7 @@ const skyFragment = `
     night *= mix(.32, 1., smoothstep(.102,.113,eclipse));
     float veil = sin(ray.x * 38. + sin(ray.z * 13.) * 2.8 + ray.y * 28.);
     night += dusk * max(0.,veil) * vec3(.049,.013,.019);
+    night = mix(night, vec3(.081,.043,.069), uNightmareVeil * .78);
     sky = mix(sky, night, uNightmare);
     gl_FragColor = vec4(sky, 1.);
   }
@@ -2039,6 +2041,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
   const skyUp = gl.getUniformLocation(sky, 'uUp');
   const skySpread = gl.getUniformLocation(sky, 'uSpread');
   const skyNightmare = gl.getUniformLocation(sky, 'uNightmare');
+  const skyNightmareVeil = gl.getUniformLocation(sky, 'uNightmareVeil');
   const effectPosition = gl.getAttribLocation(effectsProgram, 'aPosition');
   const effectShade = gl.getAttribLocation(effectsProgram, 'aShade');
   const effectInstance = ['aPose', 'aSize', 'aPalette'].map(name => gl.getAttribLocation(effectsProgram, name));
@@ -2093,6 +2096,9 @@ export function createArenaRenderer(canvas, weapon, accent) {
   let hit = mix(accent, '#ffe9c2', .48);
   const haze = rgb(FOG);
   const nightmareHaze = rgb('#332432');
+  const nightmareVeilHaze = rgb('#20121d');
+  let wasInNightmare;
+  let nightmareEnteredAt = -Infinity;
   const eyeSpace = camera({ x: 0, y: 0, z: 0 }).matrix;
   const clearTint = [0, 0, 0, 0];
   let hitTint = [...hit, 0];
@@ -2186,13 +2192,13 @@ export function createArenaRenderer(canvas, weapon, accent) {
     }
   }
 
-  function beginWorld(nightmare = false) {
+  function beginWorld(lighting) {
     gl.useProgram(world);
-    gl.uniform3fv(fogColor, nightmare ? nightmareHaze : haze);
-    gl.uniform2f(fog, nightmare ? 13 : 12, nightmare ? 46 : 60);
+    gl.uniform3fv(fogColor, lighting.color);
+    gl.uniform2f(fog, lighting.near, lighting.far);
   }
 
-  function drawSky(cameraBasis, scale, nightmare) {
+  function drawSky(cameraBasis, scale, nightmare, veil) {
     gl.depthMask(false);
     gl.useProgram(sky);
     if (position !== skyCorner) gl.disableVertexAttribArray(position);
@@ -2205,6 +2211,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     gl.uniform3fv(skyForward, cameraBasis.forward);
     gl.uniform2f(skySpread, aspect / scale, 1 / scale);
     gl.uniform1f(skyNightmare, nightmare ? 1 : 0);
+    gl.uniform1f(skyNightmareVeil, veil);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (skyCorner !== position && skyCorner !== color) gl.disableVertexAttribArray(skyCorner);
     gl.depthMask(true);
@@ -2276,9 +2283,9 @@ export function createArenaRenderer(canvas, weapon, accent) {
     particleValues[offset + 8] = sprite;
   }
 
-  function queueWarpEcho(effect, gentle, realm) {
+  function queueWarpEcho(effect, gentle) {
     const { variant, phase, x, y, z, yaw = 0 } = effect;
-    if ((effect.realm && effect.realm !== realm) || (variant === 'realm' && phase === 'departure')) return false;
+    if (variant === 'realm' && phase === 'departure') return false;
     const life = clamp(effect.life, 0, 1);
     if (!(life > 0)) return false;
     const [color, secondary] = warpColors[variant] || warpColors.blink;
@@ -2321,7 +2328,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     gl.disableVertexAttribArray(particleSpriteAttribute);
   }
 
-  function drawSceneEffects(frame, worldCamera, gentle, showFighter, targetOpacity) {
+  function drawSceneEffects(frame, worldCamera, gentle, showFighter, targetOpacity, lighting) {
     for (const pool of pools.values()) pool.count = 0;
     particleCount = 0;
     const { dummy, effects = [] } = frame;
@@ -2345,8 +2352,9 @@ export function createArenaRenderer(canvas, weapon, accent) {
     }, gentle)) queued++;
     for (let index = effects.length - 1; index >= 0; index--) {
       const effect = effects[index];
+      if (effect.realm && effect.realm !== frame.realm) continue;
       if (effect.kind === 'warp-echo') {
-        if (queued < maxEffects && queueWarpEcho(effect, gentle, frame.realm)) queued++;
+        if (queued < maxEffects && queueWarpEcho(effect, gentle)) queued++;
       } else if (effect.kind === 'warp-path') drawWarpPath(effect, gentle, queueParticle);
       else if (effect.kind === 'hit-link') drawHitLink(effect, gentle, queueParticle);
       else if (effect.vanillaParticle) drawVanillaParticles(effect, gentle, queueParticle);
@@ -2372,7 +2380,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
 
     gl.enable(gl.BLEND);
     gl.depthMask(false);
-    beginWorld(nightmare);
+    beginWorld(lighting);
     if (dummy.visible !== false) drawMesh(shadowBuffer, multiply(worldCamera, transform(dummy.x, .014, dummy.z, 0, 0)));
     if (showFighter) {
       const { x, z } = frame.player;
@@ -2381,8 +2389,8 @@ export function createArenaRenderer(canvas, weapon, accent) {
     if (queued) {
       gl.useProgram(effectsProgram);
       gl.uniformMatrix4fv(effectsMatrix, false, worldCamera);
-      gl.uniform3fv(effectsFogColor, nightmare ? nightmareHaze : haze);
-      gl.uniform2f(effectsFog, 12, 47);
+      gl.uniform3fv(effectsFogColor, lighting.color);
+      gl.uniform2f(effectsFog, Math.min(12, lighting.near), Math.min(47, lighting.far));
       for (const { mesh, values, count } of pools.values()) {
         if (!count) continue;
         gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
@@ -2519,6 +2527,17 @@ export function createArenaRenderer(canvas, weapon, accent) {
     const { player, dummy, swing, effects } = frame;
     const gentle = Boolean(reducedMotion?.matches);
     const nightmare = frame.realm === 'nightmare';
+    if (nightmare && wasInNightmare === false) nightmareEnteredAt = frame.now;
+    else if (!nightmare) nightmareEnteredAt = -Infinity;
+    wasInNightmare = nightmare;
+    // The source applies a 20-tick blindness effect ten ticks after the transfer.
+    const veilAge = frame.now - nightmareEnteredAt - .5;
+    const veil = !gentle && veilAge > 0 && veilAge < 1 ? Math.sin(veilAge * Math.PI) : 0;
+    const lighting = nightmare ? {
+      color: veil ? mix(nightmareHaze, nightmareVeilHaze, veil) : nightmareHaze,
+      near: 13 - 10 * veil,
+      far: 46 - 26 * veil,
+    } : { color: haze, near: 12, far: 60 };
     const time = performance.now();
     const delta = poseTime ? clamp((time - poseTime) / 1000, 0, .06) : .016;
     poseTime = time;
@@ -2558,7 +2577,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     const targetOpacity = dummy.visible === false ? 0 : Math.min(dummyOpacity(dummy, eye), shot.showFighter ? dummyOpacity(dummy, player) : 1);
     const worldCamera = multiply(projection, cameraBasis.matrix);
     gl.clear(gl.DEPTH_BUFFER_BIT);
-    beginWorld(nightmare);
+    beginWorld(lighting);
     const ground = nightmare ? (nightmareTerrain ||= meshBuffer(gl, nightmareMesh ||= new Float32Array(nightmareGround()))) : terrain;
     drawMesh(ground, worldCamera);
 
@@ -2571,16 +2590,16 @@ export function createArenaRenderer(canvas, weapon, accent) {
     const windup = progress < .40 && !gentle ? Math.sin(progress / .40 * Math.PI) * (1 - strike) : 0;
     const pace = step * (player.sprinting ? .72 : .51);
     if (shot.showFighter) drawFighter(player, worldCamera, pace, move, strike, windup);
-    drawSky(cameraBasis, cameraScale, nightmare);
+    drawSky(cameraBasis, cameraScale, nightmare, veil);
     if (targetOpacity > 0 && targetOpacity < 1) {
       gl.enable(gl.BLEND);
       gl.depthMask(false);
-      beginWorld(nightmare);
+      beginWorld(lighting);
       drawDummy(frame, worldCamera, gentle, targetOpacity);
       gl.depthMask(true);
       gl.disable(gl.BLEND);
     }
-    drawSceneEffects(frame, worldCamera, gentle, shot.showFighter, targetOpacity);
+    drawSceneEffects(frame, worldCamera, gentle, shot.showFighter, targetOpacity, lighting);
 
     // Render the held model in camera space, clear of world clipping.
     if (!shot.showFighter) {

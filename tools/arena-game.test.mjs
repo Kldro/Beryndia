@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { arenaMovementSounds, createArenaWorld, hasArenaDamage } from '../public/arena-game.js';
+import { arenaHitSounds, arenaMovementSounds, createArenaWorld, hasArenaDamage } from '../public/arena-game.js';
 import spells from '../public/arena-spells.json' with { type: 'json' };
 import soundBank from '../public/arena-sounds.json' with { type: 'json' };
 import gameData from '../public/game-data.json' with { type: 'json' };
@@ -821,9 +821,22 @@ test('sound cues play at their own scheduled time and a connected phase fires on
   world.use('r');
   assert.deepEqual(played, ['cast']);
   world.advance(.12, idle);
-  assert.deepEqual(played, ['cast', 'hit']);
+  assert.deepEqual(played, ['cast', 'hit', arenaHitSounds.hurt]);
   world.advance(.08, idle);
-  assert.deepEqual(played, ['cast', 'hit', 'late']);
+  assert.deepEqual(played, ['cast', 'hit', arenaHitSounds.hurt, 'late']);
+});
+
+test('the original player hurt cue plays at the dummy when a fresh hit lands', () => {
+  const events = [];
+  const world = trainingWorld([[0, 100], [100, 100], [150, 110], [500, 100]], events);
+  world.frame.dummy.x = 2;
+  world.use('l');
+  world.advance(.51, idle);
+  const hurt = events.filter(event => event.cue?.sound === arenaHitSounds.hurt);
+  assert.equal(world.frame.totalDamage, 210);
+  assert.equal(world.frame.blocked, 1);
+  assert.equal(hurt.length, 2);
+  assert.ok(hurt.every(event => event.cue.pan > 0));
 });
 
 test('sound-only geometry plays the matching cue without recording damage', () => {
@@ -1076,6 +1089,37 @@ test('Bellamos left-click shows its flight before contact and launches three cur
   const before = followUps[0].vector[1];
   world.advance(.05, idle);
   assert.ok(followUps[0].vector[1] < before);
+});
+
+test('Harpe cycles distinct strike effects and only the third cut reaches 6.5 blocks', () => {
+  const world = classWorld('하르페');
+  world.frame.dummy.z = world.frame.player.z + 6.5;
+  const effects = [];
+  const totals = [];
+  for (let beat = 0; beat < 4; beat++) {
+    world.use('l');
+    world.advance(.01, idle);
+    effects.push(world.frame.effects.filter(effect => effect.curves).map(effect => effect.curves[0].points).join('|'));
+    totals.push(world.frame.totalDamage);
+    world.use('l');
+    world.advance(.64, idle);
+  }
+  assert.deepEqual(totals, [0, 0, 1, 1]);
+  assert.equal(new Set(effects.slice(0, 3)).size, 3);
+  assert.equal(effects[3], effects[0]);
+});
+
+test('Herman continues his left-click chain when a charge changes the nightmare stack', () => {
+  const world = classWorld('헤르만');
+  const { nightmareStages } = spells['classes:헤르만'].l;
+  for (const [stack, beat] of [[0, 0], [1, 1], [2, 2], [2, 0]]) {
+    if (world.frame.nightmareStacks < stack) world.use('r');
+    world.use('l');
+    world.advance(.01, idle);
+    const pattern = world.frame.effects.find(effect => effect.curves);
+    assert.deepEqual(pattern?.curves, nightmareStages[stack].combo[beat].particles[0].curves);
+    world.advance(1, idle);
+  }
 });
 
 test('Herman charges and spends nightmare stacks, then transports the player and struck dummy', () => {
