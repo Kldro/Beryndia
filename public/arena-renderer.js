@@ -2589,7 +2589,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
       Math.cos((progress - .40) / .60 * Math.PI / 2) ** 2) * (gentle ? .27 : 1);
     const windup = progress < .40 && !gentle ? Math.sin(progress / .40 * Math.PI) * (1 - strike) : 0;
     const pace = step * (player.sprinting ? .72 : .51);
-    if (shot.showFighter) drawFighter(player, worldCamera, pace, move, strike, windup);
+    if (shot.showFighter && !player.invisible) drawFighter(player, worldCamera, pace, move, strike, windup);
     drawSky(cameraBasis, cameraScale, nightmare, veil);
     if (targetOpacity > 0 && targetOpacity < 1) {
       gl.enable(gl.BLEND);
@@ -2599,7 +2599,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
       gl.depthMask(true);
       gl.disable(gl.BLEND);
     }
-    drawSceneEffects(frame, worldCamera, gentle, shot.showFighter, targetOpacity, lighting);
+    drawSceneEffects(frame, worldCamera, gentle, shot.showFighter && !player.invisible, targetOpacity, lighting);
 
     // Render the held model in camera space, clear of world clipping.
     if (!shot.showFighter) {

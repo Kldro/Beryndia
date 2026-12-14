@@ -1085,7 +1085,7 @@ test('Bellamos left-click shows its flight before contact and launches three cur
   const followUps = world.frame.effects.filter(effect => effect.kind === 'projectile' && effect.hitspec.gravity);
   assert.equal(followUps.length, 3);
   assert.deepEqual(followUps.map(shot => shot.hitspec.yawOffset).sort((a, b) => a - b), [-35, 0, 35]);
-  assert.ok(followUps.every(shot => shot.z > world.frame.player.z + 3));
+  assert.ok(followUps.every(shot => shot.z === world.frame.player.z + 3));
   const before = followUps[0].vector[1];
   world.advance(.05, idle);
   assert.ok(followUps[0].vector[1] < before);

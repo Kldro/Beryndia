@@ -47,7 +47,6 @@ AWAKENED_ROOTS = {
     'solkaris': ('-솔카리스', '솔카리스더미연계'),
     'sylpherian': ('실페리안', '실페리안_우클각'),
     'ardelon': ('-아르델론', '아르델론멀티_각'),
-    'libellus': ('-리벨루스', '리벨루스멀티_각'),
 }
 RIFT_ROOTS = {
     'steelline': '나태', 'pisura': '증오', 'marevidia': '질투', 'primalukis': '오만',

@@ -211,6 +211,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     const addCues = cues => { for (const cue of cues || []) names.add(cue.sound); };
     function addHit(hit) {
       addCues(hit.atOriginSounds);
+      addCues(hit.onHitSounds);
       addCues(hit.flight?.sounds);
       if (hit.landing?.sound) names.add(hit.landing.sound.sound);
       for (const phase of [hit.flight, hit.landing, hit.followUp]) {
@@ -221,7 +222,8 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     }
     for (const { sounds, spell } of activeSlots) {
       addCues(sounds);
-      const variants = [spell, spell?.healMode, ...Object.values(spell?.nightmareStages || {}), ...[spell?.buffed].flat()].filter(Boolean);
+      const variants = [spell, spell?.tickPassive, spell?.onDamagePassive, spell?.onKillPassive,
+        spell?.healMode, ...Object.values(spell?.nightmareStages || {}), ...[spell?.buffed].flat()].filter(Boolean);
       const stages = variants.flatMap(variant => [variant, ...(variant.combo || [])]);
       for (const stage of stages) {
         addCues(stage.sounds);

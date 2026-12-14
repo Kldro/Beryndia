@@ -957,19 +957,5 @@
       "secondary": "#c28344",
       "duration": 1.4
     }
-  },
-  "relics:libellus": {
-    "r": {
-      "style": "vortex",
-      "color": "#c6a9ff",
-      "secondary": "#7056ba",
-      "duration": 0.62
-    },
-    "sr": {
-      "style": "halo",
-      "color": "#c8a2fb",
-      "secondary": "#8466dc",
-      "duration": 1.25
-    }
   }
 }

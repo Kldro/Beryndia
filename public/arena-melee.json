@@ -45,6 +45,5 @@
   "bosses:greymore": {"speed": 1.6},
   "bosses:frozen-dragon": {"speed": 1.6},
   "bosses:ignir": {"speed": 1.6},
-  "bosses:beryndia-oath": {"speed": 4},
-  "relics:libellus": {"speed": 1.6}
+  "bosses:beryndia-oath": {"speed": 4}
 }

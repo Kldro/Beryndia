@@ -117,6 +117,7 @@ function heldWeapon({ key, slots, meleeProfile }) {
   const maxEnergy = slots.find(slot => slot.spell?.energyLimit)?.spell.energyLimit || 0;
   const speed = meleeProfile?.speed;
   return {
+    passives: slots.find(slot => slot.input === 'l')?.spell,
     key, commands: new Map(slots.map(slot => [slot.input, slot])), readyAt: new Map(), combos: new Map(),
     canHeal: slots.some(slot => slot.spell?.healMode), energy: maxEnergy, maxEnergy,
     meleeSpeed: Number.isFinite(speed) && speed > 0 ? speed : 4,
@@ -209,6 +210,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       weapon.energy = weapon.maxEnergy;
     }
     personalStatuses.clear();
+    refreshPersonalStatus();
     dummyMarks.clear();
     dummyStatuses.clear();
     hits.length = motions.length = selfStatuses.length = projectiles.length = effects.length = pendingSounds.length = 0;
@@ -383,7 +385,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       source: particle.source, follow: !fixed && particle.follow, followTarget: particle.follow && particle.center === 'target',
       forward: particle.forwardOffset || 0, side: particle.sideOffset || 0, height: particle.height || 0,
       ground: particle.ground, flatAim: particle.flatAim, duration, expires: frame.now + duration, life: 1, status };
-    positionEmitter(effect, base, yaw, pitch);
+    positionEmitter(effect, base, yaw + (particle.yawOffset || 0) * degrees, pitch);
     if (emitters.length >= 40) emitters.shift();
     emitters.push(effect);
   }
@@ -393,8 +395,13 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       const count = particle.repeat?.count || 1;
       for (let turn = 0; turn < count; turn++) {
         const delay = initialDelay + (particle.delay || 0) + turn * (particle.repeat?.interval || 0);
-        if (delay > 0) pendingEmitters.push({ particle, cast, status, at: frame.now + delay / 1000 });
-        else emit(particle, cast, status);
+        for (const yawOffset of particle.yawOffsets || [particle.yawOffset]) {
+          const pulse = particle.yawOffsets || particle.heightStep
+            ? { ...particle, yawOffset, height: (particle.height || 0) + turn * (particle.heightStep || 0) }
+            : particle;
+          if (delay > 0) pendingEmitters.push({ particle: pulse, cast, status, at: frame.now + delay / 1000 });
+          else emit(pulse, cast, status);
+        }
       }
     }
     pendingEmitters.sort((first, second) => first.at - second.at);
@@ -431,6 +438,15 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
   function clearHitProtection() {
     spellProtection.until = spellProtection.damage = meleeProtection.until = meleeProtection.damage = 0;
     lastDummyHurtTick = -Infinity;
+  }
+
+  // Passive cooldowns belong to the equipped item and survive inventory swaps.
+  function triggerPassive(spell, fromDamage = false) {
+    if (!spell || frame.mode !== 'combat' || held.readyAt.get(spell) > frame.now + timeTolerance) return;
+    if (spell.deniesBuff?.some(activePersonalStatus)) return;
+    if (spell.chance !== undefined && Math.random() >= spell.chance) return;
+    const source = { name: spell.name, spell, passive: true, fromDamage };
+    castSpell('passive', { key: spell, source });
   }
 
   function damage(hitspec, slot, time = frame.now) {
@@ -478,6 +494,11 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       onEvent({ type: 'hit', name: slot.name, amount, hp: dummy.hp, partial: protectedHit,
         melee: hitspec.melee, critical: hitspec.critical });
       if (hitspec.melee) playCue(hitspec.critical ? arenaHitSounds.critical : arenaHitSounds.normal);
+      if (!slot.passive) {
+        const killed = !dummy.hp;
+        triggerPassive(held.passives?.onDamagePassive, true);
+        if (killed) triggerPassive(held.passives?.onKillPassive, true);
+      }
     } else if (incoming > 0) {
       frame.blocked += 1;
       onEvent({ type: 'blocked', name: slot.name, remainingTicks: protection.until - tick, melee: hitspec.melee });
@@ -576,6 +597,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
   function connectHit(hitspec, slot, cast, index, time = frame.now) {
     cast.connected.add(index);
     if (!hitspec.forceOnly) playPhase(slot, cast, 'impact');
+    for (const cue of hitspec.onHitSounds || []) playCue(cue.sound, cue.volume, cue.pitch, dummy);
     if (hitspec.healPercent || hitspec.healSelfPercent) {
       heal(hitspec, slot);
       return;
@@ -816,12 +838,18 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
 
   function clearPersonalStatus(key) {
     if (!personalStatuses.delete(key)) return;
-    frame.playerStatus = [...personalStatuses.values()].at(-1)?.label || '';
+    refreshPersonalStatus();
+  }
+
+  function refreshPersonalStatus() {
+    const statuses = [...personalStatuses.values()];
+    frame.playerStatus = statuses.at(-1)?.label || '';
+    player.invisible = statuses.some(status => status.invisible);
+    player.stunned = statuses.some(status => status.stun);
   }
 
   function heal({ healPercent = 0, healSelfPercent = 0 }, slot) {
-    if (frame.mode !== 'healing') return;
-    const ally = Math.min(dummy.maxHp - dummy.hp, dummy.maxHp * healPercent / 100);
+    const ally = frame.mode === 'healing' ? Math.min(dummy.maxHp - dummy.hp, dummy.maxHp * healPercent / 100) : 0;
     const self = Math.min(dummyHealth - frame.playerHealth, dummyHealth * healSelfPercent / 100);
     dummy.hp += ally;
     frame.playerHealth += self;
@@ -920,7 +948,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     const active = { ...status, key, expires: frame.now + status.ms / 1000 };
     personalStatuses.delete(key);
     personalStatuses.set(key, active);
-    frame.playerStatus = status.label || '';
+    refreshPersonalStatus();
     if (status.speedMultiplier === 0) {
       velocityX = velocityZ = 0;
       spellMovement = undefined;
@@ -964,6 +992,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
   }
 
   function use(input) {
+    if (player.stunned) return;
     if (input === 'mode') { toggleMode(); return; }
     const leftClick = input === 'l' || input === 'sl';
     const meleeUsed = frame.mode === 'combat' && leftClick && useMelee();
@@ -997,7 +1026,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     const feet = { x: player.x, y: player.groundY, z: player.z };
     const cast = { yaw: player.yaw, pitch: player.pitch, start: attackOrigin(), feet,
       field: spell?.field ? { ...feet, yaw: player.yaw, pitch: player.pitch } : undefined,
-      connected: new Set(), mode: frame.mode, realm: frame.realm, weapon };
+      connected: new Set(source.fromDamage ? [0] : []), mode: frame.mode, realm: frame.realm, weapon };
     const aim = direction(cast.yaw, cast.pitch);
     const groundTarget = spell?.groundTarget;
     if (groundTarget) {
@@ -1034,11 +1063,13 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       weapon.combos.set(comboKey, { next: (stage + 1) % stages.length, expires });
     }
     for (const control of spell?.resetCombo || []) weapon.combos.delete(control);
-    swing(input === 'l' || input === 'sl' ? 'sweep' : spell?.hits?.[0]?.shape === 'projectile' ? 'thrust' : 'cast');
-    onEvent({
-      type: 'cast', name: slot.name, input, sourceInput: source.input,
-      recorded: hasArenaDamage(spell),
-    });
+    if (!source.passive) {
+      swing(input === 'l' || input === 'sl' ? 'sweep' : spell?.hits?.[0]?.shape === 'projectile' ? 'thrust' : 'cast');
+      onEvent({
+        type: 'cast', name: slot.name, input, sourceInput: source.input,
+        recorded: hasArenaDamage(spell),
+      });
+    }
     playPhase(slot, cast, 'cast');
     if (!spell) return;
     if (spell.energyDelta) frame.energy = clamp(frame.energy + spell.energyDelta, 0, weapon.maxEnergy);
@@ -1082,8 +1113,11 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     scheduleEmitters(spell.particles, cast);
     scheduleHits(spell.hits, slot, cast);
     for (const motion of spell.motion || []) {
-      if (motion.delay > 0) motions.push({ motion, slot, cast, at: frame.now + motion.delay / 1000 });
-      else applyMotion(motion, slot, cast);
+      for (let turn = 0; turn < (motion.repeat?.count || 1); turn++) {
+        const delay = (motion.delay || 0) + turn * (motion.repeat?.interval || 0);
+        if (delay > 0) motions.push({ motion, slot, cast, at: frame.now + delay / 1000 });
+        else applyMotion(motion, slot, cast);
+      }
     }
     motions.sort((first, second) => first.at - second.at);
   }
@@ -1180,7 +1214,8 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     if (frame.now < projectile.nextSample - timeTolerance) return false;
     if (hitspec.maxFlightMs > 0 && frame.now - projectile.launchedAt > hitspec.maxFlightMs / 1000 + timeTolerance) return true;
     projectile.nextSample += sampleInterval;
-    const distance = projectile.speed * sampleInterval;
+    const stepLength = projectile.speed * sampleInterval;
+    const distance = hitspec.stopAtRange ? Math.min(stepLength, projectile.remaining) : stepLength;
     const previous = { x: projectile.x, y: projectile.y, z: projectile.z };
     projectile.x += projectile.vector[0] * distance;
     projectile.y += projectile.vector[1] * distance;
@@ -1410,6 +1445,12 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     while (selfStatuses[0]?.at <= frame.now + timeTolerance) {
       const { status, cast } = selfStatuses.shift();
       setPersonalStatus(status, cast);
+    }
+    const passive = held.passives?.tickPassive;
+    if (passive && tickAt(frame.now) !== tickAt(frame.now - delta) && dummy.visible && dummy.hp > 0 &&
+        Math.max(Math.abs(dummy.x - player.x), Math.abs(dummy.z - player.z)) <= passive.radius &&
+        Math.abs(dummy.y - player.groundY) <= passive.verticalRadius) {
+      triggerPassive(passive);
     }
     while (pendingWarps[0]?.at <= frame.now + timeTolerance) {
       const { rule, slot, cast } = pendingWarps.shift();
