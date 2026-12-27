@@ -124,26 +124,35 @@ function heldWeapon({ key, slots, meleeProfile }) {
   };
 }
 
-export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initialKey = '') {
+export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initialKey = '', options) {
+  const item = { key: initialKey, slots, meleeProfile };
+  return options?.opponent ? createArenaDuel(item, onEvent, options) : buildArenaWorld(item, onEvent);
+}
+
+function buildArenaWorld({ key: initialKey, slots, meleeProfile }, onEvent, battle) {
   let held = heldWeapon({ key: initialKey, slots, meleeProfile });
   const weapons = new Map([[held.key, held]]);
   const defaultStatusKey = Symbol();
   const personalStatuses = new Map();
+  const incomingStatuses = new Map();
   const dummyMarks = new Map();
   const dummyStatuses = new Map();
   const startingPose = {
     x: 0, y: eyeHeight, z: -1.5, yaw: 0, pitch: 0, groundY: 0, gait: 0,
     moving: false, crouch: false, sprinting: false, grounded: true, horizontalSpeed: 0, verticalSpeed: 0, landingStrength: 0,
   };
+  Object.assign(startingPose, battle?.spawn);
   const player = { ...startingPose };
   const oldPose = { ...player };
   const dummyStart = { x: 0, y: 0, z: 3.1, yaw: 0, pitch: 0 };
-  const dummy = { ...dummyStart, hp: dummyHealth, maxHp: dummyHealth, hit: 0, visible: true, stunned: false, suspended: false };
+  const targetHp = battle?.targetStats.maxHp ?? dummyHealth;
+  const startingHealth = battle?.stats.maxHp ?? (held.canHeal ? 70000 : dummyHealth);
+  const dummy = { ...dummyStart, hp: targetHp, maxHp: targetHp, hit: 0, visible: true, stunned: false, suspended: false };
   const melee = { strength: 1, inReach: false, canCrit: false, hits: 0 };
   const frame = { player, dummy, melee, effects: [], swing: 0, now: 0, totalDamage: 0, strikes: 0, blocked: 0, protection: 0,
     status: '', playerStatus: '', marks: 0, view: 'first', plunging: false, swingStyle: 'sweep',
     realm: 'courtyard', nightmareStacks: 0, nightmareRemaining: 0,
-    mode: 'combat', healing: 0, playerHealth: held.canHeal ? 70000 : dummyHealth, energy: held.maxEnergy, weaponKey: held.key };
+    mode: 'combat', healing: 0, playerHealth: startingHealth, energy: held.maxEnergy, weaponKey: held.key };
   const hits = [];
   const motions = [];
   const selfStatuses = [];
@@ -198,11 +207,11 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     Object.assign(player, startingPose);
     Object.assign(oldPose, startingPose);
     Object.assign(melee, { strength: 1, inReach: false, canCrit: false, hits: 0 });
-    Object.assign(dummy, dummyStart, { hp: dummyHealth, hit: 0, visible: true });
+    Object.assign(dummy, dummyStart, { hp: targetHp, hit: 0, visible: true });
     Object.assign(frame, { now: 0, swing: 0, totalDamage: 0, strikes: 0, blocked: 0, protection: 0,
       status: '', playerStatus: '', marks: 0, plunging: false, swingStyle: 'sweep',
       realm: 'courtyard', nightmareStacks: 0, nightmareRemaining: 0,
-      mode: 'combat', healing: 0, playerHealth: held.canHeal ? 70000 : dummyHealth, energy: held.maxEnergy });
+      mode: 'combat', healing: 0, playerHealth: battle ? startingHealth : held.canHeal ? 70000 : dummyHealth, energy: held.maxEnergy });
     frame.effects.length = 0;
     for (const weapon of weapons.values()) {
       weapon.readyAt.clear();
@@ -210,7 +219,8 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       weapon.energy = weapon.maxEnergy;
     }
     personalStatuses.clear();
-    refreshPersonalStatus();
+    incomingStatuses.clear();
+    updatePlayerStatus();
     dummyMarks.clear();
     dummyStatuses.clear();
     hits.length = motions.length = selfStatuses.length = projectiles.length = effects.length = pendingSounds.length = 0;
@@ -314,7 +324,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       if (rule.reacquireRange && !aimAtDummy(player, dummyRadius, rule.reacquireRange, direction(player.yaw, player.pitch))) return;
       if (rule.kind === 'swap') {
         const { x, y, z, yaw, pitch } = dummy;
-        Object.assign(dummy, { x: player.x, y: player.groundY, z: player.z, yaw: player.yaw, pitch: player.pitch });
+        moveTargetTo({ x: player.x, y: player.groundY, z: player.z, yaw: player.yaw, pitch: player.pitch }, frame.realm);
         dummyMovement = undefined;
         dummyLeap = dummy.y > 0 ? { height: dummy.y, velocity: 0, at: frame.now } : undefined;
         relocate({ x, y, z, yaw, pitch }, 'swap');
@@ -418,7 +428,8 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       const dz = position.z - player.z;
       pan = (dx * Math.cos(player.yaw) - dz * Math.sin(player.yaw)) / Math.max(2, Math.hypot(dx, dz));
     }
-    onEvent({ type: 'sound', cue: { sound, volume, pitch, pan } });
+    const cue = { sound, volume, pitch, pan };
+    onEvent(battle ? { type: 'sound', cue, position: { ...(position || player) } } : { type: 'sound', cue });
   }
 
   function playPhase(slot, cast, phase, position = phase === 'impact' ? dummy : undefined) {
@@ -452,7 +463,12 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
   function damage(hitspec, slot, time = frame.now) {
     if (dummy.hp <= 0) return;
     // Stat-only Pain spells still submit a server damage event. The dummy uses one unit for that hit.
-    const incoming = hitspec.statDamage ? (hitspec.damage || 0) + 1 : hitspec.damage;
+    let incoming = hitspec.statDamage ? (hitspec.damage || 0) + 1 : hitspec.damage;
+    if (battle && !hitspec.melee && incoming > 0) {
+      incoming += battle.stats.attack;
+      if (battle.random() < battle.stats.criticalChance) incoming *= 1.5;
+    }
+    if (battle && incoming > 0) incoming *= battle.targetDefense(hitspec.melee);
     const tick = tickAt(time);
     const protection = hitspec.melee ? meleeProtection : spellProtection;
     const protectedHit = tick < protection.until;
@@ -461,7 +477,8 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     if (amount > 0) {
       if (!protectedHit) protection.until = tick + protectionTicks;
       protection.damage = incoming;
-      dummy.hp = Math.max(0, dummy.hp - amount);
+      const dealt = battle ? Math.min(dummy.hp, amount) : amount;
+      dummy.hp = Math.max(0, dummy.hp - dealt);
       if (!protectedHit) {
         dummy.hit = 1;
         if (tick !== lastDummyHurtTick) {
@@ -469,7 +486,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
           playCue(arenaHitSounds.hurt, .75, 1, dummy);
         }
       }
-      frame.totalDamage += amount;
+      frame.totalDamage += dealt;
       frame.strikes += 1;
       if (hitspec.melee) melee.hits += 1;
       for (const [key, status] of personalStatuses) {
@@ -488,10 +505,10 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
         recall.nextMark = frame.now + recall.rule.stackLock / 1000;
       }
       if (!dummy.hp) {
-        targetReturnsAt = frame.now + 2.5;
+        if (!battle) targetReturnsAt = frame.now + 2.5;
         frame.marks = 0;
       }
-      onEvent({ type: 'hit', name: slot.name, amount, hp: dummy.hp, partial: protectedHit,
+      onEvent({ type: 'hit', name: slot.name, amount: dealt, hp: dummy.hp, partial: protectedHit,
         melee: hitspec.melee, critical: hitspec.critical });
       if (hitspec.melee) playCue(hitspec.critical ? arenaHitSounds.critical : arenaHitSounds.normal);
       if (!slot.passive) {
@@ -510,6 +527,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     if (!status?.label || !(status.ms > 0) || status.target === 'self' || dummy.hp <= 0) return;
     const expires = frame.now + status.ms / 1000;
     dummyStatuses.set(status.label, { ...status, expires: Math.max(dummyStatuses.get(status.label)?.expires || 0, expires) });
+    battle?.targetImpact(status);
     if (status.suspend) {
       suspendedUntil = Math.max(suspendedUntil, expires);
       dummy.suspended = true;
@@ -560,6 +578,10 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
   function setDummyVelocity(x, z, vertical) {
     const vx = clamp(x, -velocityPacketLimit, velocityPacketLimit);
     const vz = clamp(z, -velocityPacketLimit, velocityPacketLimit);
+    if (battle) {
+      battle.targetForce(vx, vz, vertical);
+      return;
+    }
     dummyMovement = vx || vz ? { x: vx, z: vz, ticks: 0 } : undefined;
     if (Number.isFinite(vertical)) {
       const velocity = clamp(vertical, -velocityPacketLimit, velocityPacketLimit);
@@ -599,7 +621,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     if (!hitspec.forceOnly) playPhase(slot, cast, 'impact');
     for (const cue of hitspec.onHitSounds || []) playCue(cue.sound, cue.volume, cue.pitch, dummy);
     if (hitspec.healPercent || hitspec.healSelfPercent) {
-      heal(hitspec, slot);
+      if (!battle) heal(hitspec, slot);
       return;
     }
     if (hitspec.onHitDestination) queueWarp(hitspec.onHitDestination, slot, cast);
@@ -838,17 +860,18 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
 
   function clearPersonalStatus(key) {
     if (!personalStatuses.delete(key)) return;
-    refreshPersonalStatus();
-  }
-
-  function refreshPersonalStatus() {
-    const statuses = [...personalStatuses.values()];
-    frame.playerStatus = statuses.at(-1)?.label || '';
-    player.invisible = statuses.some(status => status.invisible);
-    player.stunned = statuses.some(status => status.stun);
+    updatePlayerStatus();
   }
 
   function heal({ healPercent = 0, healSelfPercent = 0 }, slot) {
+    if (battle) {
+      const hp = battle.stats.maxHp;
+      const self = Math.min(hp - frame.playerHealth, hp * healSelfPercent / 100);
+      frame.playerHealth += self;
+      frame.healing += self;
+      if (self) onEvent({ type: 'heal', name: slot.name, ally: 0, self });
+      return;
+    }
     const ally = frame.mode === 'healing' ? Math.min(dummy.maxHp - dummy.hp, dummy.maxHp * healPercent / 100) : 0;
     const self = Math.min(dummyHealth - frame.playerHealth, dummyHealth * healSelfPercent / 100);
     dummy.hp += ally;
@@ -863,6 +886,12 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
   }
 
   function changeMode(mode) {
+    if (battle) {
+      frame.mode = mode;
+      modeReadyAt = frame.now + 1;
+      onEvent({ type: 'mode', mode });
+      return;
+    }
     if (mode === 'healing') {
       combatHealth = dummy.hp;
       combatRespawnAt = targetReturnsAt;
@@ -889,9 +918,19 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     realmTransfers.sort((first, second) => first.at - second.at);
   }
 
+  function moveTargetTo(position, realm) {
+    Object.assign(dummy, position);
+    battle?.targetRelocate(position, realm);
+  }
+
+  function updateTargetVisibility() {
+    dummy.visible = battle ? battle.targetRealm() === frame.realm
+      : Boolean(dummyReturn) === (frame.realm === 'nightmare');
+  }
+
   function moveBetweenRealms(realm, pose, weapon) {
     frame.realm = realm;
-    dummy.visible = Boolean(dummyReturn) === (realm === 'nightmare');
+    updateTargetVisibility();
     relocate({ x: pose.x, y: pose.groundY ?? 0, z: pose.z, yaw: pose.yaw ?? 0, pitch: pose.pitch ?? 0 }, 'realm');
     weapon.readyAt.delete('r');
     weapon.readyAt.delete('sl');
@@ -905,7 +944,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       const until = frame.now + rule.duration / 1000;
       if (bringsDummy && dummy.hp > 0 && !dummyReturn) {
         dummyReturn = { x: dummy.x, y: dummy.y, z: dummy.z, until };
-        Object.assign(dummy, { x: 0, y: 0, z: 5 });
+        moveTargetTo({ x: 0, y: 0, z: 5 }, 'nightmare');
         dummyMovement = dummyLeap = undefined;
         dummy.suspended = false;
       }
@@ -915,7 +954,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       } else {
         playerReturn.until = Math.max(playerReturn.until, until);
       }
-      dummy.visible = Boolean(dummyReturn);
+      updateTargetVisibility();
       if (bringsDummy && dummyReturn) {
         dummyReturn.until = until;
         applyDummyStatus({ label: '악몽 · 침묵', ms: rule.duration });
@@ -925,7 +964,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     }
     if (dummyReturn && dummyReturn.until <= frame.now + timeTolerance) {
       const { x, y, z } = dummyReturn;
-      Object.assign(dummy, { x, y, z });
+      moveTargetTo({ x, y, z }, 'courtyard');
       dummyMovement = undefined;
       dummyLeap = y > 0 ? { height: y, velocity: 0, at: frame.now } : undefined;
       dummyReturn = undefined;
@@ -935,7 +974,7 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       playerReturn = undefined;
       moveBetweenRealms('courtyard', destination, destination.weapon);
     }
-    dummy.visible = Boolean(dummyReturn) === (frame.realm === 'nightmare');
+    updateTargetVisibility();
     frame.nightmareRemaining = playerReturn ? Math.max(0, playerReturn.until - frame.now) : 0;
   }
 
@@ -948,12 +987,92 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     const active = { ...status, key, expires: frame.now + status.ms / 1000 };
     personalStatuses.delete(key);
     personalStatuses.set(key, active);
-    refreshPersonalStatus();
+    updatePlayerStatus();
     if (status.speedMultiplier === 0) {
       velocityX = velocityZ = 0;
       spellMovement = undefined;
     }
     scheduleEmitters(status.particles, cast, 0, active);
+  }
+
+  function updatePlayerStatus() {
+    const statuses = [...personalStatuses.values()];
+    frame.playerStatus = [statuses.at(-1)?.label, ...incomingStatuses.keys()].filter(Boolean).join(' · ');
+    player.invisible = statuses.some(status => status.invisible);
+    player.stunned = statuses.some(status => status.stun);
+  }
+
+  function receiveImpact(status) {
+    if (activePersonalStatus('naeling-cleanse-immunity')) return;
+    const current = incomingStatuses.get(status.label);
+    const expires = frame.now + status.ms / 1000;
+    incomingStatuses.set(status.label, { ...status, expires: Math.max(current?.expires ?? 0, expires) });
+    if (status.stun || status.suspend || status.label.includes('기절')) velocityX = velocityZ = 0;
+    updatePlayerStatus();
+  }
+
+  function incomingControl() {
+    let stun = false;
+    let silence = false;
+    let suspend = false;
+    let slow = 1;
+    let changed = false;
+    for (const [label, status] of incomingStatuses) {
+      if (status.expires <= frame.now + timeTolerance) {
+        incomingStatuses.delete(label);
+        changed = true;
+        continue;
+      }
+      stun ||= Boolean(status.stun || status.suspend || label.includes('기절'));
+      silence ||= Boolean(status.silence || label.includes('침묵'));
+      suspend ||= Boolean(status.suspend);
+      slow = Math.min(slow, status.speedMultiplier ?? (label.includes('구속') ? .35 : 1));
+    }
+    if (changed) updatePlayerStatus();
+    return { stun, silence, suspend, slow };
+  }
+
+  function receiveForce(x, z, vertical) {
+    setSpellMovement(x, z);
+    if (!Number.isFinite(vertical)) return;
+    const velocity = clamp(vertical, -velocityPacketLimit, velocityPacketLimit);
+    leap = height > 0 || velocity > 0 ? { height, velocity, at: frame.now } : undefined;
+    jumpSpeed = leap ? velocity * ticksPerSecond : 0;
+  }
+
+  function damageVulnerability(melee) {
+    if ([...personalStatuses.values()].some(status => status.expires > frame.now + timeTolerance && status.label?.includes('무적'))) return 0;
+    if (activePersonalStatus('naeling-cleanse')) {
+      clearPersonalStatus('naeling-cleanse');
+      incomingStatuses.clear();
+      setPersonalStatus({ buff: 'naeling-cleanse-immunity', label: '정화 · 군중 제어 면역', ms: 8000 }, {});
+      setPersonalStatus({ buff: 'naeling-cleanse-block', label: '정화 · 무적', ms: 200 }, {});
+      return 0;
+    }
+    if (melee) return 1;
+    let vulnerability = 1;
+    for (const status of personalStatuses.values()) {
+      if (status.expires <= frame.now + timeTolerance) continue;
+      const level = status.label?.match(/저항 (IV|III|II|I)\b/u)?.[1];
+      const reduction = { I: .2, II: .4, III: .6, IV: .8 }[level];
+      if (reduction) vulnerability = Math.min(vulnerability, 1 - reduction);
+    }
+    return vulnerability;
+  }
+
+  function receiveRelocation(position, realm) {
+    const otherRealm = frame.realm !== realm;
+    frame.realm = realm;
+    relocate(position, otherRealm ? 'realm' : 'swap');
+    if (otherRealm) onEvent({ type: 'realm', realm });
+  }
+
+  function receiveTargetPose(target) {
+    const pose = target.player;
+    const { x, groundY: y, z, yaw, pitch, moving, sprinting, gait, grounded, invisible } = pose;
+    Object.assign(dummy, { x, y, z, yaw, pitch, moving, sprinting, gait, grounded, invisible,
+      hp: target.playerHealth, swing: target.swing, swingStyle: target.swingStyle,
+      key: target.weaponKey, visible: target.realm === frame.realm });
   }
 
   function personalMovementScale() {
@@ -992,11 +1111,13 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
   }
 
   function use(input) {
-    if (player.stunned) return;
-    if (input === 'mode') { toggleMode(); return; }
+    const control = battle && incomingControl();
+    if (player.stunned || control?.stun) return;
+    if (input === 'mode') { if (!control?.silence) toggleMode(); return; }
     const leftClick = input === 'l' || input === 'sl';
     const meleeUsed = frame.mode === 'combat' && leftClick && useMelee();
     if (leftClick && !meleeUsed) swing('sweep');
+    if (control?.silence) return;
     const command = held.commands.get(input);
     if (!command) return;
     const choices = castChoices(command);
@@ -1343,6 +1464,11 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
       dummy.y = Math.max(0, position.height);
       if (dummy.y === 0 && position.speed <= 0) dummyLeap = undefined;
     }
+    const control = battle && incomingControl();
+    if (control?.stun) {
+      input = { ...input, forward: 0, strafe: 0, sprint: false };
+      jump = false;
+    }
     const beforeX = player.x;
     const beforeZ = player.z;
     const wasGrounded = height === 0;
@@ -1350,7 +1476,8 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     player.crouch = Boolean(input.crouch);
     player.sprinting = Boolean(input.sprint && input.forward > 0 && !player.crouch);
     const walkingSpeed = player.crouch ? 1.3 : player.sprinting ? 5.612 : 4.317;
-    const speed = walkingSpeed * (recall ? 1.4 : 1) * personalMovementScale();
+    const speed = walkingSpeed * (recall ? 1.4 : 1) * personalMovementScale() *
+      (battle ? battle.stats.movement * control.slow : 1);
     const sin = Math.sin(player.yaw);
     const cos = Math.cos(player.yaw);
     const drag = (wasGrounded ? groundMovementDrag : airMovementDrag) ** (delta * ticksPerSecond);
@@ -1376,7 +1503,9 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     const dz = velocityZ * delta + (spellMovement?.z ?? 0) * ticks;
     player.landingStrength *= Math.exp(-delta * 14);
     if (player.landingStrength < .005) player.landingStrength = 0;
-    if (leap) {
+    if (leap && control?.suspend && jumpSpeed <= 0) {
+      leap.at += delta;
+    } else if (leap) {
       const position = leapPosition(leap, frame.now);
       height = Math.max(0, position.height);
       jumpSpeed = position.speed;
@@ -1559,6 +1688,10 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
     return remaining > timeTolerance ? remaining : 0;
   }
 
+  function cooldownFor(key, input) {
+    return key === held.key ? cooldown(input) : Math.max(0, (weapons.get(key)?.readyAt.get(input) ?? 0) - frame.now);
+  }
+
   function choiceCooldown({ key, variant, source }) {
     return Math.max(remainingCooldown(key), variant?.baseCooldown ? remainingCooldown(source.input) : 0);
   }
@@ -1575,5 +1708,241 @@ export function createArenaWorld(slots, onEvent = () => {}, meleeProfile, initia
   }
 
   return { frame, advance, look, use, reset, equip, cooldown, isEmpowered, presentationPlayer,
+    ...(battle && { receiveTargetPose, receiveImpact, receiveForce, receiveRelocation, cooldownFor, damageVulnerability }),
     get canHeal() { return held.canHeal; } };
+}
+
+const duelCountdown = 5;
+const duelDuration = 300;
+const duelIdleMovement = Object.freeze({ forward: 0, strafe: 0, yaw: 0, pitch: 0 });
+
+function duelCombatStats({ strength = 100, agility = 100, adventure = 100 } = {}) {
+  return {
+    maxHp: 15020 + strength * 85 + agility * 10 + adventure * 130,
+    attack: strength * 12 + agility * 6 + adventure * 5,
+    movement: 1 + agility * .0011 / .2,
+    criticalChance: agility * .001,
+  };
+}
+
+function duelAttackOptions(items) {
+  return items.flatMap(item => item.slots.flatMap(slot => {
+    const spell = slot.spell;
+    if (!spell || spell.enterNightmare) return [];
+    const damageHits = [...(spell.hits ?? []), ...(spell.onLandingHits ?? []),
+      ...(spell.combo ?? []).flatMap(stage => stage.hits ?? [])].filter(hit =>
+      !hit.soundOnly && !hit.forceOnly && !hit.healPercent &&
+      (hit.damage > 0 || hit.statDamage || hit.nightmare?.damage || hit.landing?.hits?.length || hit.launchAtTarget?.damage));
+    const isBuff = spell.recall || (slot.input !== 'l' && spell.status?.target === 'self');
+    const isDisruption = spell.hits?.some(hit => !hit.forceOnly && (hit.status || hit.statuses?.length));
+    if (!damageHits.length && !isBuff && !isDisruption && slot.input !== 'l') return [];
+    const leap = spell.motion?.some(motion => (motion.speed ?? motion.forwardVelocity) > .1) ? 2 : 0;
+    const range = Math.max(slot.input === 'l' ? meleeReach : 0, ...damageHits.map(hit =>
+      (hit.range ?? hit.radius ?? spell.targetRange ?? 5) + (hit.shape === 'projectile' ? 0 : leap)));
+    return [{ item, slot, range: clamp(range || (isBuff ? 11 : 7), 1.5, 24), ground: Boolean(spell.groundTarget) }];
+  }));
+}
+
+function shortestTurn(current, target) {
+  return Math.atan2(Math.sin(target - current), Math.cos(target - current));
+}
+
+function createArenaDuel(item, onEvent, options) {
+  const { opponent, opponentSupport, difficulty, stats, opponentStats, duration = duelDuration, random = Math.random } = options;
+  const veteran = difficulty === 'veteran';
+  const playerStats = duelCombatStats(stats);
+  const rivalStats = duelCombatStats(opponentStats);
+  const kit = [opponent, opponentSupport].filter(Boolean);
+  const attacks = duelAttackOptions(kit);
+  const ranged = attacks.some(({ item, slot, range }) => item === opponent && slot.input === 'l' && range > 8);
+  const duel = { phase: 'ready', result: null, remaining: duration, countdown: duelCountdown,
+    playerMaxHp: playerStats.maxHp, opponentName: opponent.name, telegraph: '' };
+  let stepDebt = 0;
+  let pendingJump = false;
+  let planned;
+  let decideAt = 0;
+  let nextStrafeAt = 0;
+  let strafeSide = 1;
+
+  function sideOptions(ownStats, targetStats, spawn, target) {
+    return { stats: ownStats, targetStats, spawn, random,
+      targetRealm: () => target().frame.realm,
+      targetDefense: melee => target().damageVulnerability(melee),
+      targetImpact: status => target().receiveImpact(status),
+      targetForce: (x, z, vertical) => target().receiveForce(x, z, vertical),
+      targetRelocate: (position, realm) => target().receiveRelocation(position, realm),
+    };
+  }
+
+  const own = buildArenaWorld(item, event => {
+    if (event.type === 'hit') rival.frame.playerHealth = event.hp;
+    onEvent(event);
+  }, sideOptions(playerStats, rivalStats, { x: 0, z: -1.5, yaw: 0 }, () => rival));
+
+  const rival = buildArenaWorld(opponent, event => {
+    if (event.type === 'hit') {
+      own.frame.playerHealth = event.hp;
+      onEvent({ ...event, type: 'duel-hit' });
+    } else if (event.type === 'sound') {
+      const { player } = own.frame;
+      const dx = event.position.x - player.x;
+      const dz = event.position.z - player.z;
+      const distance = Math.hypot(dx, dz);
+      const pan = (dx * Math.cos(player.yaw) - dz * Math.sin(player.yaw)) / Math.max(2, distance);
+      onEvent({ type: 'sound', cue: { ...event.cue, pan, volume: event.cue.volume * 8 / Math.max(8, distance) } });
+    }
+  }, sideOptions(rivalStats, playerStats, { x: 0, z: 9, yaw: Math.PI }, () => own));
+
+  const frame = own.frame;
+  frame.duel = duel;
+
+  function sync() {
+    own.receiveTargetPose(rival.frame);
+    rival.receiveTargetPose(frame);
+  }
+
+  function reset() {
+    own.reset();
+    rival.equip(opponent);
+    rival.reset();
+    Object.assign(duel, { phase: 'ready', result: null,
+      remaining: duration, countdown: duelCountdown, telegraph: '' });
+    planned = undefined;
+    decideAt = .35;
+    nextStrafeAt = 0;
+    strafeSide = random() < .5 ? -1 : 1;
+    pendingJump = false;
+    stepDebt = 0;
+    sync();
+  }
+
+  function startDuel() {
+    if (duel.phase !== 'ready') return false;
+    duel.phase = 'countdown';
+    return true;
+  }
+
+  function finish() {
+    if (duel.phase !== 'fighting' || (frame.playerHealth > 0 && frame.dummy.hp > 0 && duel.remaining > timeTolerance)) return;
+    const result = frame.playerHealth <= 0 && frame.dummy.hp > 0 ? 'loss'
+      : frame.playerHealth > 0 && frame.dummy.hp <= 0 ? 'win' : 'draw';
+    Object.assign(duel, { phase: 'finished', result, telegraph: '' });
+    frame.player.moving = frame.player.sprinting = frame.dummy.moving = frame.dummy.sprinting = false;
+    onEvent({ type: 'duel-finished', result });
+  }
+
+  function chooseAttack(distance, now) {
+    let selected;
+    let best = 0;
+    for (const choice of attacks) {
+      const { item, slot, range } = choice;
+      if (distance > range - .2 || rival.cooldownFor(item.key, slot.input) > timeTolerance) continue;
+      const { energyDelta = 0 } = slot.spell;
+      if (energyDelta < 0 && rival.frame.weaponKey === item.key && rival.frame.energy < -energyDelta) continue;
+      if (slot.input === 'sr' && now < (veteran ? 4 : 7)) continue;
+      const priority = slot.input === 'l' ? .38 : slot.input === 'sr' ? 1.7 : 1.1;
+      const rating = priority * (.5 + random()) * (item === opponent ? 1 : .84);
+      if (rating > best) {
+        selected = choice;
+        best = rating;
+      }
+    }
+    if (!selected && distance < 2.9) {
+      selected = { item: opponent, slot: { input: 'l', name: '기본 공격' }, range: meleeReach };
+    }
+    return selected;
+  }
+
+  function rivalTurn() {
+    const now = rival.frame.now;
+    if (rival.frame.realm !== frame.realm || rival.frame.playerHealth <= 0) {
+      planned = undefined;
+      duel.telegraph = '';
+      rival.advance(maximumStep, duelIdleMovement);
+      return;
+    }
+    const fighter = rival.frame.player;
+    const dx = frame.player.x - fighter.x;
+    const dz = frame.player.z - fighter.z;
+    const distance = Math.hypot(dx, dz);
+    const targetYaw = Math.atan2(dx, dz);
+    const aimHeight = frame.player.groundY + (planned?.ground ? 0 : 1.1);
+    const targetPitch = Math.atan2(aimHeight - fighter.y, Math.max(distance, .01));
+    const yawError = shortestTurn(fighter.yaw, targetYaw);
+    const pitchError = targetPitch - fighter.pitch;
+    const yawSpeed = (veteran ? 9 : 6) * maximumStep;
+    const pitchSpeed = (veteran ? 7 : 5) * maximumStep;
+    const yaw = clamp(yawError, -yawSpeed, yawSpeed);
+    const pitch = clamp(pitchError, -pitchSpeed, pitchSpeed);
+    if (now >= nextStrafeAt) {
+      nextStrafeAt = now + .65 + random() * .9;
+      if (random() < .75) strafeSide = -strafeSide;
+    }
+    const preferredRange = ranged ? 7.5 : 2.8;
+    const forward = distance > preferredRange + .85 ? 1 : distance < preferredRange - 1.2 ? -.66
+      : distance > preferredRange ? .24 : 0;
+    const strafe = distance > preferredRange + 4 ? 0 : strafeSide * (veteran ? .8 : .44);
+    rival.advance(maximumStep, { forward, strafe, yaw, pitch, sprint: !planned && distance > preferredRange + 1.6 });
+
+    if (planned && now >= planned.at) {
+      if (distance <= planned.range + .7 && Math.abs(yawError) < .48 && Math.abs(pitchError) < .45) {
+        rival.equip(planned.item);
+        rival.use(planned.slot.input);
+      }
+      planned = undefined;
+      duel.telegraph = '';
+      decideAt = now + (veteran ? .21 : .43) + random() * .27;
+    }
+    if (!planned && now >= decideAt && Math.abs(yawError) < .65) {
+      const choice = chooseAttack(distance, now);
+      if (choice) {
+        const duration = choice.slot.input === 'l' ? .18 : veteran ? .29 : .46;
+        planned = { ...choice, at: now + duration };
+        duel.telegraph = choice.slot.name;
+      } else decideAt = now + .15;
+    }
+  }
+
+  function advance(delta, input) {
+    if (duel.phase === 'finished') return;
+    own.look(input.yaw || 0, input.pitch || 0);
+    if (duel.phase === 'ready') return;
+    stepDebt += Math.max(0, delta);
+    if (duel.phase === 'fighting') pendingJump ||= Boolean(input.jump);
+    const movement = { ...input, yaw: 0, pitch: 0 };
+    let advanced = false;
+    while (stepDebt + timeTolerance >= maximumStep && duel.phase !== 'finished') {
+      stepDebt = Math.max(0, stepDebt - maximumStep);
+      if (duel.phase === 'countdown') {
+        duel.countdown = Math.max(0, duel.countdown - maximumStep);
+        if (duel.countdown <= timeTolerance) {
+          duel.countdown = 0;
+          duel.phase = 'fighting';
+        }
+        continue;
+      }
+      movement.jump = pendingJump;
+      pendingJump = false;
+      own.advance(maximumStep, movement);
+      sync();
+      rivalTurn();
+      sync();
+      advanced = true;
+      duel.remaining = Math.max(0, duel.remaining - maximumStep);
+      finish();
+    }
+    if (advanced) frame.effects.push(...rival.frame.effects);
+  }
+
+  function use(input) {
+    if (duel.phase !== 'fighting') return;
+    own.use(input);
+    sync();
+    finish();
+  }
+
+  reset();
+  return { frame, advance, use, reset, startDuel, look: own.look, equip: own.equip, cooldown: own.cooldown,
+    isEmpowered: own.isEmpowered, presentationPlayer: own.presentationPlayer,
+    get canHeal() { return own.canHeal; } };
 }

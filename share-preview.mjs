@@ -202,18 +202,29 @@ function comparisonMetadata(query) {
 }
 
 function practiceMetadata(query) {
-  const initial = catalogSelection(query.get('item') || '');
+  const duel = query.get('mode') === 'duel';
+  const initialItem = catalogSelection(query.get('item') || '');
+  const initial = !duel || initialItem?.section === 'classes' ? initialItem : undefined;
+  const params = new URLSearchParams();
+  if (duel) params.set('mode', 'duel');
   const bosses = new Map();
-  for (const entry of [initial, ...query.getAll('boss').map(catalogSelection)]) {
-    if (entry?.section === 'bosses') bosses.set(entry.item.id, entry);
+  if (!duel) {
+    for (const entry of [initial, ...query.getAll('boss').map(catalogSelection)]) {
+      if (entry?.section === 'bosses') bosses.set(entry.item.id, entry);
+    }
   }
   const selection = initial || bosses.values().next().value;
-  if (!selection) return listMetadata('practice', canonicalUrl('practice'));
+  if (!selection) return duel ? {
+    title: `AI 대련 | ${siteName}`,
+    description: '직업 무기와 고대 유물을 골라 AI 상대와 1대1로 겨루세요.',
+    url: canonicalUrl('practice', undefined, params),
+    ...sceneArt('training', '베르디아 대련장'),
+  } : listMetadata('practice', canonicalUrl('practice'));
   const { item, section } = selection;
   const secondary = section === 'classes' ? catalogSelection(query.get('secondary') || '') : undefined;
-  const params = new URLSearchParams({ item: `${section}:${item.id}` });
+  params.set('item', `${section}:${item.id}`);
   const names = [item.name];
-  if (secondary && ['relics', 'rifts'].includes(secondary.section)) {
+  if (secondary && (secondary.section === 'relics' || (!duel && secondary.section === 'rifts'))) {
     params.set('secondary', `${secondary.section}:${secondary.item.id}`);
     names.push(secondary.item.name);
   }
@@ -223,6 +234,12 @@ function practiceMetadata(query) {
     names.push(boss.item.name);
   }
   const titleNames = names.slice(0, 2).join(' + ') + (names.length > 2 ? ` 외 ${names.length - 2}개` : '');
+  if (duel) return {
+    title: `${titleNames} AI 대련 | ${siteName}`,
+    description: `${titleNames} 장비로 AI 상대와 1대1로 겨루세요.`,
+    url: canonicalUrl('practice', undefined, params),
+    ...itemArt(selection),
+  };
   return {
     title: `${titleNames} 스킬 연습장 | ${siteName}`,
     description: names.length > 1 ? `1인칭 수련장에서 ${titleNames} 스킬과 무기 전환을 연습하세요.`

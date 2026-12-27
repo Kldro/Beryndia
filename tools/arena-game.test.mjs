@@ -22,6 +22,67 @@ function classWorld(id, onEvent) {
   })), onEvent);
 }
 
+function duelWorld({ damage = 100, duration, events = [] } = {}) {
+  const skill = (input, amount, range) => ({ input, name: input, color: '#efc885', cooldown: .7,
+    spell: { hits: [{ damage: amount, shape: 'area', range }] } });
+  const opponent = { name: '대련 상대', key: 'classes:duel-rival', slots: [skill('l', 100, 6), skill('r', 100, 6)] };
+  return createArenaWorld([skill('r', damage, 20)], event => events.push(event), undefined, 'classes:duel-player', {
+    opponent, duration, random: () => .5,
+  });
+}
+
+test('duel locks casts and movement until the five-second countdown, then ends on a valid defeat', () => {
+  const events = [];
+  const world = duelWorld({ damage: 50000, events });
+  assert.equal(world.frame.duel.phase, 'ready');
+  assert.equal(world.frame.playerHealth, 37520);
+  assert.equal(world.startDuel(), true);
+  world.advance(4.99, { ...idle, forward: 1 });
+  world.use('r');
+  assert.equal(world.frame.duel.phase, 'countdown');
+  assert.equal(world.frame.player.z, -1.5);
+  assert.equal(world.cooldown('r'), 0);
+  world.advance(.01, idle);
+  assert.equal(world.frame.duel.phase, 'fighting');
+  world.use('r');
+  assert.equal(world.frame.dummy.hp, 0);
+  assert.equal(world.frame.duel.phase, 'finished');
+  assert.equal(world.frame.duel.result, 'win');
+  assert.deepEqual(events.at(-1), { type: 'duel-finished', result: 'win' });
+});
+
+test('the rival moves into its real spell range, damages the player and resets for a new duel', () => {
+  const events = [];
+  const world = duelWorld({ events });
+  world.startDuel();
+  world.advance(5, idle);
+  const start = world.frame.dummy.z;
+  world.advance(5, idle);
+  assert.ok(world.frame.dummy.z < start);
+  assert.ok(events.some(event => event.type === 'duel-hit' && event.amount > 1));
+  assert.ok(world.frame.playerHealth < 37520);
+  world.advance(30, idle);
+  assert.equal(world.frame.duel.result, 'loss');
+  assert.equal(events.filter(event => event.type === 'duel-finished').length, 1);
+  world.reset();
+  assert.equal(world.frame.duel.phase, 'ready');
+  assert.equal(world.frame.duel.remaining, 300);
+  assert.equal(world.frame.playerHealth, 37520);
+  assert.equal(world.frame.dummy.hp, 37520);
+  assert.equal(world.frame.dummy.z, start);
+});
+
+test('the time limit awards a draw and later inputs cannot change the outcome', () => {
+  const world = duelWorld({ duration: .3 });
+  world.startDuel();
+  world.advance(5.4, idle);
+  assert.equal(world.frame.duel.phase, 'finished');
+  assert.equal(world.frame.duel.result, 'draw');
+  world.use('r');
+  assert.equal(world.cooldown('r'), 0);
+  assert.equal(world.frame.dummy.hp, world.frame.dummy.maxHp);
+});
+
 test('swapping the held weapon preserves the duel and keeps separate skill cooldowns and combo stages', () => {
   const area = damage => ({ shape: 'area', range: 8, damage });
   const starting = [

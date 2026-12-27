@@ -2974,6 +2974,57 @@ body:has(.arena-dialog[open]) .site-atmosphere *::before { animation-play-state:
   color: #eee3ce;
   font-size: clamp(14px, 1.65vw, 17px);
 }
+.practice-page[data-practice-duel] .practice-hero {
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 20px;
+  border-color: #946956;
+  background:
+    linear-gradient(90deg, #1d1617f5 5%, #251718bd 52%, #231b2482),
+    linear-gradient(0deg, #25181acc, transparent 65%),
+    url("/assets/beryndia-training.webp") center 47% / cover;
+}
+.duel-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.duel-rules li {
+  padding: 5px 8px;
+  border: 1px solid #b7816a72;
+  border-radius: 5px;
+  background: #251c20e8;
+  color: #e9c4b2;
+  font-size: 13px;
+}
+.duel-rules strong { margin-inline-start: 3px; color: #fff3df; }
+.practice-modes { display: flex; gap: 5px; margin-bottom: 14px; }
+.practice-modes a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 5px 12px;
+  border: 1px solid var(--practice-line);
+  border-radius: 7px;
+  background: #22231d;
+  color: var(--practice-ink);
+  font-size: 14px;
+  font-weight: 750;
+  text-decoration: none;
+}
+.practice-modes a:is(:hover, :focus-visible), .practice-modes [aria-current="page"] {
+  border-color: var(--practice-brass);
+  color: #fff0d4;
+}
+.practice-modes [aria-current="page"] { background: #3b2e20; }
+.practice-modes [data-practice-mode="duel"][aria-current="page"] { border-color: #cd8d78; background: #4a2d26; }
+.practice-modes .icon { width: 17px; height: 17px; }
 .practice-workbench {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(250px, 300px);
@@ -3229,6 +3280,60 @@ body:has(.arena-dialog[open]) .site-atmosphere *::before { animation-play-state:
 .practice-loadout-commit [data-practice-launch]:disabled { border-color: #625944; background: #333026; color: #c9b99e; cursor: default; }
 .practice-loadout-commit [data-practice-launch] > .icon { width: 20px; height: 20px; }
 .practice-launch-status { margin-top: 6px; color: var(--gold-bright); font-size: 13px; }
+.duel-ready-hint { margin: 5px 0 0; color: var(--practice-ink); font-size: 13px; }
+.duel-ready-hint:empty { display: none; }
+.duel-setup { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--practice-line); }
+.duel-setup-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+.duel-setup-heading output { color: #ffaf9d; font-size: 13px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.duel-setup-heading output[data-complete="true"] { color: #b9e5ba; }
+.duel-presets, .duel-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.duel-presets button, .duel-difficulty span {
+  display: grid;
+  place-items: center;
+  min-height: 39px;
+  padding: 4px 6px;
+  border: 1px solid var(--practice-line);
+  border-radius: 5px;
+  background: #1e1c18;
+  color: var(--practice-ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.duel-presets button:is(:hover, [aria-pressed="true"]), .duel-difficulty label:hover span, .duel-difficulty input:checked + span {
+  border-color: var(--practice-brass);
+  background: #402e21;
+  color: #fff0d4;
+}
+.duel-difficulty input:focus-visible + span { outline: 2px solid var(--practice-brass); outline-offset: 2px; }
+.duel-stats label { display: grid; gap: 3px; color: #e2c6ac; font-size: 13px; }
+.duel-stats input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 41px;
+  padding: 5px;
+  border: 1px solid var(--practice-line);
+  border-radius: 5px;
+  background: #181914;
+  color: #fff1d7;
+  font: 750 16px/1.3 var(--font);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.duel-stats input:invalid { border-color: #d68574; }
+.duel-difficulty {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.duel-difficulty legend { margin-bottom: 3px; color: #e2c6ac; font-size: 13px; }
+.duel-difficulty label { position: relative; }
+.duel-difficulty input { position: absolute; inline-size: 1px; block-size: 1px; opacity: 0; }
 .practice-loadout-links { padding-top: 7px; border-top: 1px solid var(--practice-line); }
 .practice-loadout-links .section-link {
   display: inline-flex;
@@ -3283,4 +3388,77 @@ body:has(.arena-dialog[open]) .site-atmosphere *::before { animation-play-state:
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
+}
+
+.arena-dialog[data-mode="duel"] .arena-hud {
+  grid-template-columns: minmax(0, 270px) minmax(65px, max-content) minmax(0, 270px);
+  justify-content: space-between;
+}
+.arena-dialog[data-mode="duel"] .arena-duel-player {
+  --arena-health-fill: linear-gradient(180deg, #b3eacb, #56af90);
+  border-color: #72ba9c8f;
+}
+.arena-dialog[data-mode="duel"] .arena-duel-rival {
+  --arena-health-fill: linear-gradient(180deg, #f3a487, #c06058);
+  border-color: #dc897987;
+}
+.arena-dialog[data-mode="duel"] .arena-duel-clock { justify-items: center; text-align: center; }
+.arena-duel-clock small:empty { display: none; }
+.arena-duel-portrait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: fit-content;
+  min-width: min(158px, 100%);
+  margin: 9px auto;
+  padding: 5px 9px;
+  border: 1px solid #b48169;
+  border-radius: 6px;
+  background: #392b28;
+  text-align: start;
+}
+.arena-duel-portrait img { width: 42px; height: 42px; object-fit: contain; }
+.arena-duel-portrait small, .arena-duel-portrait strong { display: block; }
+.arena-duel-portrait small { color: #edc0b0; font-size: 12px; }
+.arena-duel-portrait strong { color: #fff3de; font-size: 17px; }
+.arena-duel-rival[data-duel-telegraph] { border-color: #f5ad7d; }
+.arena-duel-rival[data-duel-telegraph] .arena-target-status { color: #ffd79d; }
+.arena-duel-countdown {
+  position: absolute;
+  z-index: 1;
+  inset: 22% 0 auto;
+  color: #ffe1a5;
+  font-size: clamp(52px, 11vw, 115px);
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 3px 8px #20130f, 0 0 30px #47221a;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.arena-duel-outcome { margin: 9px auto; color: #f4dcc4; font-variant-numeric: tabular-nums; }
+.arena-duel-outcome dl {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  margin: 8px 0;
+}
+.arena-duel-outcome dt { color: #e2c6ac; font-size: 12px; }
+.arena-duel-outcome dd { margin: 0; color: #ffead1; font-weight: 750; }
+.arena-dialog[data-duel-result="win"] .arena-overlay h3 { color: #b7f2d1; }
+.arena-dialog[data-duel-result="loss"] .arena-overlay h3 { color: #ffb8aa; }
+.arena-dialog[data-mode="duel"][data-duel-hit] .arena-viewport::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 48px #a83536a8;
+  pointer-events: none;
+}
+@media (max-width: 560px) {
+  .arena-dialog[data-mode="duel"] .arena-hud { gap: 4px; }
+  .arena-dialog[data-mode="duel"] .arena-hud > div { padding: 4px 5px; }
+  .arena-dialog[data-mode="duel"] .arena-target-heading strong { font-size: 12px; }
+  .arena-dialog[data-mode="duel"] .arena-target-heading span, .arena-duel-clock span, .arena-duel-clock small { font-size: 10px; }
 }

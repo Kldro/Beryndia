@@ -445,25 +445,26 @@ function nightmareGround() {
   return mesh;
 }
 
-function arenaFighter(accent) {
+function arenaFighter(accent, rival = false) {
   const body = [];
   const arm = [];
   const leg = [];
-  const cloth = mix('#233747', accent, .27);
-  const trim = mix('#a78651', accent, .13);
+  const cloth = mix(rival ? '#462535' : '#233747', accent, rival ? .48 : .27);
+  const trim = mix(rival ? '#be7b64' : '#a78651', accent, .13);
+  const plate = rival ? '#7a464e' : '#526777';
   box(body, -.214, .73, -.13, .214, 1.31, .15, cloth);
   box(body, -.225, .69, -.15, .225, .79, .17, '#5b4738');
   box(body, -.088, .705, .173, .088, .78, .194, trim);
-  box(body, -.19, 1.125, .118, .19, 1.29, .18, '#526777');
+  box(body, -.19, 1.125, .118, .19, 1.29, .18, plate);
   box(body, -.12, 1.29, -.10, .12, 1.44, .11, '#394956');
   column(body, 0, 0, 1.39, 1.71, .154, .167, '#a8896a', 8);
-  column(body, 0, -.005, 1.61, 1.78, .20, .17, '#324759', 8);
-  column(body, 0, -.005, 1.78, 1.87, .17, .09, '#4c6774', 8);
+  column(body, 0, -.005, 1.61, 1.78, .20, .17, rival ? '#4e2d39' : '#324759', 8);
+  column(body, 0, -.005, 1.78, 1.87, .17, .09, rival ? '#a5625d' : '#4c6774', 8);
   box(body, -.154, 1.592, .139, .154, 1.625, .181, trim);
   for (const side of [-1, 1]) {
     const x = .063 * side;
     box(body, x - .021, 1.546, .139, x + .021, 1.571, .159, '#1d2730');
-    box(body, .202 * side - .071, 1.202, -.125, .202 * side + .071, 1.33, .133, '#657b81');
+    box(body, .202 * side - .071, 1.202, -.125, .202 * side + .071, 1.33, .133, rival ? plate : '#657b81');
   }
   // A tasselled half-cloak and a brass back badge keep the silhouette legible from behind.
   const cloakLeft = [-.182, 1.29, -.154];
@@ -1973,6 +1974,11 @@ function easePose(value, goal, delta, speed) {
   return Math.abs(goal - next) < .001 ? goal : next;
 }
 
+function swingAmount(progress) {
+  return progress < .40 ? Math.sin(progress / .40 * Math.PI / 2) :
+    Math.cos((progress - .40) / .60 * Math.PI / 2) ** 2;
+}
+
 function worldPose(x, y, z, yaw, height = 1) {
   const cos = Math.cos(yaw);
   const sin = Math.sin(yaw);
@@ -2009,7 +2015,7 @@ function meshBuffer(gl, vertices, usage) {
 }
 
 /** Render the courtyard, procedural fighter, and normalized Beryndia weapon boxes. */
-export function createArenaRenderer(canvas, weapon, accent) {
+export function createArenaRenderer(canvas, weapon, accent, opponents = []) {
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false, stencil: false });
   if (!gl) throw new Error('WebGL is unavailable for the training arena.');
   const world = createProgram(gl, vertexShader, fragmentShader(true));
@@ -2085,6 +2091,12 @@ export function createArenaRenderer(canvas, weapon, accent) {
   const fighterMeshes = {
     body: meshBuffer(gl, fighter.body), arm: meshBuffer(gl, fighter.arm), leg: meshBuffer(gl, fighter.leg),
   };
+  const rivalMeshes = opponents.length && Object.fromEntries(Object.entries(arenaFighter('#c45457', true))
+    .map(([part, vertices]) => [part, meshBuffer(gl, vertices)]));
+  const rivalWeapons = new Map(opponents.map(item => {
+    const rivalGear = heldGear(item.model);
+    return [item.key, { mesh: meshBuffer(gl, rivalGear.vertices), count: rivalGear.gearCount }];
+  }));
   const shadow = [];
   flatRing(shadow, 0, .013, 0, .46, .21, SHADE, .18, 24);
   flatRing(shadow, 0, .014, 0, .39, 0, SHADE, .27, 24);
@@ -2346,9 +2358,13 @@ export function createArenaRenderer(canvas, weapon, accent) {
           dummy.z + Math.sin(angle) * .36, dummy.suspended ? '#bd97f0' : '#fff2a6', .94 * targetOpacity, .093);
       }
     }
-    if (frame.mode === 'healing' && queueEffect({
+    if (!frame.duel && frame.mode === 'healing' && queueEffect({
       style: 'halo', x: dummy.x, y: .028, z: dummy.z, yaw: 0,
       radius: .53, life: .76, color: '#81d6b7',
+    }, gentle)) queued++;
+    if (frame.duel?.telegraph && targetOpacity > 0 && queueEffect({
+      style: 'halo', x: dummy.x, y: dummy.y + .03, z: dummy.z,
+      radius: .94, life: gentle ? .81 : .76 + Math.sin(frame.now * 14) * .17, color: '#ffae72',
     }, gentle)) queued++;
     for (let index = effects.length - 1; index >= 0; index--) {
       const effect = effects[index];
@@ -2490,21 +2506,23 @@ export function createArenaRenderer(canvas, weapon, accent) {
     swayY = still ? 0 : easePose(swayY, clamp(-tilt * aimSpeed, -.12, .12), delta, 15);
   }
 
-  function drawFighter(player, worldCamera, pace, move, strike, windup) {
+  function drawFighter(player, worldCamera, pace, move, strike, windup,
+    { meshes = fighterMeshes, weapon = weaponMesh, count = gear.gearCount, tint = clearTint, opacity = 1, plunge = plungePose } = {}) {
     const y = Number.isFinite(player.groundY) ? player.groundY : Math.max(0, player.y - (player.crouch ? 1.28 : 1.62));
     const anchored = multiply(worldCamera, worldPose(player.x, y, player.z, player.yaw || 0, player.crouch ? .83 : 1));
-    drawMesh(fighterMeshes.body, anchored);
-    drawMesh(fighterMeshes.leg, multiply(anchored, transform(-.112, .746, .01, 0, pace)));
-    drawMesh(fighterMeshes.leg, multiply(anchored, transform(.112, .746, .01, 0, -pace)));
-    drawMesh(fighterMeshes.arm, multiply(anchored, transform(-.285, 1.24, .016, -.076, -pace * .78)));
-    const pitch = -.45 - strike * move.arm - plungePose * .9 + pace * .20 + windup * .35;
-    drawMesh(fighterMeshes.arm, multiply(anchored, transform(.29, 1.24, .027, 0, pitch)));
-    if (gear.gearCount) {
+    const { body, arm, leg } = meshes;
+    drawMesh(body, anchored, tint, body.count, opacity);
+    drawMesh(leg, multiply(anchored, transform(-.112, .746, .01, 0, pace)), tint, leg.count, opacity);
+    drawMesh(leg, multiply(anchored, transform(.112, .746, .01, 0, -pace)), tint, leg.count, opacity);
+    drawMesh(arm, multiply(anchored, transform(-.285, 1.24, .016, -.076, -pace * .78)), tint, arm.count, opacity);
+    const pitch = -.45 - strike * move.arm - plunge * .9 + pace * .20 + windup * .35;
+    drawMesh(arm, multiply(anchored, transform(.29, 1.24, .027, 0, pitch)), tint, arm.count, opacity);
+    if (count) {
       const gripY = 1.24 - .435 * Math.cos(pitch);
       const gripZ = .027 - .435 * Math.sin(pitch);
       const weaponWorld = multiply(anchored, transform(.30, gripY, gripZ, -.52 + strike * move.roll * 1.4,
-        .21 + strike * move.pitch - plungePose * 1.15, .91));
-      drawMesh(weaponMesh, weaponWorld, clearTint, gear.gearCount);
+        .21 + strike * move.pitch - plunge * 1.15, .91));
+      drawMesh(weapon, weaponWorld, clearTint, count, opacity);
     }
   }
 
@@ -2512,6 +2530,18 @@ export function createArenaRenderer(canvas, weapon, accent) {
     const { dummy } = frame;
     const yaw = dummy.yaw || 0;
     const recoil = clamp(dummy.hit || 0, 0, 1);
+    if (rivalMeshes && frame.duel) {
+      if (dummy.invisible) return;
+      const move = weaponMoves[dummy.swingStyle] || weaponMoves.sweep;
+      const progress = 1 - clamp(dummy.swing || 0, 0, 1);
+      const strike = swingAmount(progress) * (gentle ? .27 : 1);
+      const pace = !gentle && dummy.moving && dummy.grounded !== false
+        ? Math.sin(dummy.gait || 0) * (dummy.sprinting ? .72 : .46) : 0;
+      const { mesh, count } = rivalWeapons.get(dummy.key) || rivalWeapons.get(opponents[0].key);
+      drawFighter({ ...dummy, groundY: dummy.y }, worldCamera, pace, move, strike, frame.duel.telegraph ? 1 : 0,
+        { meshes: rivalMeshes, weapon: mesh, count, tint: [1, .76, .64, recoil * .5], opacity, plunge: 0 });
+      return;
+    }
     const wave = !gentle && recoil ? Math.sin((frame.now || 0) * 19) : 0;
     const lean = recoil * .045 * wave;
     const pitch = gentle ? 0 : recoil * .065;
@@ -2549,6 +2579,7 @@ export function createArenaRenderer(canvas, weapon, accent) {
     if (!swing && !dummy.hit && !effects?.length && (!nightmare || gentle)) {
       const pose = [player.x, player.y, player.z, player.yaw, player.pitch, dummy.x, dummy.y, dummy.z, chaseLength, step, dip,
         nightmare, frame.mode, dummy.yaw, dummy.visible, dummy.stunned, dummy.suspended,
+        dummy.gait, dummy.swing, dummy.key, frame.duel?.telegraph,
         player.groundY, player.crouch, plungePose, sprintFov, swayX, swayY, midairHand, landing, shot.weaponShift];
       if (restingPose && pose.every((value, index) => value === restingPose[index])) {
         lastDraw = 0;
@@ -2582,11 +2613,10 @@ export function createArenaRenderer(canvas, weapon, accent) {
     drawMesh(ground, worldCamera);
 
     if (targetOpacity === 1) drawDummy(frame, worldCamera, gentle);
-    if (dummy.visible !== false) drawMesh(facingMesh, multiply(worldCamera, worldPose(dummy.x, 0, dummy.z, dummy.yaw || 0)));
+    if (!frame.duel && dummy.visible !== false) drawMesh(facingMesh, multiply(worldCamera, worldPose(dummy.x, 0, dummy.z, dummy.yaw || 0)));
     const move = weaponMoves[frame.swingStyle] || weaponMoves.sweep;
     const progress = 1 - clamp(swing || 0, 0, 1);
-    const strike = (progress < .40 ? Math.sin(progress / .40 * Math.PI / 2) :
-      Math.cos((progress - .40) / .60 * Math.PI / 2) ** 2) * (gentle ? .27 : 1);
+    const strike = swingAmount(progress) * (gentle ? .27 : 1);
     const windup = progress < .40 && !gentle ? Math.sin(progress / .40 * Math.PI) * (1 - strike) : 0;
     const pace = step * (player.sprinting ? .72 : .51);
     if (shot.showFighter && !player.invisible) drawFighter(player, worldCamera, pace, move, strike, windup);
@@ -2639,6 +2669,8 @@ export function createArenaRenderer(canvas, weapon, accent) {
     for (const mesh of [terrain, dummyMesh, facingMesh, weaponMesh, shadowBuffer]) gl.deleteBuffer(mesh.buffer);
     if (nightmareTerrain) gl.deleteBuffer(nightmareTerrain.buffer);
     for (const mesh of Object.values(fighterMeshes)) gl.deleteBuffer(mesh.buffer);
+    if (rivalMeshes) for (const mesh of Object.values(rivalMeshes)) gl.deleteBuffer(mesh.buffer);
+    for (const { mesh } of rivalWeapons.values()) gl.deleteBuffer(mesh.buffer);
     for (const { mesh } of pools.values()) gl.deleteBuffer(mesh.buffer);
     if (instances) gl.deleteBuffer(instances);
     gl.deleteBuffer(skyBuffer);

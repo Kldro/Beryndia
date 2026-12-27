@@ -79,6 +79,7 @@ const useSharePaths = !localSite && (location.origin === publicSite || ['localho
 const sharedGuides = location.hostname === 'kldro.github.io' ? globalThis.beryndiaSharedGuides : undefined;
 const directGuides = location.protocol === 'https:' ? globalThis.beryndiaGuideStore : undefined;
 const publicGuideIssues = 'https://github.com/Kldro/Beryndia/issues';
+const duelPath = '#/practice?mode=duel';
 let gameData;
 let patchNotes;
 const equipmentCatalogs = {
@@ -748,6 +749,7 @@ function bindGlobalSearch() {
     { title: '홈', path: '#/', image: '/assets/beryndia-vale.webp', aliases: ['미니베르디아'] },
     ...homeLibrary.map(link => ({ ...link, image: '/assets/' + link.image })),
     { title: '스킬 연습장', path: practicePath(), image: '/assets/beryndia-training.webp', aliases: ['쿨타임 연습', '스킬 연계', '연습 타이머'] },
+    { title: 'AI 대련', path: duelPath, image: '/assets/beryndia-training.webp', aliases: ['1대1', '매칭', '결투'] },
     { title: '스킬 비교', path: comparePath(), image: '/assets/silver-sword.png', aliases: ['직업 비교', '장비 비교', '쿨타임 비교'] },
     { title: '공략 작성', path: '#/guides/new', image: '/assets/pack-book-written.png' },
   ].map(link => ({ ...link, label: '바로가기' }));
@@ -872,6 +874,7 @@ function homePage(sequence) {
             <div class="hero-links">
               <button type="button" class="button button-outline home-class-picker" aria-haspopup="dialog">${icon('sword')} 직업 고르기</button>
               ${practiceAction()}
+              <a class="button button-outline practice-action" href="${duelPath}">${icon('sword')} AI 대련</a>
             </div>
           </div>
         </section>
@@ -2307,6 +2310,33 @@ const practiceCatalogs = {
   bosses: { name: '보스 무기', image: 'boss-greymore.webp', hint: '연습할 보스 무기를 개수 제한 없이 담으세요.' },
 };
 const practiceSecondaryCatalogs = new Set(['relics', 'rifts']);
+const duelStatBudget = 300;
+const duelPresets = {
+  balanced: { name: '균형', stats: { strength: 100, agility: 100, adventure: 100 } },
+  attack: { name: '공격', stats: { strength: 180, agility: 80, adventure: 40 } },
+  endurance: { name: '생존', stats: { strength: 70, agility: 50, adventure: 180 } },
+};
+
+function drawDuelSetup() {
+  return `<section class="duel-setup" aria-labelledby="duel-setup-title">
+    <div class="duel-setup-heading">
+      <h2 id="duel-setup-title">대련 스탯</h2><output aria-live="polite" data-duel-budget></output>
+    </div>
+    <div class="duel-presets" role="group" aria-label="스탯 프리셋">
+      ${Object.entries(duelPresets).map(([key, { name }]) => `<button type="button" data-duel-preset="${key}" aria-pressed="${key === 'balanced'}">${name}</button>`).join('')}
+    </div>
+    <div class="duel-stats">
+      ${Object.entries(guideStats).map(([key, label]) => `<label><span>${label}</span>
+        <input type="number" min="0" max="${duelStatBudget}" step="1" inputmode="numeric" required data-duel-stat="${key}" value="${duelPresets.balanced.stats[key]}">
+      </label>`).join('')}
+    </div>
+    <fieldset class="duel-difficulty">
+      <legend>AI 난이도</legend>
+      <label><input type="radio" name="duel-difficulty" value="normal" checked><span>일반</span></label>
+      <label><input type="radio" name="duel-difficulty" value="veteran"><span>숙련</span></label>
+    </fieldset>
+  </section>`;
+}
 
 function practiceItemKey(selection) {
   return `${selection.catalog}:${selection.id}`;
@@ -2317,8 +2347,9 @@ function practiceArtwork(selection) {
   return catalog ? equipmentImage(selection.item, catalog) : artworkSource(selection.item);
 }
 
-function practiceLoadoutPath(primary, secondary, bosses) {
+function practiceLoadoutPath(primary, secondary, bosses, duel = false) {
   const query = new URLSearchParams();
+  if (duel) query.set('mode', 'duel');
   const first = primary || bosses[0];
   if (first) query.set('item', practiceItemKey(first));
   if (secondary) query.set('secondary', practiceItemKey(secondary));
@@ -2340,26 +2371,34 @@ function practiceSlot(selection, label, slot, fallback) {
 }
 
 function practicePage(query) {
-  const initial = comparisonSelection(query.get('item'));
-  const available = ['classes', ...guideCatalogs()];
+  const isDuel = query.get('mode') === 'duel';
+  const pageTitle = isDuel ? 'AI 대련' : '스킬 연습장';
+  const initialSelection = comparisonSelection(query.get('item'));
+  const initial = !isDuel || initialSelection?.catalog === 'classes' ? initialSelection : undefined;
+  const available = ['classes', ...guideCatalogs().filter(id => !isDuel || id === 'relics')];
   const requestedSecondary = comparisonSelection(query.get('secondary'));
   let primary = initial?.catalog === 'bosses' ? undefined : initial;
   let secondary = primary?.catalog === 'classes' && practiceSecondaryCatalogs.has(requestedSecondary?.catalog)
-    ? requestedSecondary : undefined;
+    && available.includes(requestedSecondary.catalog) ? requestedSecondary : undefined;
   const bosses = new Map();
   for (const value of [initial, ...query.getAll('boss').map(comparisonSelection)]) {
-    if (value?.catalog === 'bosses') bosses.set(practiceItemKey(value), value);
+    if (!isDuel && value?.catalog === 'bosses') bosses.set(practiceItemKey(value), value);
   }
   let catalog = initial?.catalog || 'classes';
   if (!initial && bosses.size) catalog = 'bosses';
 
-  main.innerHTML = `<section class="page practice-page">
+  main.innerHTML = `<section class="page practice-page" ${isDuel ? 'data-practice-duel' : ''}>
     <header class="practice-hero">
       <div class="practice-intro">
-        <h1>스킬 연습장</h1>
-        <p>사용할 무기를 골라 허수아비에게 콤보를 연습하세요.</p>
+        <h1>${pageTitle}</h1>
+        <p>${isDuel ? '직업 무기와 고대 유물을 골라 랜덤 AI 상대와 1대1로 겨루세요.' : '사용할 무기를 골라 허수아비에게 콤보를 연습하세요.'}</p>
       </div>
+      ${isDuel ? '<ul class="duel-rules" aria-label="대련 규칙"><li>레벨 <strong>30</strong></li><li>스탯 <strong>300</strong></li><li>제한 <strong>5분</strong></li></ul>' : ''}
     </header>
+    <nav class="practice-modes" aria-label="수련 모드">
+      <a data-practice-mode="training" href="${practicePath()}" ${isDuel ? '' : 'aria-current="page"'}>${icon('history')} 허수아비 연습</a>
+      <a data-practice-mode="duel" href="${duelPath}" ${isDuel ? 'aria-current="page"' : ''}>${icon('sword')} AI 대련</a>
+    </nav>
     <div class="practice-workbench">
       <section class="practice-armory" aria-labelledby="practice-armory-title">
         <div class="practice-armory-head">
@@ -2385,18 +2424,20 @@ function practicePage(query) {
           <h2 id="practice-loadout-title">내 무기 구성</h2>
           <div data-practice-primary></div>
           <div data-practice-secondary></div>
-          <div class="practice-boss-selection">
+          ${isDuel ? '' : `<div class="practice-boss-selection">
             <div class="practice-boss-heading">
               <h3>보스 무기 <span data-practice-boss-count></span></h3>
               ${available.includes('bosses') ? '<button class="practice-change-tab" type="button" data-practice-show-bosses>무기 담기</button>' : ''}
             </div>
             <div data-practice-bosses></div>
-          </div>
+          </div>`}
         </section>
-        <section class="practice-loadout-commit" aria-label="수련장 입장">
+        ${isDuel ? drawDuelSetup() : ''}
+        <section class="practice-loadout-commit" aria-label="${isDuel ? '대련 시작' : '수련장 입장'}">
           <button type="button" class="button button-accent" data-practice-launch aria-haspopup="dialog" disabled>
-            ${icon('sword')}<span>스킬 사용</span>${icon('arrow')}
+            ${icon('sword')}<span>${isDuel ? 'AI 상대 찾기' : '스킬 사용'}</span>${icon('arrow')}
           </button>
+          ${isDuel ? '<p class="duel-ready-hint" data-duel-ready-hint></p>' : ''}
           <p class="practice-launch-status" role="status"></p>
         </section>
         <div class="practice-loadout-links" data-practice-links hidden>
@@ -2405,9 +2446,9 @@ function practicePage(query) {
         </div>
       </div>
     </div>
-    <div class="practice-control-summary" aria-label="수련장 조작">
+    <div class="practice-control-summary" aria-label="${isDuel ? '대련 조작' : '수련장 조작'}">
       <span><kbd>W A S D</kbd> 이동</span><span><kbd>W + R</kbd> 또는 <kbd>W ×2</kbd> 달리기</span><span><kbd>Space</kbd> 점프</span>
-      <span><kbd>Shift</kbd> 웅크리기</span><span><kbd>E</kbd> 인벤토리</span><span><kbd>1</kbd> <kbd>2</kbd> 장비 전환</span>
+      <span><kbd>Shift</kbd> 웅크리기</span>${isDuel ? '' : '<span><kbd>E</kbd> 인벤토리</span>'}<span><kbd>1</kbd> <kbd>2</kbd> 장비 전환</span>
     </div>
   </section>`;
 
@@ -2426,16 +2467,44 @@ function practicePage(query) {
   const codex = page.querySelector('[data-practice-codex]');
   const launch = page.querySelector('[data-practice-launch]');
   const status = page.querySelector('.practice-launch-status');
+  const modeLinks = page.querySelectorAll('[data-practice-mode]');
+  const statsInputs = [...page.querySelectorAll('[data-duel-stat]')];
+  const statBudget = page.querySelector('[data-duel-budget]');
+  const readyHint = page.querySelector('[data-duel-ready-hint]');
+  const presets = page.querySelectorAll('[data-duel-preset]');
   const firstItem = () => primary || bosses.values().next().value;
-  const path = () => practiceLoadoutPath(primary, secondary, [...bosses.values()]);
+  const path = () => practiceLoadoutPath(primary, secondary, [...bosses.values()], isDuel);
   bindShareControls(() => path().slice(1));
   const refreshBookmark = bindLibraryPage(() => {
     const first = firstItem();
-    if (first) return { path: path(), title: first.item.name, label: '스킬 연습장', image: practiceArtwork(first) };
+    if (first) return { path: path(), title: first.item.name, label: pageTitle, image: practiceArtwork(first) };
   });
   const catalogEntries = new Map(available.map(id => [id, id === 'classes' ? gameData.classes : equipmentData.get(id).weapons]));
   let closeArena;
   let loading = false;
+
+  function selectedStats() {
+    return Object.fromEntries(statsInputs.map(input => [input.dataset.duelStat, Number(input.value)]));
+  }
+
+  function updateLaunch() {
+    if (!isDuel) {
+      launch.disabled = !firstItem() || loading;
+      return;
+    }
+    const stats = selectedStats();
+    const current = Object.values(stats).reduce((sum, value) => sum + value, 0);
+    const validStats = current === duelStatBudget && statsInputs.every(input => input.validity.valid);
+    statBudget.textContent = `${current} / ${duelStatBudget}`;
+    statBudget.dataset.complete = String(validStats);
+    for (const preset of presets) {
+      const values = duelPresets[preset.dataset.duelPreset].stats;
+      preset.setAttribute('aria-pressed', String(validStats && Object.keys(values).every(key => stats[key] === values[key])));
+    }
+    readyHint.textContent = !primary ? '직업 무기를 골라 주세요.' : !secondary ? '고대 유물을 골라 주세요.' :
+      !validStats ? '세 스탯에 총 300점을 배분해 주세요.' : '';
+    launch.disabled = loading || !primary || !secondary || !validStats;
+  }
 
   function drawCatalog(focusKey) {
     for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.practiceTab === catalog));
@@ -2444,7 +2513,7 @@ function practicePage(query) {
     hint.textContent = needsClass
       ? primary?.catalog === 'weapons' ? '신화 유물과 함께 장착할 수 없어요. 직업 무기를 먼저 골라 주세요.'
         : '조합을 만들려면 직업 무기를 먼저 골라 주세요.'
-      : practiceCatalogs[catalog].hint;
+      : isDuel && catalog === 'classes' ? '직업 무기 하나를 고른 뒤 고대 유물을 장착하세요.' : practiceCatalogs[catalog].hint;
     const filter = normalizeCatalogQuery(search.value);
     const matches = catalogEntries.get(catalog).filter(item => normalizeCatalogQuery(item.name).includes(filter));
     count.textContent = `${matches.length}개`;
@@ -2470,22 +2539,30 @@ function practicePage(query) {
 
   function drawLoadout({ persist = false, focusKey } = {}) {
     const first = firstItem();
-    document.title = (first ? `${first.item.name} 스킬 연습장` : '스킬 연습장') + ' | 미니베르디아';
+    document.title = (first ? `${first.item.name} ${pageTitle}` : pageTitle) + ' | 미니베르디아';
     primarySlot.innerHTML = practiceSlot(primary, primary ? practiceCatalogs[primary.catalog].name : '주 무기', 'primary', '직업 무기 · 신화 유물');
     secondarySlot.innerHTML = primary?.catalog === 'weapons' ?
       '<p class="practice-mythic-note">신화 유물은 단독으로 장착해요.</p>' :
       practiceSlot(secondary, secondary ? practiceCatalogs[secondary.catalog].name : '보조 무기', 'secondary',
-        primary ? '고대 유물 · 균열 무기' : '직업 무기 선택 후 추가');
-    bossCount.textContent = bosses.size ? String(bosses.size) : '';
-    bossSlots.innerHTML = bosses.size
-      ? [...bosses].map(([key, boss]) => practiceSlot(boss, '보스 무기', key)).join('')
-      : '<p>필요한 만큼 따로 담을 수 있어요.</p>';
+        primary ? (isDuel ? '고대 유물' : '고대 유물 · 균열 무기') : '직업 무기 선택 후 추가');
+    if (bossSlots) {
+      bossCount.textContent = bosses.size ? String(bosses.size) : '';
+      bossSlots.innerHTML = bosses.size
+        ? [...bosses].map(([key, boss]) => practiceSlot(boss, '보스 무기', key)).join('')
+        : '<p>필요한 만큼 따로 담을 수 있어요.</p>';
+    }
     links.hidden = !first;
     if (first) {
       codex.href = appHref((equipmentCatalogs[first.catalog]?.route || '#/classes') + '/' + idPath(first.id));
       codex.innerHTML = `${icon('book')} ${escape(first.item.name)} 도감 보기 ${icon('right')}`;
     }
-    launch.disabled = !first || loading;
+    for (const link of modeLinks) {
+      const toDuel = link.dataset.practiceMode === 'duel';
+      link.href = appHref(toDuel
+        ? practiceLoadoutPath(primary?.catalog === 'classes' ? primary : undefined, secondary?.catalog === 'relics' ? secondary : undefined, [], true)
+        : practiceLoadoutPath(primary, secondary, [...bosses.values()]));
+    }
+    updateLaunch();
     if (persist) {
       replaceRoute(path());
       status.textContent = '';
@@ -2497,7 +2574,15 @@ function practicePage(query) {
   }
 
   search.addEventListener('input', () => drawCatalog());
+  for (const input of statsInputs) input.addEventListener('input', updateLaunch);
   page.addEventListener('click', event => {
+    const preset = event.target.closest('[data-duel-preset]');
+    if (preset) {
+      const { stats } = duelPresets[preset.dataset.duelPreset];
+      for (const input of statsInputs) input.value = stats[input.dataset.duelStat];
+      updateLaunch();
+      return;
+    }
     const tab = event.target.closest('[data-practice-tab], [data-practice-show-bosses]');
     if (tab) {
       const next = tab.dataset.practiceTab || 'bosses';
@@ -2548,31 +2633,50 @@ function practicePage(query) {
   if (query.get('item') && !initial && !bosses.size) status.textContent = '링크의 무기를 찾을 수 없어요. 목록에서 골라 주세요.';
 
   launch.addEventListener('click', async () => {
-    if (!firstItem() || loading) return;
+    const first = firstItem();
+    if (launch.disabled || !first || loading || closeArena) return;
+    const activeKey = practiceItemKey(first);
+    const equippedKeys = [primary, secondary].filter(Boolean).map(practiceItemKey);
+    const bossKeys = [...bosses.keys()];
+    const stats = isDuel ? selectedStats() : undefined;
+    const difficulty = page.querySelector('input[name="duel-difficulty"]:checked')?.value;
     loading = true;
-    launch.disabled = true;
-    status.textContent = '수련장을 불러오는 중이에요.';
+    updateLaunch();
+    status.textContent = isDuel ? 'AI 상대와 대련장을 준비하고 있어요.' : '수련장을 불러오는 중이에요.';
     try {
       const [arena, siteAudio] = await Promise.all([loadArena(), siteAudioReady]);
-      const first = firstItem();
-      if (!page.isConnected || !first) return;
-      const activeKey = practiceItemKey(first);
-      const equippedKeys = [primary, secondary].filter(Boolean).map(practiceItemKey);
-      const bossKeys = [...bosses.keys()];
+      if (!page.isConnected) return;
       const { start, loadout } = arenaLoadout(arena, { activeKey, equippedKeys, bossKeys });
+      let duel;
+      if (isDuel) {
+        if (!loadout.items.some(item => item.key === equippedKeys[1])) {
+          status.textContent = '이 고대 유물은 대련에서 불러올 수 없어요. 다른 유물을 골라 주세요.';
+          return;
+        }
+        const rivals = loadout.items.filter(item => item.key !== activeKey && item.catalog === 'classes'
+          && item.slots.some(slot => arena.hasArenaDamage(slot.spell)));
+        if (!rivals.length) throw new Error('대련 상대의 스킬 데이터를 찾을 수 없어요.');
+        const opponent = rivals[Math.floor(Math.random() * rivals.length)];
+        const support = loadout.items.filter(item => item.catalog === 'relics'
+          && item.slots.some(slot => arena.hasArenaDamage(slot.spell)));
+        const opponentSupport = support[Math.floor(Math.random() * support.length)];
+        const builds = Object.values(duelPresets);
+        const opponentStats = builds[Math.floor(Math.random() * builds.length)].stats;
+        duel = { opponent, opponentSupport, stats, opponentStats, difficulty, duration: 300 };
+      }
       closeArena = arena.openTrainingArena({
-        ...start, ...arena, loadout, escape, siteAudio, onClose() {
+        ...start, ...arena, loadout, duel, escape, siteAudio, onClose() {
           closeArena = undefined;
           if (page.isConnected) launch.focus({ preventScroll: true });
         },
       });
       status.textContent = '';
     } catch (error) {
-      status.textContent = '3D 수련장을 열 수 없어요. 브라우저의 WebGL 지원을 확인한 뒤 다시 시도해 주세요.';
+      status.textContent = `3D ${isDuel ? '대련장' : '수련장'}을 열 수 없어요. 브라우저의 WebGL 지원을 확인한 뒤 다시 시도해 주세요.`;
       console.error(error);
     } finally {
       loading = false;
-      launch.disabled = !firstItem();
+      updateLaunch();
     }
   });
   return () => closeArena?.();
