@@ -2334,7 +2334,9 @@ function drawDuelSetup() {
       <legend>AI 난이도</legend>
       <label><input type="radio" name="duel-difficulty" value="normal" checked><span>일반</span></label>
       <label><input type="radio" name="duel-difficulty" value="veteran"><span>숙련</span></label>
+      <label><input type="radio" name="duel-difficulty" value="adaptive"><span>적응형 · 최상</span></label>
     </fieldset>
+    <p class="duel-difficulty-note" data-duel-difficulty-note hidden>AI가 교전 중 거리, 회피 방향, 공격 타이밍을 기억하고 대응해요.</p>
   </section>`;
 }
 
@@ -2448,7 +2450,7 @@ function practicePage(query) {
     </div>
     <div class="practice-control-summary" aria-label="${isDuel ? '대련 조작' : '수련장 조작'}">
       <span><kbd>W A S D</kbd> 이동</span><span><kbd>W + R</kbd> 또는 <kbd>W ×2</kbd> 달리기</span><span><kbd>Space</kbd> 점프</span>
-      <span><kbd>Shift</kbd> 웅크리기</span>${isDuel ? '' : '<span><kbd>E</kbd> 인벤토리</span>'}<span><kbd>1</kbd> <kbd>2</kbd> 장비 전환</span>
+      <span><kbd>Shift</kbd> 웅크리기</span>${isDuel ? '<span><kbd>1–4</kbd> 무기·아이템 선택</span>' : '<span><kbd>E</kbd> 인벤토리</span><span><kbd>1</kbd> <kbd>2</kbd> 장비 전환</span>'}
     </div>
   </section>`;
 
@@ -2574,6 +2576,11 @@ function practicePage(query) {
   }
 
   search.addEventListener('input', () => drawCatalog());
+  for (const difficulty of page.querySelectorAll('input[name="duel-difficulty"]')) {
+    difficulty.addEventListener('change', () => {
+      page.querySelector('[data-duel-difficulty-note]').hidden = difficulty.value !== 'adaptive';
+    });
+  }
   for (const input of statsInputs) input.addEventListener('input', updateLaunch);
   page.addEventListener('click', event => {
     const preset = event.target.closest('[data-duel-preset]');
@@ -2662,7 +2669,9 @@ function practicePage(query) {
         const opponentSupport = support[Math.floor(Math.random() * support.length)];
         const builds = Object.values(duelPresets);
         const opponentStats = builds[Math.floor(Math.random() * builds.length)].stats;
-        duel = { opponent, opponentSupport, stats, opponentStats, difficulty, duration: 300 };
+        const oath = loadout.items.find(item => item.key === 'bosses:beryndia-oath');
+        const oathSlot = oath?.slots.find(slot => slot.input === 'r');
+        duel = { opponent, opponentSupport, oathSlot, stats, opponentStats, difficulty, duration: 300 };
       }
       closeArena = arena.openTrainingArena({
         ...start, ...arena, loadout, duel, escape, siteAudio, onClose() {

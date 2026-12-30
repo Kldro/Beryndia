@@ -2562,6 +2562,108 @@ body:has(.arena-dialog[open]) .site-atmosphere *::before { animation-play-state:
 }
 .arena-hotbar img, .arena-hotbar .arena-item-placeholder { width: 30px; height: 30px; object-fit: contain; }
 .arena-item-placeholder { display: grid; place-items: center; color: #d2c49f; font-size: 17px; }
+.arena-hotbar [data-duel-item] { display: grid; grid-template-columns: 27px auto; column-gap: 6px; row-gap: 0; }
+.arena-hotbar [data-duel-item] :is(img, i) { grid-row: span 2; width: 26px; height: 26px; }
+.arena-hotbar [data-duel-item] > span { align-self: end; }
+.arena-hotbar [data-duel-item-state] { align-self: start; color: #bad8c3; font-size: 11px; font-variant-numeric: tabular-nums; }
+.arena-hotbar [data-item-cooldown] [data-duel-item-state] { color: #efc18d; }
+.arena-hotbar [data-item-active] { border-color: #ef967c; }
+.arena-potion-art {
+  position: relative;
+  display: block;
+  filter: drop-shadow(0 1px 2px #12100d);
+}
+.arena-potion-art::before, .arena-potion-art::after { content: ''; position: absolute; }
+.arena-potion-art::before {
+  inset: 7px 4px 2px;
+  border: 1px solid #e5b0d1;
+  border-radius: 7px 7px 5px 5px;
+  background: linear-gradient(150deg, #d1a0bc 18%, #bf4773 32%, #782b56 90%);
+}
+.arena-potion-art::after {
+  inset: 3px 9px auto;
+  height: 6px;
+  border: 1px solid #e5aa8c;
+  border-radius: 2px;
+  background: #9d6153;
+}
+.arena-dialog[data-settings-open] > :is(.arena-viewport, .arena-combat-dock, .arena-inventory) { display: none; }
+.arena-settings {
+  display: grid;
+  gap: 14px;
+  padding: clamp(12px, 2.4vw, 25px);
+  background: linear-gradient(145deg, #29281f, #1b211d);
+}
+.arena-dialog[data-fullscreen] .arena-settings { min-height: 0; overflow: auto; }
+.arena-settings > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.arena-settings h3 { color: var(--gold-bright); font-size: 23px; }
+.arena-look-settings {
+  display: grid;
+  grid-template-columns: minmax(110px, auto) minmax(100px, 350px) 1fr;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 9px;
+  border: 1px solid #756346;
+  border-radius: 7px;
+  background: #1d201b;
+  color: #f3e0bd;
+}
+.arena-look-settings label { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.arena-look-settings output { color: #eebf80; font-variant-numeric: tabular-nums; }
+.arena-look-settings input { accent-color: #dfab68; }
+.arena-look-settings input[type="range"] { min-width: 0; width: 100%; }
+.arena-bindings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.arena-bindings fieldset {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 9px 9px;
+  border: 1px solid #756346;
+  border-radius: 7px;
+  background: #1d201b;
+}
+.arena-bindings legend { padding-inline: 4px; color: #efc990; font-weight: 800; }
+.arena-bindings fieldset div { display: flex; justify-content: space-between; align-items: center; gap: 7px; min-height: 39px; }
+.arena-bindings fieldset span { color: #f4e3c6; font-size: 14px; }
+.arena-bindings button {
+  min-width: min(94px, 45%);
+  min-height: 36px;
+  padding: 3px 7px;
+  border: 1px solid #8d7452;
+  border-radius: 5px;
+  background: #362d22;
+  color: #fff1d4;
+  font-weight: 750;
+}
+.arena-bindings button:is(:hover, [aria-pressed="true"]) { border-color: #f1bb7e; background: #68482d; }
+.arena-settings [data-arena-bind-feedback] { margin: 0; color: #ebc7a1; font-size: 14px; }
+.arena-settings > [data-arena-settings-reset] { justify-self: start; }
+@media (max-width: 550px) {
+  .arena-look-settings { grid-template-columns: max-content minmax(0, 1fr); }
+  .arena-camera-option { grid-column: 1 / -1; }
+  .arena-bindings { grid-template-columns: minmax(0, 1fr); }
+  .arena-dialog[data-mode="duel"] .arena-hotbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+  .arena-dialog[data-mode="duel"] .arena-hotbar button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 22px auto auto;
+    min-width: 0;
+    min-height: 62px;
+    padding: 3px;
+    justify-items: center;
+    gap: 1px;
+    text-align: center;
+  }
+  .arena-dialog[data-mode="duel"] .arena-hotbar button :is(img, i, .arena-item-placeholder) {
+    grid-row: auto;
+    width: 22px;
+    height: 22px;
+  }
+  .arena-dialog[data-mode="duel"] .arena-hotbar button span { font-size: 10px; line-height: 1.15; }
+  .arena-dialog[data-mode="duel"] .arena-hotbar button kbd { background: #201b16dd; }
+  .arena-hotbar [data-duel-item-state] { font-size: 10px; line-height: 1.1; }
+}
 
 /* Training arena inventory */
 .arena-dialog[data-inventory-open] { overflow: hidden; }
@@ -2871,6 +2973,7 @@ body:has(.arena-dialog[open]) .site-atmosphere *::before { animation-play-state:
 }
 .arena-slot[data-cooling] { background: linear-gradient(180deg, #382f23, #2b241a); border-color: #967343; }
 .arena-slot[data-empowered] { background: linear-gradient(180deg, #44334a, #332839); border-color: #bb95d3; }
+.arena-slot.arena-slot-item { justify-self: center; width: min(330px, 100%); }
 .arena-slot[data-unavailable] { opacity: .65; }
 .arena-dialog [data-arena-mode][aria-pressed="true"] { color: #d2fae8; border-color: #79bfbf; background: #305357; }
 .arena-dialog[data-nightmare] .arena-target, .arena-dialog[data-nightmare] .arena-score { border-color: #92576c; background: #251b2be8; }
@@ -3324,7 +3427,7 @@ body:has(.arena-dialog[open]) .site-atmosphere *::before { animation-play-state:
 .duel-stats input:invalid { border-color: #d68574; }
 .duel-difficulty {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5px;
   min-width: 0;
   margin: 0;
@@ -3334,6 +3437,7 @@ body:has(.arena-dialog[open]) .site-atmosphere *::before { animation-play-state:
 .duel-difficulty legend { margin-bottom: 3px; color: #e2c6ac; font-size: 13px; }
 .duel-difficulty label { position: relative; }
 .duel-difficulty input { position: absolute; inline-size: 1px; block-size: 1px; opacity: 0; }
+.duel-difficulty-note { color: #ebc6ab; font-size: 12px; line-height: 1.4; }
 .practice-loadout-links { padding-top: 7px; border-top: 1px solid var(--practice-line); }
 .practice-loadout-links .section-link {
   display: inline-flex;

@@ -22,12 +22,12 @@ function classWorld(id, onEvent) {
   })), onEvent);
 }
 
-function duelWorld({ damage = 100, duration, events = [] } = {}) {
+function duelWorld({ damage = 100, duration, difficulty, events = [] } = {}) {
   const skill = (input, amount, range) => ({ input, name: input, color: '#efc885', cooldown: .7,
     spell: { hits: [{ damage: amount, shape: 'area', range }] } });
   const opponent = { name: '대련 상대', key: 'classes:duel-rival', slots: [skill('l', 100, 6), skill('r', 100, 6)] };
   return createArenaWorld([skill('r', damage, 20)], event => events.push(event), undefined, 'classes:duel-player', {
-    opponent, duration, random: () => .5,
+    opponent, duration, difficulty, random: () => .5,
   });
 }
 
@@ -81,6 +81,84 @@ test('the time limit awards a draw and later inputs cannot change the outcome', 
   world.use('r');
   assert.equal(world.cooldown('r'), 0);
   assert.equal(world.frame.dummy.hp, world.frame.dummy.maxHp);
+});
+
+test('adaptive difficulty observes a rush and maintains more separation with the same starting health', () => {
+  const normal = duelWorld();
+  const adaptive = duelWorld({ difficulty: 'adaptive' });
+  for (const world of [normal, adaptive]) {
+    assert.equal(world.frame.dummy.hp, 37520);
+    world.startDuel();
+    world.advance(5, idle);
+    assert.equal(world.frame.duel.adaptation, '');
+    world.advance(.84, { ...idle, forward: 1 });
+  }
+  const gap = ({ frame: { player, dummy } }) => Math.hypot(player.x - dummy.x, player.z - dummy.z);
+  assert.equal(adaptive.frame.duel.adaptation, 'rush');
+  assert.ok(gap(adaptive) > gap(normal) + 1);
+  adaptive.reset();
+  assert.equal(adaptive.frame.duel.adaptation, '');
+});
+
+test('adaptive difficulty only plans a counter after observing repeated successful casts', () => {
+  const world = duelWorld({ difficulty: 'adaptive' });
+  world.startDuel();
+  world.advance(5, idle);
+  world.use('r');
+  world.advance(.48, idle);
+  world.use('r'); // Still cooling down; the AI should not learn from the input alone.
+  world.advance(.10, idle);
+  assert.notEqual(world.frame.duel.adaptation, 'punish');
+  world.advance(.17, idle);
+  world.use('r');
+  world.advance(.46, idle);
+  assert.equal(world.frame.duel.adaptation, 'punish');
+});
+
+test('duel presentation uses elapsed fractional movement without changing the combat clock', () => {
+  const world = duelWorld();
+  world.startDuel();
+  world.advance(5, idle);
+  world.advance(.01, { ...idle, forward: 1 });
+  const tickStart = world.presentationPlayer({}).z;
+  const simulated = world.frame.player.z;
+  world.advance(.005, { ...idle, forward: 1 });
+  assert.ok(world.presentationPlayer({}).z > tickStart);
+  assert.ok(world.presentationPlayer({}).z < simulated);
+  assert.equal(world.frame.now, .01);
+});
+
+test('duel consumables cap potion healing, enforce cooldowns, and reset to their match inventory', () => {
+  const opponent = { name: '대련 상대', key: 'classes:duel-rival', slots: [] };
+  const world = createArenaWorld([], () => {}, undefined, 'classes:duel-player', { opponent, random: () => .5 });
+  const { frame } = world;
+  assert.equal(frame.duel.items.potion.count, 10);
+  assert.equal(world.useDuelItem('potion'), false);
+  world.startDuel();
+  world.advance(5, idle);
+  const max = frame.duel.playerMaxHp;
+  frame.playerHealth = 8000;
+  assert.equal(world.useDuelItem('potion'), true);
+  assert.equal(frame.playerHealth, 8000 + max / 2);
+  assert.equal(frame.duel.items.potion.count, 9);
+  assert.equal(world.useDuelItem('potion'), false);
+  assert.equal(frame.duel.items.potion.count, 9);
+  assert.equal(world.useDuelItem('oath'), true);
+  assert.equal(frame.duel.items.oath.count, 1);
+  assert.match(frame.playerStatus, /무적/);
+  world.advance(2.99, idle);
+  assert.ok(frame.duel.items.oath.active > 0);
+  world.advance(.02, idle);
+  assert.equal(frame.duel.items.oath.active, 0);
+  assert.doesNotMatch(frame.playerStatus, /무적/);
+  world.advance(7, idle);
+  frame.playerHealth = max - 20;
+  assert.equal(world.useDuelItem('potion'), true);
+  assert.equal(frame.playerHealth, max);
+  world.reset();
+  assert.equal(frame.duel.items.potion.count, 10);
+  assert.equal(frame.duel.items.potion.cooldown, 0);
+  assert.equal(frame.duel.items.oath.cooldown, 0);
 });
 
 test('swapping the held weapon preserves the duel and keeps separate skill cooldowns and combo stages', () => {

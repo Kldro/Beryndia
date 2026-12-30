@@ -2556,6 +2556,7 @@ export function createArenaRenderer(canvas, weapon, accent, opponents = []) {
     if (disposed || gl.isContextLost() || !resize()) return;
     const { player, dummy, swing, effects } = frame;
     const gentle = Boolean(reducedMotion?.matches);
+    const cameraMotion = frame.cameraMotion !== false && !gentle;
     const nightmare = frame.realm === 'nightmare';
     if (nightmare && wasInNightmare === false) nightmareEnteredAt = frame.now;
     else if (!nightmare) nightmareEnteredAt = -Infinity;
@@ -2579,7 +2580,7 @@ export function createArenaRenderer(canvas, weapon, accent, opponents = []) {
     if (!swing && !dummy.hit && !effects?.length && (!nightmare || gentle)) {
       const pose = [player.x, player.y, player.z, player.yaw, player.pitch, dummy.x, dummy.y, dummy.z, chaseLength, step, dip,
         nightmare, frame.mode, dummy.yaw, dummy.visible, dummy.stunned, dummy.suspended,
-        dummy.gait, dummy.swing, dummy.key, frame.duel?.telegraph,
+        dummy.gait, dummy.swing, dummy.key, frame.duel?.telegraph, cameraMotion,
         player.groundY, player.crouch, plungePose, sprintFov, swayX, swayY, midairHand, landing, shot.weaponShift];
       if (restingPose && pose.every((value, index) => value === restingPose[index])) {
         lastDraw = 0;
@@ -2590,10 +2591,10 @@ export function createArenaRenderer(canvas, weapon, accent, opponents = []) {
       restingPose = undefined;
     }
     sampleRenderTime(time);
-    const cameraScale = FOV_SCALE / (1 + sprintFov * .125);
+    const cameraScale = FOV_SCALE / (1 + (cameraMotion ? sprintFov * .125 : 0));
     projection[0] = cameraScale / aspect;
     projection[5] = cameraScale;
-    const lateral = step * .022;
+    const lateral = cameraMotion ? step * .022 : 0;
     const eye = chaseLength ? {
       x: player.x + shot.offset.x * chaseLength,
       y: player.y + shot.offset.y * chaseLength,
@@ -2601,7 +2602,7 @@ export function createArenaRenderer(canvas, weapon, accent, opponents = []) {
     } : {
       ...player,
       x: player.x + Math.cos(player.yaw || 0) * lateral,
-      y: player.y + dip * .029 - landing * .041,
+      y: player.y + (cameraMotion ? dip * .029 - landing * .041 : 0),
       z: player.z - Math.sin(player.yaw || 0) * lateral,
     };
     const cameraBasis = chaseLength ? chaseView(player, dummy, eye) : camera(eye);

@@ -5,11 +5,44 @@ const equipmentLabels = { classes: '직업 무기', relics: '고대 유물', rif
 const warpLabels = {
   behind: '뒤로 순간이동', front: '앞으로 순간이동', blink: '순간이동', swap: '자리 교환', realm: '공간 이동',
 };
+const difficultyLabels = { normal: '일반', veteran: '숙련', adaptive: '적응형 · 최상' };
+const adaptationLabels = { ranged: '원거리 견제 대응', rush: '돌진 대응', strafe: '측면 회피 대응', punish: '스킬 빈틈 노림' };
+const duelItems = {
+  potion: { slot: 3, name: '상급 포션', color: '#b93960', description: '최대 체력의 50% 회복 · 쿨타임 10초', model: [
+    [-.115, -.235, -.06, .115, -.02, .06, '#ac7697'],
+    [-.086, -.216, -.063, .086, -.086, .063, '#cb3b63'],
+    [-.068, -.02, -.045, .068, .035, .045, '#d8a5bd'],
+    [-.048, .035, -.037, .048, .115, .037, '#dfb9ca'],
+    [-.062, .11, -.048, .062, .165, .048, '#986345'],
+  ] },
+  oath: { slot: 4, name: '베르디아의 맹세', color: '#c58a43', description: '3초 무적 · 쿨타임 300초' },
+};
+const settingsKey = 'beryndia-arena-controls-v1';
+const bindingSections = {
+  이동: ['forward', 'back', 'left', 'right', 'sprint', 'crouch', 'jump'],
+  전투: ['primary', 'secondary', 'duelItem', 'mode', 'view', 'inventory', 'reset'],
+  '키보드 조준': ['aimUp', 'aimDown', 'aimLeft', 'aimRight'],
+  '빠른 슬롯': Array.from({ length: 9 }, (_, index) => `slot${index + 1}`),
+};
 
-export function openTrainingArena({ name, color, model, slots, meleeProfile, loadout, duel, createArenaWorld, createArenaRenderer, bindArenaControls, arenaMovementSounds, arenaHitSounds, createArenaAudio, siteAudio, onClose, escape }) {
+function readSettings() {
+  try { return JSON.parse(localStorage.getItem(settingsKey)) || {}; }
+  catch { return {}; }
+}
+
+export function openTrainingArena({ name, color, model, slots, meleeProfile, loadout, duel, createArenaWorld, createArenaRenderer,
+  bindArenaControls, arenaDefaultBindings, arenaBindingLabels, normalizeArenaBindings, formatArenaBinding, canBindArenaControl,
+  arenaMovementSounds, arenaHitSounds, createArenaAudio, siteAudio, onClose, escape }) {
   const equipment = new Map(loadout?.items?.map(item => [item.key, item]));
   const hasEquipment = equipment.has(loadout?.activeKey);
   const inventoryEnabled = hasEquipment && !duel;
+  if (duel) {
+    const oath = equipment.get('bosses:beryndia-oath');
+    for (const [id, item] of Object.entries(duelItems)) {
+      equipment.set(`duel:${id}`, { ...item, key: `duel:${id}`, duelItem: id, slots: [],
+        model: item.model || oath?.model, image: id === 'oath' ? oath?.image : undefined });
+    }
+  }
   const fallback = { name, color, model, slots, meleeProfile };
   let held = equipment.get(loadout?.activeKey) || fallback;
   let equippedKeys = loadout?.equippedKeys?.filter(key => equipment.has(key)) || [];
@@ -18,6 +51,12 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
   let inventoryCategory = held.catalog || 'classes';
   let inventoryOpen = false;
   let resumeAfterInventory = false;
+  let selectedDuelItem;
+  let capturing;
+  const storedSettings = readSettings();
+  let bindings = normalizeArenaBindings(storedSettings.bindings);
+  let sensitivity = storedSettings.sensitivity >= .25 && storedSettings.sensitivity <= 2.5 ? Number(storedSettings.sensitivity) : 1;
+  let cameraMotion = storedSettings.cameraMotion === true;
   let ownsFullscreen = false;
   const fullscreenRoot = document.documentElement;
   const dialog = document.createElement('dialog');
@@ -36,6 +75,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
         ${hasEquipment || hasHealing ? `<button type="button" data-arena-input="mode" data-arena-mode aria-pressed="false" title="Q로 모드 전환" ${hasHealing ? '' : 'hidden'}>전투 모드 · Q</button>` : ''}
         <button type="button" data-arena-input="view" data-arena-view aria-label="시점 변경" aria-pressed="false" title="F5 또는 V로 시점 변경">1인칭</button>
         <button type="button" data-arena-input="pause" data-arena-pause hidden>멈춤</button>
+        <button type="button" data-arena-settings-open aria-controls="arena-settings" aria-expanded="false">조작 설정</button>
         ${duel ? '' : '<button type="button" data-arena-reset title="T로도 초기화할 수 있어요">초기화</button>'}
         <button type="button" data-arena-fullscreen aria-pressed="false">전체화면</button>
         <button type="button" data-arena-close>닫기</button>
@@ -86,6 +126,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
           <button type="button" data-arena-input="sprint" aria-pressed="false">달리기</button>
           <button type="button" data-arena-input="crouch">웅크리기</button>
           <button type="button" data-arena-input="jump">점프</button>
+          ${duel ? '<button type="button" data-arena-input="duelItem" data-arena-use-item hidden>아이템 사용</button>' : ''}
           ${Object.entries(controlLabels).filter(([input]) => hasEquipment || input === 'l' || activeSlots.some(slot => slot.input === input))
             .map(([input, label]) => `<button type="button" data-arena-input="${input}" ${input === 'l' || activeSlots.some(slot => slot.input === input) ? '' : 'hidden'}>${label}</button>`).join('')}
         </div>
@@ -95,26 +136,31 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
           <h3 id="arena-ready-title">${duel ? '대련 준비' : '조준하고 스킬을 써 보세요'}</h3>
           ${duel ? `<div class="arena-duel-portrait" data-duel-intro>
             ${duel.opponent.image ? `<img src="${escape(duel.opponent.image)}" alt="" decoding="async">` : ''}
-            <div><small>AI 상대 · ${duel.difficulty === 'veteran' ? '숙련' : '일반'}</small><strong>${escape(duel.opponent.name)}</strong>
+            <div><small>AI 상대 · ${difficultyLabels[duel.difficulty] || difficultyLabels.normal}</small><strong>${escape(duel.opponent.name)}</strong>
             ${duel.opponentSupport ? `<small>보조 · ${escape(duel.opponentSupport.name)}</small>` : ''}</div>
           </div>
           <div class="arena-duel-outcome" data-duel-outcome hidden></div>` : ''}
-          <dl class="arena-desktop-keymap" data-arena-keymap>
-            <div><dt><kbd>W A S D</kbd></dt><dd>이동</dd></div>
-            <div><dt><kbd>W + R</kbd></dt><dd>달리기 · W 두 번도 가능</dd></div>
-            <div><dt><kbd>Space</kbd></dt><dd>점프 · 길게 누르면 연속 점프</dd></div>
-            <div><dt><kbd>Shift</kbd></dt><dd>웅크리기 · 두 번 눌러 쉬쉬</dd></div>
-            <div><dt><kbd>좌·우클릭</kbd></dt><dd>Shift를 누른 채 클릭하면 쉬좌·쉬우</dd></div>
-            <div><dt><kbd>F5 / V</kbd></dt><dd>1인칭·3인칭 전환</dd></div>
-            ${inventoryEnabled ? '<div><dt><kbd>E / 1–9</kbd></dt><dd>인벤토리 · 무기 바꾸기</dd></div>' : hasEquipment ? '<div><dt><kbd>1 / 2</kbd></dt><dd>장착 무기 바꾸기</dd></div>' : ''}
-            <div><dt><kbd>Esc</kbd></dt><dd>일시정지</dd></div>
-          </dl>
+          <dl class="arena-desktop-keymap" data-arena-keymap></dl>
           <p class="arena-touch-hint">화면을 끌어 조준하고 방향키와 스킬 버튼을 사용하세요.</p>
           <button type="button" class="button button-accent" data-arena-start>${duel ? '대련 시작' : '조준 시작'}</button>
           <p data-arena-overlay-info></p>
         </section>
       </div>
     </div>
+    <section id="arena-settings" class="arena-settings" aria-labelledby="arena-settings-title" hidden>
+      <header>
+        <h3 id="arena-settings-title">조작 설정</h3>
+        <button class="button button-outline" type="button" data-arena-settings-close>돌아가기</button>
+      </header>
+      <div class="arena-look-settings">
+        <label for="arena-sensitivity">조준 감도 <output data-arena-sensitivity-value for="arena-sensitivity"></output></label>
+        <input id="arena-sensitivity" type="range" min="25" max="250" step="5" data-arena-sensitivity>
+        <label class="arena-camera-option"><input type="checkbox" data-arena-camera-motion> 걷기 흔들림과 달리기 시야 확대</label>
+      </div>
+      <div class="arena-bindings" data-arena-bindings></div>
+      <p data-arena-bind-feedback aria-live="polite">바꿀 항목을 누른 뒤 새 키를 입력하세요.</p>
+      <button class="button button-outline" type="button" data-arena-settings-reset>기본값으로 복원</button>
+    </section>
     ${inventoryEnabled ? `<section id="arena-inventory" class="arena-inventory" data-arena-inventory aria-labelledby="arena-inventory-title" hidden>
       <header class="arena-inventory-header">
         <h3 id="arena-inventory-title" tabindex="-1">수련장 인벤토리</h3>
@@ -159,6 +205,16 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     <p class="visually-hidden" role="status" data-arena-status></p>`;
 
   const canvas = dialog.querySelector('canvas');
+  const viewport = canvas.closest('.arena-viewport');
+  const settings = dialog.querySelector('#arena-settings');
+  const settingsOpen = dialog.querySelector('[data-arena-settings-open]');
+  const settingsClose = settings.querySelector('[data-arena-settings-close]');
+  const bindingList = settings.querySelector('[data-arena-bindings]');
+  const bindFeedback = settings.querySelector('[data-arena-bind-feedback]');
+  const sensitivityInput = settings.querySelector('[data-arena-sensitivity]');
+  const sensitivityValue = settings.querySelector('[data-arena-sensitivity-value]');
+  const cameraOption = settings.querySelector('[data-arena-camera-motion]');
+  const touchItem = dialog.querySelector('[data-arena-use-item]');
   const heldName = dialog.querySelector('[data-arena-held]');
   const inventory = dialog.querySelector('[data-arena-inventory]');
   const inventoryToggle = dialog.querySelector('[data-arena-inventory-toggle]');
@@ -189,7 +245,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
   const hpLabel = dialog.querySelector('[data-arena-hp]');
   const health = dialog.querySelector('[data-arena-health]');
   const targetState = dialog.querySelector('[data-arena-state]');
-  const targetPanel = dialog.querySelector('.arena-target');
+  const targetPanel = health.closest('.arena-target');
   const targetLabel = dialog.querySelector('[data-arena-target-label]');
   const scoreLabel = dialog.querySelector('[data-arena-score-label]');
   const readyTitle = dialog.querySelector('#arena-ready-title');
@@ -285,6 +341,89 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     if (element.textContent !== text) element.textContent = text;
   }
 
+  function bindingLabel(action) {
+    return formatArenaBinding(bindings[action]);
+  }
+
+  function saveControls() {
+    controls.setBindings(bindings);
+    controls.setSensitivity(sensitivity);
+    world.frame.cameraMotion = cameraMotion;
+    try { localStorage.setItem(settingsKey, JSON.stringify({ bindings, sensitivity, cameraMotion })); } catch {}
+  }
+
+  function showKeyHints() {
+    const labels = actions => actions.map(bindingLabel).join(' / ');
+    const hints = [
+      [labels(['forward', 'left', 'back', 'right']), '이동'],
+      [bindingLabel('sprint'), `달리기 · ${bindingLabel('forward')} 두 번도 가능`],
+      [bindingLabel('jump'), '점프'],
+      [bindingLabel('crouch'), '웅크리기 · 두 번 눌러 쉬쉬'],
+      [labels(['primary', 'secondary']), '스킬 · 웅크린 채 쓰면 쉬좌·쉬우'],
+      [bindingLabel('view'), '1인칭·3인칭 전환'],
+      [duel ? labels(['slot1', 'slot2', 'slot3', 'slot4']) : labels(['inventory', 'slot1', 'slot2']),
+        duel ? '무기·아이템 선택 · 스크롤로 전환' : '인벤토리 · 무기 바꾸기'],
+      ...(duel ? [[bindingLabel('secondary'), '들고 있는 포션·맹세 사용']] : []),
+      ['Esc', '일시정지'],
+    ];
+    keymap.innerHTML = hints.map(([key, label]) => `<div><dt><kbd>${escape(key)}</kbd></dt><dd>${escape(label)}</dd></div>`).join('');
+    for (const badge of dialog.querySelectorAll('[data-arena-inventory-toggle] kbd, [data-arena-inventory-close] kbd')) {
+      setText(badge, bindingLabel('inventory'));
+    }
+    if (viewButton) viewButton.title = `${bindingLabel('view')}로 시점 변경`;
+    if (reset) reset.title = `${bindingLabel('reset')}로 초기화`;
+    if (modeButton) modeButton.title = `${bindingLabel('mode')}로 모드 전환`;
+  }
+
+  function drawControlSettings() {
+    sensitivityInput.value = Math.round(sensitivity * 100);
+    setText(sensitivityValue, `${sensitivityInput.value}%`);
+    cameraOption.checked = cameraMotion;
+    bindingList.innerHTML = Object.entries(bindingSections).map(([title, actions]) => `<fieldset>
+      <legend>${title}</legend>${actions.filter(action => arenaBindingLabels[action]).map(action => `<div>
+        <span>${escape(arenaBindingLabels[action])}</span><button type="button" data-arena-bind="${action}"
+          aria-label="${escape(`${arenaBindingLabels[action]} · ${bindingLabel(action)}`)}" aria-pressed="false">${escape(bindingLabel(action))}</button>
+      </div>`).join('')}</fieldset>`).join('');
+  }
+
+  function changeSettings(open) {
+    capturing = undefined;
+    if (open) {
+      controls.pause('settings');
+      drawControlSettings();
+      setText(bindFeedback, '바꿀 항목을 누른 뒤 새 키를 입력하세요. Esc로 입력을 취소할 수 있어요.');
+    }
+    settings.hidden = !open;
+    viewport.inert = open || inventoryOpen;
+    dialog.toggleAttribute('data-settings-open', open);
+    settingsOpen.setAttribute('aria-expanded', String(open));
+    (open ? settingsClose : settingsOpen).focus({ preventScroll: true });
+  }
+
+  function assignBinding(code) {
+    const action = capturing;
+    if (!canBindArenaControl(action, code)) {
+      setText(bindFeedback, '이 항목에 지정할 수 없는 키예요. 다른 키를 눌러 주세요.');
+      return;
+    }
+    const duplicate = Object.keys(bindings).find(key => key !== action && bindings[key] === code);
+    if (duplicate && !canBindArenaControl(duplicate, bindings[action])) {
+      setText(bindFeedback, `${arenaBindingLabels[duplicate]}에 지정된 키예요. 다른 키를 눌러 주세요.`);
+      return;
+    }
+    if (duplicate) bindings[duplicate] = bindings[action];
+    bindings[action] = code;
+    capturing = undefined;
+    saveControls();
+    drawControlSettings();
+    showKeyHints();
+    if (hotbar) showHotbar();
+    if (inventoryOpen) showEquipment();
+    bindingList.querySelector(`[data-arena-bind="${action}"]`)?.focus({ preventScroll: true });
+    setText(bindFeedback, duplicate ? `${arenaBindingLabels[action]}과 ${arenaBindingLabels[duplicate]}의 키를 맞바꿨어요.`
+      : `${arenaBindingLabels[action]} 키를 ${bindingLabel(action)}(으)로 바꿨어요.`);
+  }
+
   function say(message) {
     setText(notice, message);
     setText(status, message);
@@ -294,7 +433,9 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
   }
 
   function updateSkillStrip() {
-    skillStrip.innerHTML = activeSlots.map(slot => `<div class="arena-slot" data-arena-slot="${slot.input}" title="${escape(slot.name)}">
+    skillStrip.innerHTML = selectedDuelItem ? `<div class="arena-slot arena-slot-item" data-duel-held-status>
+      <strong>${escape(duelItems[selectedDuelItem].name)}</strong><kbd>${escape(bindingLabel('secondary'))}</kbd>
+      <small>${escape(duelItems[selectedDuelItem].description)}</small></div>` : activeSlots.map(slot => `<div class="arena-slot" data-arena-slot="${slot.input}" title="${escape(slot.name)}">
       <strong>${escape(slot.name)}</strong><kbd>${controlLabels[slot.input]}</kbd><small></small>
     </div>`).join('');
     skillRows = activeSlots.map(slot => {
@@ -317,17 +458,23 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
 
   function showHotbar() {
     const keys = [equippedKeys[0], equippedKeys[1], ...bossKeys];
+    if (duel) keys.push(...Object.keys(duelItems).map(id => `duel:${id}`));
     hotbar.innerHTML = keys.map((key, index) => {
       const item = equipment.get(key);
       if (duel && !item) return '';
       const slot = index + 1;
       const active = Boolean(item && item.key === held.key);
       const label = item?.name || (slot === 1 ? '주 무기 선택' : equippedKeys.length === 1 && equipment.get(equippedKeys[0])?.catalog === 'weapons' ? '단독 장착' : '보조 무기 선택');
+      const consumable = item?.duelItem;
       return `<button type="button" data-arena-hotbar-slot="${slot}" ${item ? `data-arena-hotbar-key="${escape(item.key)}"` : ''}
-        aria-pressed="${active}" aria-label="${escape(label)}" title="${escape(label)}" ${!item && label === '단독 장착' ? 'disabled' : ''}>
-        ${slot <= 9 ? `<kbd aria-hidden="true">${slot}</kbd>` : ''}${itemImage(item)}<span>${escape(label)}</span>
+        ${consumable ? `data-duel-item="${consumable}"` : ''} aria-pressed="${active}" aria-label="${escape(label)}"
+        title="${escape(consumable ? `${label} · ${item.description}` : label)}" ${!item && label === '단독 장착' ? 'disabled' : ''}>
+        ${slot <= 9 ? `<kbd aria-hidden="true">${escape(bindingLabel(`slot${slot}`))}</kbd>` : ''}
+        ${consumable === 'potion' ? '<i class="arena-potion-art" aria-hidden="true"></i>' : itemImage(item)}
+        <span>${escape(label)}</span>${consumable ? '<small data-duel-item-state></small>' : ''}
       </button>`;
     }).join('');
+    if (duel) drawDuelItems();
   }
 
   function inventorySlot(key, slot, label, emptyLabel, locked = false) {
@@ -336,7 +483,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     return `<button class="arena-inventory-slot" type="button" data-arena-inventory-slot="${slot}" aria-pressed="${active}"
       ${item ? 'data-equipped' : ''} ${locked ? 'disabled' : ''} ${itemAccent(item)}>
       <span class="arena-inventory-slot-art">${locked ? '<span aria-hidden="true">—</span>' : itemImage(item)}</span>
-      <span class="arena-inventory-slot-copy"><small>${slot <= 9 ? `<kbd aria-hidden="true">${slot}</kbd>` : ''}${label}</small>
+      <span class="arena-inventory-slot-copy"><small>${slot <= 9 ? `<kbd aria-hidden="true">${escape(bindingLabel(`slot${slot}`))}</kbd>` : ''}${label}</small>
       <strong>${escape(item?.name || emptyLabel)}</strong></span>
     </button>`;
   }
@@ -351,7 +498,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
       const label = item?.name || (locked ? '신화 유물 단독 장착' : ['주 무기 선택', '보조 무기 선택'][index] || '보스 무기 추가');
       return `<button type="button" data-arena-inventory-quick-slot="${slot}" aria-pressed="${item?.key === held.key}"
         aria-label="${slot}번 슬롯 · ${escape(label)}" title="${escape(label)}" ${item ? 'data-equipped' : ''} ${locked ? 'disabled' : ''} ${itemAccent(item)}>
-        <kbd aria-hidden="true">${slot}</kbd>${locked ? '<span class="arena-item-placeholder" aria-hidden="true">—</span>' : itemImage(item)}
+        <kbd aria-hidden="true">${escape(bindingLabel(`slot${slot}`))}</kbd>${locked ? '<span class="arena-item-placeholder" aria-hidden="true">—</span>' : itemImage(item)}
       </button>`;
     }).join('');
   }
@@ -418,6 +565,8 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     if (item.key === held.key) return true;
     if (!renderer.setWeapon(item.model, item.color) || !world.equip(item)) return false;
     held = item;
+    selectedDuelItem = item.duelItem;
+    if (touchItem) touchItem.hidden = !selectedDuelItem;
     activeSlots = item.slots;
     hasHealing = world.canHeal ?? activeSlots.some(slot => slot.spell?.healMode);
     hasNightmare = activeSlots.some(slot => slot.spell?.nightmareCharge);
@@ -447,7 +596,8 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
   }
 
   function selectSlot(index) {
-    const key = index < 3 ? equippedKeys[index - 1] : [...bossKeys][index - 3];
+    const consumable = duel && Object.entries(duelItems).find(([, item]) => item.slot === index)?.[0];
+    const key = consumable ? `duel:${consumable}` : index < 3 ? equippedKeys[index - 1] : [...bossKeys][index - 3];
     if (key) {
       holdItem(key);
       showHotbar();
@@ -455,6 +605,29 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     } else if (inventoryEnabled && index < 3 && !(index === 2 && equipment.get(equippedKeys[0])?.catalog === 'weapons')) {
       showInventory(index === 1 || !equippedKeys.some(item => equipment.get(item)?.catalog === 'classes') ? 'classes' : 'rifts');
     }
+  }
+
+  function cycleSlot(direction) {
+    const buttons = [...hotbar.querySelectorAll('[data-arena-hotbar-key]:not(:disabled)')];
+    if (buttons.length < 2) return;
+    const current = buttons.findIndex(button => button.dataset.arenaHotbarKey === held.key);
+    const next = buttons[(current + direction + buttons.length) % buttons.length];
+    selectSlot(Number(next.dataset.arenaHotbarSlot));
+  }
+
+  function useSelectedItem() {
+    if (!selectedDuelItem || !active || world.frame.duel.phase !== 'fighting') return;
+    advanceTo(performance.now());
+    const item = duelItems[selectedDuelItem];
+    const state = world.frame.duel.items?.[selectedDuelItem];
+    if (!state) return;
+    if (state.count <= 0) say(`${item.name}을 모두 사용했어요.`);
+    else if (state.cooldown > 0) say(`${item.name} · ${Math.ceil(state.cooldown)}초 뒤 사용 가능`);
+    else if (!world.useDuelItem(selectedDuelItem)) {
+      say(selectedDuelItem === 'potion' && world.frame.playerHealth >= world.frame.duel.playerMaxHp
+        ? '이미 체력이 가득 차 있어요.' : '지금은 아이템을 사용할 수 없어요.');
+    }
+    drawHud();
   }
 
   function setInventoryCategory(category, focusTab = false) {
@@ -541,6 +714,9 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
   const world = createArenaWorld(activeSlots, event => {
     if (event.type === 'sound') {
       audio.play(event.cue);
+    } else if (event.type === 'duel-item') {
+      const label = `${event.side === 'opponent' ? 'AI · ' : ''}${duelItems[event.item].name}`;
+      say(event.item === 'potion' ? `${label} · 체력 +${display(event.amount)}` : `${label} · 3초 무적`);
     } else if (event.type === 'duel-hit') {
       duelHitUntil = world.frame.now + .23;
       dialog.toggleAttribute('data-duel-hit', true);
@@ -593,6 +769,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
       showWarpCue(event.variant);
     }
   }, held.meleeProfile, held.key, duel);
+  world.frame.cameraMotion = cameraMotion;
 
   function updateHealth(progress, label, hp, maxHp, percentage = false) {
     setText(label, percentage ? `${Math.round(hp / maxHp * 100)}%` : `${display(hp)} / ${display(maxHp)}`);
@@ -611,7 +788,8 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     updateHealth(health, hpLabel, dummy.hp, dummy.maxHp, true);
     setText(targetLabel, `AI · ${match.opponentName}`);
     const warning = match.telegraph ? `${match.telegraph} 준비` : '';
-    const targetSummary = [warning, dummy.visible === false ? '다른 공간' : '', summary].filter(Boolean).join(' · ');
+    const tactic = match.adaptation ? adaptationLabels[match.adaptation] : '';
+    const targetSummary = [warning, dummy.visible === false ? '다른 공간' : '', tactic, summary].filter(Boolean).join(' · ');
     setText(targetState, targetSummary);
     targetState.toggleAttribute('hidden', !targetSummary);
     targetPanel.toggleAttribute('data-duel-telegraph', Boolean(warning));
@@ -626,6 +804,24 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     setText(duelHud.countdown, countdown > 0 ? String(countdown) : '');
     duelHud.countdown.toggleAttribute('hidden', countdown <= 0);
     if (dialog.hasAttribute('data-duel-hit') && now >= duelHitUntil) delete dialog.dataset.duelHit;
+    drawDuelItems();
+  }
+
+  function drawDuelItems() {
+    const { items, phase } = world.frame.duel;
+    for (const button of hotbar.querySelectorAll('[data-duel-item]')) {
+      const id = button.dataset.duelItem;
+      const item = items?.[id];
+      if (!item) continue;
+      const cooling = Math.ceil(item.cooldown);
+      const count = id === 'potion' ? `×${item.count}` : '';
+      const availability = item.active > 0 ? `무적 ${Math.ceil(item.active)}초` : cooling > 0 ? `${cooling}초` : '준비';
+      setText(button.querySelector('[data-duel-item-state]'), [count, availability].filter(Boolean).join(' · '));
+      button.toggleAttribute('data-item-cooldown', cooling > 0);
+      button.toggleAttribute('data-item-active', item.active > 0);
+      button.disabled = item.count <= 0;
+    }
+    if (touchItem) touchItem.disabled = phase !== 'fighting';
   }
 
   function drawHud() {
@@ -636,7 +832,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     if (modeButton) {
       modeButton.hidden = !hasHealing;
       modeButton.setAttribute('aria-pressed', String(healing));
-      setText(modeButton, healing ? '회복 모드 · Q' : '전투 모드 · Q');
+      setText(modeButton, `${healing ? '회복 모드' : '전투 모드'} · ${bindingLabel('mode')}`);
     }
     const summary = [dummy.hp ? targetStatus : duel ? '' : '재정비 중', marks && `영혼 표식 ${marks}/5`,
       energyLimit && `생명의 기운 ${world.frame.energy}/${energyLimit}`,
@@ -719,6 +915,7 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
   function resetWorld() {
     audio.stop();
     world.reset();
+    if (duel && selectedDuelItem) selectSlot(1);
     contactUntil = 0;
     duelHitUntil = 0;
     delete dialog.dataset.duelHit;
@@ -808,21 +1005,29 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     updateSkillStrip();
     if (hasEquipment) showHotbar();
     controls = bindArenaControls({
-      canvas, onCast: input => {
-        if (!active || inventoryOpen) return;
+      canvas, bindings, sensitivity, onCast: input => {
+        if (!active || inventoryOpen || !settings.hidden) return;
+        if (selectedDuelItem && (input === 'r' || input === 'sr')) {
+          useSelectedItem();
+          return;
+        }
         advanceTo(performance.now());
         if (!duel || world.frame.duel.phase === 'fighting') world.use(input);
       },
+      onBeforeMove: () => { if (active && !inventoryOpen && settings.hidden) advanceTo(performance.now()); },
+      onCycleSlot: hasEquipment ? cycleSlot : undefined,
+      onDuelItem: duel ? useSelectedItem : undefined,
       onReset: duel ? undefined : resetWorld, onView: changeView, onStatus: setControl,
-      onInventory: inventoryEnabled ? toggleInventory : undefined,
+      onInventory: inventoryEnabled ? () => { if (settings.hidden) toggleInventory(); } : undefined,
       onSlot: hasEquipment ? selectSlot : undefined,
       onMode: hasEquipment || hasHealing ? () => {
-        if (!hasHealing || inventoryOpen || (duel && world.frame.duel.phase === 'finished')) return;
+        if (!hasHealing || inventoryOpen || !settings.hidden || (duel && world.frame.duel.phase === 'finished')) return;
         world.use('mode');
         drawHud();
         if (!active) renderer.draw(world.frame);
       } : undefined,
     });
+    showKeyHints();
     dialog.showModal();
     start.focus();
     drawHud();
@@ -833,10 +1038,66 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
     throw error;
   }
 
-  start.addEventListener('click', () => {
+  start.addEventListener('click', event => {
     if (world.frame.duel?.phase === 'finished') resetWorld();
     if (soundEnabled) void audio.unlock();
-    controls.start();
+    controls.start(event);
+  }, { signal });
+  settingsOpen.addEventListener('click', () => changeSettings(settings.hidden), { signal });
+  settingsClose.addEventListener('click', () => changeSettings(false), { signal });
+  settings.addEventListener('click', event => {
+    const button = event.target.closest('[data-arena-bind]');
+    if (!button) return;
+    bindingList.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+    capturing = button.dataset.arenaBind;
+    button.setAttribute('aria-pressed', 'true');
+    setText(bindFeedback, `${arenaBindingLabels[capturing]}에 지정할 키를 누르세요.`);
+  }, { signal });
+  settings.addEventListener('keydown', event => {
+    if (event.code === 'Escape') {
+      event.preventDefault();
+      if (!capturing) changeSettings(false);
+      else {
+        bindingList.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+        capturing = undefined;
+        setText(bindFeedback, '키 변경을 취소했어요.');
+      }
+      return;
+    }
+    if (!capturing || event.target.dataset.arenaBind !== capturing || event.isComposing || event.repeat) return;
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    event.preventDefault();
+    assignBinding(event.code);
+  }, { signal });
+  settings.addEventListener('pointerdown', event => {
+    if (!capturing || event.target.closest('[data-arena-bind]')?.dataset.arenaBind !== capturing) return;
+    if (capturing !== 'primary' && capturing !== 'secondary') return;
+    event.preventDefault();
+    assignBinding(`Mouse${event.button}`);
+  }, { signal });
+  settings.addEventListener('contextmenu', event => {
+    if (event.target.closest('[data-arena-bind]')) event.preventDefault();
+  }, { signal });
+  sensitivityInput.addEventListener('input', () => {
+    sensitivity = Number(sensitivityInput.value) / 100;
+    setText(sensitivityValue, `${sensitivityInput.value}%`);
+    saveControls();
+  }, { signal });
+  cameraOption.addEventListener('change', () => {
+    cameraMotion = cameraOption.checked;
+    saveControls();
+  }, { signal });
+  settings.querySelector('[data-arena-settings-reset]').addEventListener('click', () => {
+    capturing = undefined;
+    bindings = { ...arenaDefaultBindings };
+    sensitivity = 1;
+    cameraMotion = false;
+    saveControls();
+    drawControlSettings();
+    showKeyHints();
+    if (hotbar) showHotbar();
+    if (inventoryOpen) showEquipment();
+    setText(bindFeedback, '기본 조작으로 복원했어요.');
   }, { signal });
   canvas.addEventListener('pointerdown', () => { if (soundEnabled) void audio.unlock(); }, { signal });
   reset?.addEventListener('click', resetWorld, { signal });
@@ -889,7 +1150,8 @@ export function openTrainingArena({ name, color, model, slots, meleeProfile, loa
   dialog.addEventListener('close', close, { signal });
   dialog.addEventListener('cancel', event => {
     event.preventDefault();
-    if (inventoryOpen) hideInventory();
+    if (!settings.hidden) changeSettings(false);
+    else if (inventoryOpen) hideInventory();
   }, { signal });
   window.addEventListener('resize', () => { if (!active) renderer.draw(world.frame); }, { signal });
 

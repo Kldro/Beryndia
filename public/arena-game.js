@@ -1060,6 +1060,31 @@ function buildArenaWorld({ key: initialKey, slots, meleeProfile }, onEvent, batt
     return vulnerability;
   }
 
+  function activateMatchItem(item, oathSlot) {
+    const control = incomingControl();
+    if (!frame.playerHealth || player.stunned || control.stun || control.silence) return;
+    if (item === 'potion') {
+      const maxHp = battle.stats.maxHp;
+      const amount = Math.min(maxHp - frame.playerHealth, maxHp / 2);
+      if (!(amount > 0)) return;
+      frame.playerHealth += amount;
+      frame.healing += amount;
+      playCue('item.bottle.empty', .85, 2);
+      fx('ring', { x: player.x, y: player.groundY + .08, z: player.z }, 1.1, '#c97cd9', .48);
+      return amount;
+    }
+    const cast = { yaw: player.yaw, pitch: player.pitch, realm: frame.realm };
+    setPersonalStatus({ buff: 'duel-oath', label: '맹세 · 무적', ms: duelItemRules.oath.duration * 1000 }, cast);
+    if (oathSlot) {
+      playPhase(oathSlot, cast, 'cast');
+      scheduleEmitters(oathSlot.spell?.particles, cast);
+    } else {
+      playCue('block.anvil.land', 1, 1.5);
+      fx('ring', { x: player.x, y: player.groundY + .08, z: player.z }, 2.1, '#dc6857', .72);
+    }
+    return 0;
+  }
+
   function receiveRelocation(position, realm) {
     const otherRealm = frame.realm !== realm;
     frame.realm = realm;
@@ -1666,8 +1691,7 @@ function buildArenaWorld({ key: initialKey, slots, meleeProfile }, onEvent, batt
     frame.effects.push(...projectiles);
   }
 
-  function presentationPlayer(output) {
-    const alpha = clamp(stepDebt / maximumStep, 0, 1);
+  function presentationPlayer(output, alpha = clamp(stepDebt / maximumStep, 0, 1)) {
     Object.assign(output, player);
     for (const axis of ['x', 'y', 'z', 'groundY', 'horizontalSpeed', 'verticalSpeed', 'landingStrength']) {
       output[axis] = oldPose[axis] + (player[axis] - oldPose[axis]) * alpha;
@@ -1708,13 +1732,28 @@ function buildArenaWorld({ key: initialKey, slots, meleeProfile }, onEvent, batt
   }
 
   return { frame, advance, look, use, reset, equip, cooldown, isEmpowered, presentationPlayer,
-    ...(battle && { receiveTargetPose, receiveImpact, receiveForce, receiveRelocation, cooldownFor, damageVulnerability }),
+    ...(battle && { receiveTargetPose, receiveImpact, receiveForce, receiveRelocation, cooldownFor, damageVulnerability, activateMatchItem }),
     get canHeal() { return held.canHeal; } };
 }
 
 const duelCountdown = 5;
 const duelDuration = 300;
 const duelIdleMovement = Object.freeze({ forward: 0, strafe: 0, yaw: 0, pitch: 0 });
+const duelItemRules = {
+  potion: { name: '상급 포션', count: 10, cooldown: 10, duration: 0, consume: true },
+  oath: { name: '베르디아의 맹세', count: 1, cooldown: 300, duration: 3, consume: false },
+};
+
+function newDuelItems() {
+  return Object.fromEntries(Object.entries(duelItemRules).map(([id, rules]) =>
+    [id, { count: rules.count, cooldown: 0, active: 0, usedAt: -Infinity }]));
+}
+const duelObservationInterval = .12;
+
+function duelHitHasDamage(hit) {
+  return hit.damage > 0 || hit.statDamage || hit.nightmare?.damage || hit.launchAtTarget?.damage
+    || [hit.landing, hit.followUp, hit.flight].some(phase => phase?.hits?.some(duelHitHasDamage));
+}
 
 function duelCombatStats({ strength = 100, agility = 100, adventure = 100 } = {}) {
   return {
@@ -1729,17 +1768,28 @@ function duelAttackOptions(items) {
   return items.flatMap(item => item.slots.flatMap(slot => {
     const spell = slot.spell;
     if (!spell || spell.enterNightmare) return [];
-    const damageHits = [...(spell.hits ?? []), ...(spell.onLandingHits ?? []),
-      ...(spell.combo ?? []).flatMap(stage => stage.hits ?? [])].filter(hit =>
-      !hit.soundOnly && !hit.forceOnly && !hit.healPercent &&
-      (hit.damage > 0 || hit.statDamage || hit.nightmare?.damage || hit.landing?.hits?.length || hit.launchAtTarget?.damage));
-    const isBuff = spell.recall || (slot.input !== 'l' && spell.status?.target === 'self');
-    const isDisruption = spell.hits?.some(hit => !hit.forceOnly && (hit.status || hit.statuses?.length));
-    if (!damageHits.length && !isBuff && !isDisruption && slot.input !== 'l') return [];
-    const leap = spell.motion?.some(motion => (motion.speed ?? motion.forwardVelocity) > .1) ? 2 : 0;
-    const range = Math.max(slot.input === 'l' ? meleeReach : 0, ...damageHits.map(hit =>
-      (hit.range ?? hit.radius ?? spell.targetRange ?? 5) + (hit.shape === 'projectile' ? 0 : leap)));
-    return [{ item, slot, range: clamp(range || (isBuff ? 11 : 7), 1.5, 24), ground: Boolean(spell.groundTarget) }];
+    const hits = [...(spell.hits ?? []), ...(spell.onLandingHits ?? []), ...(spell.combo ?? []).flatMap(stage => stage.hits ?? [])];
+    const damaging = hits.filter(hit => !hit.soundOnly && !hit.forceOnly && !hit.healPercent && duelHitHasDamage(hit));
+    const controlling = hits.filter(hit => hit.forceOnly || hit.force || hit.status || hit.statuses?.length);
+    const self = [spell.status, ...(spell.statuses ?? [])].filter(status => status?.target === 'self');
+    const guard = self.some(status => /무적|정화|저항/.test(status.label || ''));
+    const setup = slot.input !== 'l' && (spell.recall || spell.nightmareCharge || self.some(status => status.buff || status.speedMultiplier > 1));
+    const refill = spell.energyDelta > 0 && slot.input !== 'l';
+    if (!damaging.length && !controlling.length && !guard && !setup && !refill && slot.input !== 'l') return [];
+    const reaches = [...damaging, ...controlling];
+    const moves = spell.motion?.some(motion => (motion.speed ?? motion.forwardVelocity) > .1);
+    const range = Math.max(slot.input === 'l' ? meleeReach : 0, ...reaches.map(hit => {
+      if (spell.groundTarget) return spell.groundTarget.range;
+      return (hit.range ?? hit.radius ?? spell.targetRange ?? 5) + (hit.shape !== 'projectile' && moves ? 1.25 : 0);
+    }));
+    const projectile = reaches.find(hit => hit.shape === 'projectile' && !hit.homing);
+    const target = Boolean(spell.requireTarget || spell.destination || reaches.some(hit => hit.shape === 'target'));
+    return [{ item, slot, range: clamp(range || (guard || setup || refill ? 10 : 7), 1.5, 24),
+      ground: Boolean(spell.groundTarget), target, projectileSpeed: projectile?.speed || 0,
+      damaging: damaging.length > 0, controlling: controlling.length > 0, guard, setup, refill,
+      mixedRange: !!projectile && damaging.some(hit => hit.shape !== 'projectile' && (hit.range ?? hit.radius ?? 5) <= 8),
+      power: Math.max(0, ...damaging.map(hit => hit.damage || hit.nightmare?.damage || hit.launchAtTarget?.damage || 0)),
+    }];
   }));
 }
 
@@ -1747,22 +1797,37 @@ function shortestTurn(current, target) {
   return Math.atan2(Math.sin(target - current), Math.cos(target - current));
 }
 
+function duelWallClearance(fighter, yaw, realm, side) {
+  const [edge, near, far] = movementBounds[realm];
+  const x = fighter.x + Math.cos(yaw) * side * 2.2;
+  const z = fighter.z - Math.sin(yaw) * side * 2.2;
+  return Math.min(edge - Math.abs(x), z - near, far - z);
+}
+
 function createArenaDuel(item, onEvent, options) {
   const { opponent, opponentSupport, difficulty, stats, opponentStats, duration = duelDuration, random = Math.random } = options;
+  const adaptive = difficulty === 'adaptive';
   const veteran = difficulty === 'veteran';
   const playerStats = duelCombatStats(stats);
   const rivalStats = duelCombatStats(opponentStats);
   const kit = [opponent, opponentSupport].filter(Boolean);
   const attacks = duelAttackOptions(kit);
-  const ranged = attacks.some(({ item, slot, range }) => item === opponent && slot.input === 'l' && range > 8);
+  const primaryAttack = attacks.find(({ item, slot }) => item === opponent && slot.input === 'l');
+  const ranged = primaryAttack?.range > 8 && (!adaptive || !primaryAttack.mixedRange);
   const duel = { phase: 'ready', result: null, remaining: duration, countdown: duelCountdown,
-    playerMaxHp: playerStats.maxHp, opponentName: opponent.name, telegraph: '' };
+    playerMaxHp: playerStats.maxHp, opponentName: opponent.name, telegraph: '', adaptation: '' };
   let stepDebt = 0;
   let pendingJump = false;
   let planned;
   let decideAt = 0;
   let nextStrafeAt = 0;
   let strafeSide = 1;
+  let observation;
+  let nextObservationAt = 0;
+  let threat;
+  let recoveryUntil = 0;
+  let guardUntil = 0;
+  const observedCasts = new Map();
 
   function sideOptions(ownStats, targetStats, spawn, target) {
     return { stats: ownStats, targetStats, spawn, random,
@@ -1776,6 +1841,7 @@ function createArenaDuel(item, onEvent, options) {
 
   const own = buildArenaWorld(item, event => {
     if (event.type === 'hit') rival.frame.playerHealth = event.hp;
+    if (adaptive && event.type === 'cast') observeCast(event);
     onEvent(event);
   }, sideOptions(playerStats, rivalStats, { x: 0, z: -1.5, yaw: 0 }, () => rival));
 
@@ -1801,16 +1867,47 @@ function createArenaDuel(item, onEvent, options) {
     rival.receiveTargetPose(frame);
   }
 
+  function updateDuelItems() {
+    for (const [items, now] of [[duel.items, frame.now], [duel.rivalItems, rival.frame.now]]) {
+      for (const [id, state] of Object.entries(items)) {
+        const rules = duelItemRules[id];
+        state.cooldown = Math.max(0, state.usedAt + rules.cooldown - now);
+        state.active = Math.max(0, state.usedAt + rules.duration - now);
+      }
+    }
+  }
+
+  function useDuelItem(side, item) {
+    if (duel.phase !== 'fighting' || !Object.hasOwn(duelItemRules, item)) return false;
+    const fighter = side === 'rival' ? rival : own;
+    const state = (side === 'rival' ? duel.rivalItems : duel.items)[item];
+    const rules = duelItemRules[item];
+    if (!state.count || fighter.frame.now < state.usedAt + rules.cooldown - timeTolerance) return false;
+    const amount = fighter.activateMatchItem(item, options.oathSlot);
+    if (amount === undefined) return false;
+    if (rules.consume) state.count--;
+    state.usedAt = fighter.frame.now;
+    updateDuelItems();
+    sync();
+    onEvent({ type: 'duel-item', item, side: side === 'rival' ? 'opponent' : 'player', amount, name: rules.name });
+    return true;
+  }
+
   function reset() {
     own.reset();
     rival.equip(opponent);
     rival.reset();
+    duel.items = newDuelItems();
+    duel.rivalItems = newDuelItems();
     Object.assign(duel, { phase: 'ready', result: null,
-      remaining: duration, countdown: duelCountdown, telegraph: '' });
+      remaining: duration, countdown: duelCountdown, telegraph: '', adaptation: '' });
     planned = undefined;
     decideAt = .35;
     nextStrafeAt = 0;
     strafeSide = random() < .5 ? -1 : 1;
+    observation = threat = undefined;
+    nextObservationAt = recoveryUntil = guardUntil = 0;
+    observedCasts.clear();
     pendingJump = false;
     stepDebt = 0;
     sync();
@@ -1831,17 +1928,93 @@ function createArenaDuel(item, onEvent, options) {
     onEvent({ type: 'duel-finished', result });
   }
 
+  function observeCast({ input, sourceInput, recorded }) {
+    if (!rival.frame.dummy.visible || rival.frame.dummy.invisible || sourceInput !== input) return;
+    const { player, now, weaponKey } = frame;
+    const fighter = rival.frame.player;
+    const distance = Math.hypot(player.x - fighter.x, player.z - fighter.z);
+    const key = `${weaponKey}/${input}`;
+    const previous = observedCasts.get(key);
+    const interval = previous && now - previous.at > .12 ? now - previous.at : previous?.interval;
+    const count = (previous?.count ?? 0) + 1;
+    const far = (previous?.far ?? 0) * .65 + Number(distance > 7.5);
+    const rhythm = input !== 'l' && count >= 3 && interval >= .6 && interval <= 12
+      && Math.abs(interval - previous.interval) < interval * .24;
+    observedCasts.set(key, { at: now, count, far, interval, rhythm });
+    if (input !== 'l' && (recorded || input === 'sr' || input === 'sl')) {
+      threat = { reactsAt: now + .15, until: now + (input === 'sr' ? .66 : .43), dodge: distance < 8.4 };
+      if (count >= 2) recoveryUntil = now + clamp((interval ?? 2) * .45, .8, 1.5);
+    }
+  }
+
+  function observeOpponent(now, distance, dx, dz) {
+    if (now < nextObservationAt) return;
+    nextObservationAt = now + duelObservationInterval;
+    const { x, z } = frame.player;
+    const previous = observation;
+    if (!previous || now - previous.at > .3) {
+      observation = { x, z, at: now, vx: 0, vz: 0, rush: 0, retreat: 0, lateral: 0 };
+      return;
+    }
+    const delta = Math.max(duelObservationInterval, now - previous.at);
+    const moveX = clamp((x - previous.x) / delta, -12, 12);
+    const moveZ = clamp((z - previous.z) / delta, -12, 12);
+    const radial = (dx * moveX + dz * moveZ) / Math.max(distance, .1);
+    const lateral = (dz * moveX - dx * moveZ) / Math.max(distance, .1);
+    observation = { x, z, at: now, vx: previous.vx * .55 + moveX * .45, vz: previous.vz * .55 + moveZ * .45,
+      rush: previous.rush * .78 + Number(radial < -1.55) * .22,
+      retreat: previous.retreat * .8 + Number(radial > 1.5 && distance > 5.5) * .2,
+      lateral: previous.lateral * .78 + Number(Math.abs(lateral) > 2.1 && Math.abs(lateral) > Math.abs(radial)) * .22,
+    };
+  }
+
+  function readOpponent(now) {
+    if (!observation) return '';
+    if (now < recoveryUntil && now > (threat?.until ?? 0)) return 'punish';
+    if (observation.rush > .44) return 'rush';
+    if (observation.lateral > .46 && observation.lateral > observation.retreat) return 'strafe';
+    if (observation.retreat > .45) return 'ranged';
+    for (const cast of observedCasts.values()) {
+      if (now - cast.at < 5 && cast.count >= 2 && cast.far > 1.45) return 'ranged';
+    }
+    return '';
+  }
+
+  function expectsAttack(now, distance) {
+    if (distance >= 8.4) return false;
+    for (const cast of observedCasts.values()) {
+      if (cast.rhythm && now >= cast.at + cast.interval - .24 && now <= cast.at + cast.interval + .14) return true;
+    }
+    return false;
+  }
+
   function chooseAttack(distance, now) {
     let selected;
     let best = 0;
+    const opponentGuarded = adaptive && frame.playerStatus.includes('무적');
+    const incoming = adaptive && threat?.reactsAt <= now && threat.until > now;
     for (const choice of attacks) {
-      const { item, slot, range } = choice;
+      const { item, slot, range, damaging, controlling, guard, setup, refill, power } = choice;
       if (distance > range - .2 || rival.cooldownFor(item.key, slot.input) > timeTolerance) continue;
       const { energyDelta = 0 } = slot.spell;
       if (energyDelta < 0 && rival.frame.weaponKey === item.key && rival.frame.energy < -energyDelta) continue;
-      if (slot.input === 'sr' && now < (veteran ? 4 : 7)) continue;
-      const priority = slot.input === 'l' ? .38 : slot.input === 'sr' ? 1.7 : 1.1;
-      const rating = priority * (.5 + random()) * (item === opponent ? 1 : .84);
+      if (refill && !damaging && rival.frame.weaponKey === item.key && rival.frame.energy >= 15) continue;
+      if (slot.input === 'sr' && now < (adaptive ? 2.5 : veteran ? 4 : 7)) continue;
+      if (slot.spell.nightmareCharge && rival.frame.nightmareStacks >= 3) continue;
+      if (opponentGuarded && damaging && slot.input !== 'l') continue;
+      if (!damaging && guard && !incoming && (rival.frame.playerHealth > rivalStats.maxHp * .67 || now < guardUntil)) continue;
+      const empowered = item.key === rival.frame.weaponKey && rival.isEmpowered(slot.input);
+      let priority = slot.input === 'l' ? .45 : slot.input === 'sr' ? 1.48 : 1.05;
+      if (adaptive || veteran) {
+        priority += Math.min(.95, power / 14000);
+        if (slot.input === 'l' && empowered) priority += 1.45;
+        if (!damaging && setup && distance < (ranged ? 11 : 6)) priority += .25;
+        if (controlling && distance < 6.5 && !frame.playerStatus.includes('기절')) priority += .40;
+        if (guard && incoming && now >= guardUntil) priority += 1.7;
+        if (adaptive && duel.adaptation === 'punish' && damaging) priority += .35;
+        if (adaptive && duel.adaptation === 'strafe' && (choice.target || controlling)) priority += .30;
+      }
+      const rating = priority * (adaptive ? .89 + random() * .22 : .62 + random() * .76) * (item === opponent ? 1 : .90);
       if (rating > best) {
         selected = choice;
         best = rating;
@@ -1855,9 +2028,11 @@ function createArenaDuel(item, onEvent, options) {
 
   function rivalTurn() {
     const now = rival.frame.now;
-    if (rival.frame.realm !== frame.realm || rival.frame.playerHealth <= 0) {
+    if (rival.frame.realm !== frame.realm || rival.frame.playerHealth <= 0 || rival.frame.dummy.invisible) {
       planned = undefined;
       duel.telegraph = '';
+      duel.adaptation = '';
+      observation = undefined;
       rival.advance(maximumStep, duelIdleMovement);
       return;
     }
@@ -1865,38 +2040,73 @@ function createArenaDuel(item, onEvent, options) {
     const dx = frame.player.x - fighter.x;
     const dz = frame.player.z - fighter.z;
     const distance = Math.hypot(dx, dz);
-    const targetYaw = Math.atan2(dx, dz);
-    const aimHeight = frame.player.groundY + (planned?.ground ? 0 : 1.1);
-    const targetPitch = Math.atan2(aimHeight - fighter.y, Math.max(distance, .01));
+    if (adaptive) {
+      observeOpponent(now, distance, dx, dz);
+      duel.adaptation = readOpponent(now);
+    }
+    const lead = adaptive && observation && planned?.projectileSpeed && !planned.target && !planned.ground
+      ? Math.min(.34, distance / planned.projectileSpeed * .78) : 0;
+    const aimedX = dx + (observation?.vx ?? 0) * lead;
+    const aimedZ = dz + (observation?.vz ?? 0) * lead;
+    const targetYaw = Math.atan2(aimedX, aimedZ);
+    const aimHeight = planned?.ground ? 0 : frame.player.groundY + 1.1;
+    const targetPitch = Math.atan2(aimHeight - fighter.y, Math.max(Math.hypot(aimedX, aimedZ), .01));
     const yawError = shortestTurn(fighter.yaw, targetYaw);
     const pitchError = targetPitch - fighter.pitch;
-    const yawSpeed = (veteran ? 9 : 6) * maximumStep;
-    const pitchSpeed = (veteran ? 7 : 5) * maximumStep;
+    const yawSpeed = (adaptive ? 11 : veteran ? 9 : 6) * maximumStep;
+    const pitchSpeed = (adaptive ? 9 : veteran ? 7 : 5) * maximumStep;
     const yaw = clamp(yawError, -yawSpeed, yawSpeed);
     const pitch = clamp(pitchError, -pitchSpeed, pitchSpeed);
     if (now >= nextStrafeAt) {
-      nextStrafeAt = now + .65 + random() * .9;
+      nextStrafeAt = now + (adaptive ? .37 : .65) + random() * .9;
       if (random() < .75) strafeSide = -strafeSide;
     }
-    const preferredRange = ranged ? 7.5 : 2.8;
-    const forward = distance > preferredRange + .85 ? 1 : distance < preferredRange - 1.2 ? -.66
-      : distance > preferredRange ? .24 : 0;
-    const strafe = distance > preferredRange + 4 ? 0 : strafeSide * (veteran ? .8 : .44);
+    const stance = duel.adaptation;
+    const dodging = adaptive && (expectsAttack(now, distance) || threat?.dodge && threat.reactsAt <= now && threat.until >= now);
+    let preferredRange = ranged ? 7.5 : 2.8;
+    if (stance === 'rush') preferredRange = ranged ? 10 : 4.5;
+    if (stance === 'ranged' || stance === 'punish') preferredRange = ranged && stance === 'ranged' ? 5.2 : 2.4;
+    let forward = distance > preferredRange + .85 ? 1 : distance < preferredRange - 1.2 ? -.66 : distance > preferredRange ? .24 : 0;
+    let strafe = distance > preferredRange + 4 ? 0 : strafeSide * (adaptive ? .85 : veteran ? .8 : .44);
+    if (adaptive && (strafe || dodging)) {
+      if (duelWallClearance(fighter, targetYaw, frame.realm, strafeSide) < .25
+          && duelWallClearance(fighter, targetYaw, frame.realm, -strafeSide) > .25) strafeSide *= -1;
+      strafe = strafeSide * (dodging ? 1 : .85);
+    }
+    if (dodging) forward = distance < 6 ? -.85 : 0;
+    else if (planned?.damaging && distance > planned.range - .55) forward = Math.max(forward, .7);
     rival.advance(maximumStep, { forward, strafe, yaw, pitch, sprint: !planned && distance > preferredRange + 1.6 });
 
     if (planned && now >= planned.at) {
-      if (distance <= planned.range + .7 && Math.abs(yawError) < .48 && Math.abs(pitchError) < .45) {
+      const aimTolerance = planned.target ? Math.atan2(.55, Math.max(distance, .1)) : adaptive && planned.projectileSpeed ? .17 : .45;
+      const ready = distance <= planned.range + .5 && Math.abs(yawError) <= aimTolerance && Math.abs(pitchError) <= (planned.ground ? .08 : aimTolerance);
+      if (planned.consume) {
+        useDuelItem('rival', planned.consume);
+      } else if (ready) {
         rival.equip(planned.item);
         rival.use(planned.slot.input);
+        if (planned.guard) guardUntil = now + 5;
+      } else if (adaptive && now < planned.at + .18 && distance <= planned.range + .5) {
+        return;
       }
       planned = undefined;
       duel.telegraph = '';
-      decideAt = now + (veteran ? .21 : .43) + random() * .27;
+      decideAt = now + (adaptive ? .12 + random() * .13 : (veteran ? .21 : .43) + random() * .27);
     }
     if (!planned && now >= decideAt && Math.abs(yawError) < .65) {
+      const health = rival.frame.playerHealth / rivalStats.maxHp;
+      const items = duel.rivalItems;
+      const oath = adaptive && items.oath.cooldown === 0 && items.oath.count > 0 && health < .26 && dodging;
+      const potion = items.potion.cooldown === 0 && items.potion.count > 0 && now > 5
+        && health < (adaptive ? .43 : veteran ? .34 : .27) && (adaptive || distance > 5.5);
+      if (oath || potion) {
+        planned = { consume: oath ? 'oath' : 'potion', at: now + (adaptive ? .38 : .58) };
+        duel.telegraph = oath ? '베르디아 맹세' : '상급 포션';
+        return;
+      }
       const choice = chooseAttack(distance, now);
       if (choice) {
-        const duration = choice.slot.input === 'l' ? .18 : veteran ? .29 : .46;
+        const duration = choice.slot.input === 'l' ? (adaptive ? .14 : .18) : adaptive ? .24 : veteran ? .29 : .46;
         planned = { ...choice, at: now + duration };
         duel.telegraph = choice.slot.name;
       } else decideAt = now + .15;
@@ -1931,7 +2141,10 @@ function createArenaDuel(item, onEvent, options) {
       duel.remaining = Math.max(0, duel.remaining - maximumStep);
       finish();
     }
-    if (advanced) frame.effects.push(...rival.frame.effects);
+    if (advanced) {
+      frame.effects.push(...rival.frame.effects);
+      updateDuelItems();
+    }
   }
 
   function use(input) {
@@ -1942,7 +2155,8 @@ function createArenaDuel(item, onEvent, options) {
   }
 
   reset();
-  return { frame, advance, use, reset, startDuel, look: own.look, equip: own.equip, cooldown: own.cooldown,
-    isEmpowered: own.isEmpowered, presentationPlayer: own.presentationPlayer,
+  return { frame, advance, use, reset, startDuel, useDuelItem: item => useDuelItem('player', item),
+    look: own.look, equip: own.equip, cooldown: own.cooldown,
+    isEmpowered: own.isEmpowered, presentationPlayer: output => own.presentationPlayer(output, clamp(stepDebt / maximumStep, 0, 1)),
     get canHeal() { return own.canHeal; } };
 }
