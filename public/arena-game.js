@@ -2096,8 +2096,9 @@ function createArenaDuel(item, onEvent, options) {
     if (!planned && now >= decideAt && Math.abs(yawError) < .65) {
       const health = rival.frame.playerHealth / rivalStats.maxHp;
       const items = duel.rivalItems;
-      const oath = adaptive && items.oath.cooldown === 0 && items.oath.count > 0 && health < .26 && dodging;
-      const potion = items.potion.cooldown === 0 && items.potion.count > 0 && now > 5
+      const ready = id => items[id].count > 0 && now + timeTolerance >= items[id].usedAt + duelItemRules[id].cooldown;
+      const oath = adaptive && ready('oath') && health < .26 && dodging;
+      const potion = ready('potion') && now > 5
         && health < (adaptive ? .43 : veteran ? .34 : .27) && (adaptive || distance > 5.5);
       if (oath || potion) {
         planned = { consume: oath ? 'oath' : 'potion', at: now + (adaptive ? .38 : .58) };
